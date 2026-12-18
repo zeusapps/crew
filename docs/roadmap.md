@@ -10,11 +10,12 @@ Background and measurements: the analysis document "One agent kit for every proj
 
 | Step | What it delivers | Status |
 | --- | --- | --- |
-| 0. Plan | This roadmap, the [ledger format](ledger.md), OpenSpec in this repository | Waiting for approval |
-| 1. Core kit | Roles, workflow, templates, role contract and profile template extracted from Switchyard; build into a Claude Code plugin and Codex user files; `crew check` | Not started |
+| 0. Plan | This roadmap, the [ledger format](ledger.md), OpenSpec in this repository | Done: approved by the user on 2026-12-18 |
+| 1. Core kit | Roles, workflow, templates, role contract and profile template extracted from Switchyard, with WorkLog's QA heuristics; build into a Claude Code plugin and Codex user files; `crew check`; OpenSpec version pin | Planning: change `extract-core-kit` |
 | 2. Ledger | The ledger format as a template and workflow rules | Not started |
 | 3. Lighter context | Short hand-backs in plain words, change brief, skill named in assignments, splitting by code area, git safety, screenshots at acceptance; the PM's voice and the role names as local extras | Not started |
 | 4. Bug hunter and cloud access | Optional roles, tools for each role in the profile, Azure through `az` | Not started |
+| 4a. OpenSpec 2 | Crew moves from OpenSpec 1.13.1 to the current 2.x release first, then gives the pilot the same version | Not started |
 | 5. Pilot in Switchyard | Switchyard uses the kit instead of its own copy; one change from start to finish; session figures compared | Not started |
 | 6. Overlay mode | Change state in `~/agent-work/<repo>`, team commit rules; trial on the work machine | Not started |
 | 7. Roll-out | Bell Tower, then WorkLog | Not started |
@@ -108,6 +109,12 @@ Two layers. The plain-language rule is Crew's and is closed. The voice and the n
 
 - Every change has one ledger, written only by the PM, in the [ledger format](ledger.md).
 - Every agent run gets a ledger row before it starts, so a run that a usage limit or an outage interrupts stays visible.
+
+### OpenSpec versions
+
+- Crew pins the OpenSpec version it is tested with. `crew check` compares the installed CLI, the pin and the version that generated a repository's OpenSpec skills, and warns when they differ.
+- A new OpenSpec version comes to Crew first, as its own change: read the release notes, update, look at the changed skills and commands, adjust Crew's rules and move the pin. Then it goes to each repository, one commit for each repository.
+- *(Requested by the user on 2026-12-18.)*
 
 ### Platforms
 

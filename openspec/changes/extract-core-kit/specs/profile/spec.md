@@ -1,0 +1,43 @@
+# Spec Delta
+
+## Purpose
+
+Defines what a project supplies to Crew and how the project extends Crew without changing Crew's rules.
+
+## ADDED Requirements
+
+### Requirement: A profile template
+
+Crew SHALL provide a profile template with these sections: product, commands, layout, product rules, scope of robustness, tests, safety, settings, and extensions. The template SHALL say for each section what the project writes in it, with an example.
+
+#### Scenario: A new project fills the template
+- **WHEN** a user copies the template into a repository and fills every section
+- **THEN** the specialists find in it every project fact that Switchyard's project facts gave them
+
+### Requirement: Settings are limited to Crew's
+
+The profile's settings section SHALL accept only the settings that Crew defines. In this change these are: the optional roles that are on, the platforms with the required checks for each, the AI clients that need matched behavior, and the commit rules.
+
+#### Scenario: Unknown setting
+- **WHEN** a profile contains a setting that Crew does not define
+- **THEN** `crew check` reports it
+
+### Requirement: Projects extend and never relax
+
+A profile's product rules, scope of robustness, tests and safety sections SHALL add requirements to Crew's rules. A profile SHALL NOT remove or relax a rule of Crew. When a profile contradicts a Crew rule, the PM SHALL follow Crew and report the conflict to the user.
+
+#### Scenario: A profile allows specialists to commit
+- **WHEN** a profile says that the developer may commit
+- **THEN** the PM keeps the rule that specialists never commit, and tells the user about the conflict
+
+### Requirement: Extensions are registered
+
+The profile's extensions section SHALL list each role and skill that the project adds. A role entry SHALL give the role's name, its purpose, when the PM uses it, its review tier and its finding prefix. A skill entry SHALL give the skill's name and when the PM uses it. The PM SHALL start only Crew's roles and roles registered in the profile.
+
+#### Scenario: A registered project role
+- **WHEN** a project adds a role and registers it with a finding prefix
+- **THEN** the PM can assign it, and reserves finding IDs with that prefix
+
+#### Scenario: An unregistered project role
+- **WHEN** a project's agent folder has a role that its profile does not register
+- **THEN** the PM does not assign work to it, and `crew check` reports it
