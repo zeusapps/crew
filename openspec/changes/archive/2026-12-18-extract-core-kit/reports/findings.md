@@ -4,11 +4,11 @@ Only the PM writes this file. It follows the [ledger format](../../../../docs/le
 
 ## Now
 
-- Updated (UTC): 2026-12-18 22:01
-- Stage: 5. Accept. The change is committed on branch `change/extract-core-kit`. Gate B is next
-- Target: the change commit (its hash is in the git log; this file is part of it)
-- Waiting for the user: (1) gate B: approval to push and merge; (2) QA-024: whether to confirm the `crew-pm` skill in the real `~/.agents/skills` now, or at the pilot
-- Next: after gate B, push, wait for CI if the repository has one, merge, archive, and tick task 6.1. Task 4.2 stays open until QA-024 is decided
+- Updated (UTC): 2026-12-18 22:06
+- Stage: 6. Close. Gate B approved; push, merge and archive follow this entry
+- Target: the closing commit on branch `change/extract-core-kit`
+- Waiting for the user: nothing
+- Next: step 2 of the roadmap, planned in a new change, stopping at gate A
 
 ## Current orchestrator
 
@@ -24,6 +24,8 @@ Only the PM writes this file. It follows the [ledger format](../../../../docs/le
 | 2026-12-18 20:20 | Gate A: "commit and start", after the summary of the revised plan | The plan revisions are committed as `de5883e`. Areas 1 to 6 may start |
 | 2026-12-18 21:00 | The profile's settings block is JSON, not YAML | Design decision 5 and tasks 2.2 and 2.3 are changed. Tasks 2.2, 2.3 and 4.3 to 4.5 may start |
 | 2026-12-18 21:04 | The PM may copy the user's Codex sign-in file into the temporary home of the probe, and deletes it afterwards | Probe 4.2 may run |
+| 2026-12-18 22:04 | QA-024: the PM may put the built `crew-pm` skill into the user's real `~/.agents/skills` for one Codex probe | Probe 4.2 is completed |
+| 2026-12-18 22:06 | Gate B: "then you can merge and push" | Push the branch, merge into `main`, push `main`, archive the change |
 
 ## Runs
 
@@ -50,17 +52,17 @@ Specialists are general-purpose agents of the client that follow Switchyard's ro
 
 ## Findings
 
-Open 1 · deferred 6 · verified 26 · dismissed 2 · duplicate 4
+Open 0 · deferred 6 · verified 27 · dismissed 2 · duplicate 4
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-024 | [QA 2](qa-002.md) | 4.2 | suggestion | Yes for task 4.2: the `crew-pm` skill is not confirmed where the install writes it | awaiting-user-decision | PM | pending |
 | QA-006 | [QA 1](qa-001.md) | 2.3 | suggestion | No | deferred | step 5 (pilot) | not needed |
 | ANALYSIS-007 | [Analysis 1](analysis-001.md) | 2.1 | suggestion | No | deferred | step 3 | not needed |
 | ANALYSIS-008 | [Analysis 1](analysis-001.md) | 1.1 | suggestion | No | deferred | step 3 | not needed |
 | ANALYSIS-010 | [Analysis 1](analysis-001.md) | 1.2 | suggestion | No | deferred | step 3 | not needed |
 | ANALYSIS-013 | [Analysis 1](analysis-001.md) | 2.3 | suggestion | No | deferred | step 5 (pilot) | not needed |
 | ANALYSIS-051 | [Analysis 4](analysis-004.md) | 4.4 | suggestion | No | deferred | step 4a | not needed |
+| QA-024 | [QA 2](qa-002.md) | 4.2 | suggestion | Yes for task 4.2: the `crew-pm` skill is not confirmed where the install writes it | verified | PM | PM trial, History 22:06 |
 | QA-022 | [QA 2](qa-002.md) | 5.1, 5.2 | suggestion | No, but fixed in the next round: the documents name kit files that the kits do not hold | verified | Build 10 | [Analysis 4](analysis-004.md) |
 | QA-023 | [QA 2](qa-002.md) | openspec-versions spec: no OpenSpec in a repository | suggestion | No, but fixed in the next round: a misleading warning | verified | Build 10 | [Analysis 4](analysis-004.md) |
 | ANALYSIS-031 | [Analysis 3](analysis-003.md) | 3.1, 4.3 | suggestion | No, but fixed in this round: lists in `crew.ps1` can drift from the kit without a failing test | verified | Build 10 | [Analysis 4](analysis-004.md) |
@@ -310,7 +312,21 @@ Report: [analysis-004.md](analysis-004.md). The identity is the same before and 
 
 - Current reports: [QA 1](qa-001.md) and [Analysis 1](analysis-001.md) for areas 1 and 2, rechecked by [Analysis 2](analysis-002.md); [QA 2](qa-002.md) and [Analysis 3](analysis-003.md) for areas 3 to 5, rechecked by [Analysis 4](analysis-004.md).
 - Acceptance: every spec scenario has an executed check, except the ones under "Not verified" in the entry above. Tests: Pester 6.3.0 on Windows, 42 passed, 0 failed. `build.ps1 -Verify` exits with 0.
-- Findings: open 1 (QA-024, waiting for the user), deferred 6, verified 26, dismissed 2, duplicate 4.
+- Findings: open 0, deferred 6, verified 27, dismissed 2, duplicate 4.
 - Follow-ups: QA-006 and ANALYSIS-013 to step 5; ANALYSIS-007, 008 and 010 to step 3; ANALYSIS-051 to step 4a.
-- Commit: on branch `change/extract-core-kit`; see the git log. No push yet: it needs the user's approval at gate B.
-- OpenSpec tasks: 17 of 19 done; 4.2 and 6.1 open as stated above.
+- Commits: `54e750e` (the change) and the closing commit, on branch `change/extract-core-kit`, merged into `main` after gate B. The repository has no CI run, so there is no run ID.
+- OpenSpec tasks: 19 of 19 done. 4.2 after the trial of 22:06; 6.1 with the roadmap update in the closing commit.
+
+### 2026-12-18 22:06 · QA-024: probe of the skill at its install place (by the PM)
+
+Codex 0.178.0 on Windows, `codex exec` in a new temporary repository, the user's real home. With the user's approval, the built `codex/skills/crew-pm` folder was copied to `~/.agents/skills/crew-pm`, where `install.ps1` writes it. The real skills folder held one other skill, which was not touched.
+
+- Codex listed `crew-pm` with the folder `~/.agents/skills/crew-pm/`. Passed. Task 4.2 is complete.
+- The `crew-pm` folder was removed after the session. The skills folder holds what it held before.
+- QA-024: verified by this trial.
+
+### 2026-12-18 22:06 · Close
+
+- Gate B approved by the user. The repository has no CI, so the merge waits for no run.
+- Task 6.1: the roadmap shows step 1 done and records the trial results under its open questions.
+- The change is archived in the same commit.

@@ -23,7 +23,7 @@ Each numbered group is one developer assignment. QA and the code analyzer review
 ## 4. Install and crew check
 
 - [x] 4.1 Write `scripts/install.ps1` with a `-TargetHome` parameter (`$Home` is read-only in PowerShell, so the parameter cannot be `-Home`). It copies the Codex roles, skills, contract, templates and scripts, removes Crew files that the build no longer contains, and leaves other files unchanged. Verify: Pester tests with a temporary home, including a home that already has other roles and a home that has a `crew-` role from an earlier build.
-- [ ] 4.2 Probe: run Codex with the roles installed in a temporary home and confirm that the three `crew-` roles and the `crew-pm` skill are available. Point both the Codex home and the user's home folder at the temporary home, because Codex reads skills from `~/.agents/skills`, outside its own folder. Record the client version and the result. If the roles are not loaded, stop and report, and do not build a fallback.
+- [x] 4.2 Probe: run Codex with the roles installed in a temporary home and confirm that the three `crew-` roles and the `crew-pm` skill are available. Point both the Codex home and the user's home folder at the temporary home, because Codex reads skills from `~/.agents/skills`, outside its own folder. Record the client version and the result. If the roles are not loaded, stop and report, and do not build a fallback.
 - [x] 4.3 Write `crew.ps1 check` with every kind of problem in the `crew-check` spec. Verify: Pester tests with one fixture repository for each problem and one clean repository, plus a test that the check changes no file.
 - [x] 4.4 Add `openspec-version.txt` with `1.13.1` and the version comparison of the `openspec-versions` spec to `crew check`. Verify: Pester tests for equal versions, old repository skills and a repository without OpenSpec.
 - [x] 4.5 Run `crew check` on a read-only copy of Switchyard at `07aa7ec` made with `git archive`. Verify: it reports the expected problems from the `crew-check` spec scenario, and nothing else.
@@ -36,4 +36,4 @@ Each numbered group is one developer assignment. QA and the code analyzer review
 
 ## 6. Close
 
-- [ ] 6.1 Update step 1's status in `docs/roadmap.md` and record the probe results under its open questions. Verify: the roadmap shows step 1 done, and the Codex question has an answer.
+- [x] 6.1 Update step 1's status in `docs/roadmap.md` and record the probe results under its open questions. Verify: the roadmap shows step 1 done, and the Codex question has an answer.
