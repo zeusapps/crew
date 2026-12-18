@@ -1,0 +1,96 @@
+# Crew roadmap
+
+Crew is one kit for the delegated way of working that Switchyard, WorkLog and Bell Tower each carry their own copy of today. A PM session plans each change with OpenSpec, a developer builds it, and QA, a code analyzer and optionally a bug hunter review it. A ledger records every decision and every agent run, so the work can resume after a usage limit or an outage.
+
+The kit is installed once per machine. Each repository keeps only a short profile. On the work machine the kit runs in overlay mode and commits nothing of its own to the team's repository.
+
+Background and measurements: the analysis document "One agent kit for every project" (2026-12-18), based on [The Orchestrator Tax](https://martinfowler.com/articles/orchestrator-tax.html).
+
+## Status
+
+| Step | What it delivers | Status |
+| --- | --- | --- |
+| 0. Plan | This roadmap, the [ledger format](ledger.md), OpenSpec in this repository | Waiting for approval |
+| 1. Core kit | Roles, workflow, templates and profile template extracted from Switchyard; build into a Claude Code plugin and Codex user files | Not started |
+| 2. Ledger | The ledger format as a template and workflow rules | Not started |
+| 3. Lighter context | Short hand-backs, change brief, skill named in assignments, splitting by code area, git safety, screenshots at acceptance | Not started |
+| 4. Bug hunter and cloud access | Optional roles, tools for each role in the profile, Azure through `az` | Not started |
+| 5. Pilot in Switchyard | Switchyard uses the kit instead of its own copy; one change from start to finish; session figures compared | Not started |
+| 6. Overlay mode | Change state in `~/agent-work/<repo>`, team commit rules; trial on the work machine | Not started |
+| 7. Roll-out | Bell Tower, then WorkLog | Not started |
+
+Later, after the pilot: a ledger script for routine edits, reading rare rules only when needed, and a trial of the analyzer at the final target only.
+
+## Shared decisions
+
+These apply to every step.
+
+### One source, two clients
+
+- Each role is written once under `roles/`. A build script makes the Claude Code agent files and the Codex `.toml` files from it. Nobody edits generated files.
+- Claude Code gets the kit as a plugin from this repository, which is its own marketplace. Codex plugins cannot carry agent roles, so an install script copies the roles to `~/.codex/agents` and the skills to `~/.agents/skills`.
+- Every feature works in both clients. An exception needs the evidence that the parity rules in Switchyard's `AGENTS.md` ask for: the operation, client version and mode, documentation or a probe, the fallback, and a regression check.
+
+### What lives where
+
+| Layer | Contents | Location |
+| --- | --- | --- |
+| Kit | Roles, workflow, templates, skills, scripts | This repository, installed per machine |
+| Profile | Product name, commands, layout, platforms, client parity, scope of robustness, safety, roles in use, tools for each role, commit rules | `.agents/profile.md` in a personal repository; `~/agent-work/<repo>/profile.md` in overlay mode |
+| Change state | OpenSpec change, brief, reports, ledger | The change folder in a personal repository; `~/agent-work/<repo>/` in overlay mode |
+| Local extras | Roles or rules that must not leave one machine | `~/agent-kit-extras/`, built into the user-level agent folders by the install script |
+
+The kit contains nothing about an employer, a customer or a user's machine.
+
+### Roles
+
+| Role | Default | Job |
+| --- | --- | --- |
+| PM | Main session | Plans, assigns, triages, keeps the ledger, commits, stops at the user's gates |
+| Developer | On | Builds one code area per assignment |
+| QA | On | Checks the agreed behavior and its evidence |
+| Code analyzer | On | Looks for duplication, complexity, architecture drift and what can be removed |
+| Bug hunter | Off; the profile turns it on | Looks for how the code can break outside the agreed scenarios, and suggests how to prevent it |
+
+- Only the PM starts agents. Specialists never commit, push, switch branches or start other agents.
+- Every assignment names the skill that started the work (for example `/opsx:apply`) and the path of its instructions, the profile, and the change brief. The specialist reads them; the PM does not paste them.
+- Every hand-back is at most 15 lines. Details go in the report file.
+- A finding needs a concrete trigger: a path through the code that a real use or a real failure can reach. A risk with no trigger is a note in the report, not a finding. This keeps the bug hunter from producing speculation.
+
+### Work distribution
+
+- One change at a time for each repository.
+- A change is split into code areas that each need one mental model. Each area is one developer assignment, small enough to finish well inside one usage window.
+- Two developers run in parallel only when their areas share no files and neither needs the other's result. The second one works in its own worktree.
+- Reviewers of the same target may run in parallel. Two to four agents run at once at most.
+- In the shared checkout, specialists never run `stash`, `reset`, `checkout -- <path>`, `restore`, `clean`, `switch`, `rebase`, `worktree add` or `worktree remove`.
+
+### Cloud access
+
+- The profile names the cloud, the tool (for Azure, the `az` CLI), the subscriptions and resource groups in scope, and which roles may use it.
+- Reading is routine: logs, metrics, resource state and configuration without secrets. Any command that changes a resource needs the user's approval, the same as a push.
+- Agents never run commands that print secrets, such as listing keys, connection strings or app settings, unless the user asks. Output that contains secrets or personal data is redacted before it is written anywhere.
+- Logs and query results from a cloud stay in the change's reports on that machine. They are never committed to a team repository.
+
+### Ledger
+
+- Every change has one ledger, written only by the PM, in the [ledger format](ledger.md).
+- Every agent run gets a ledger row before it starts, so a run that a usage limit or an outage interrupts stays visible.
+
+### Platforms
+
+- Windows is the daily platform. Scripts are PowerShell 7, which also runs on macOS. A check that ran on only one system says which one.
+
+## Open questions
+
+| Question | Needed by | Recommendation |
+| --- | --- | --- |
+| Does the employer allow a plugin from a personal GitHub repository? | Step 6 | The user checks. Fallback: install from a local copy of this repository |
+| Does an allow rule stop Claude Code from refusing report writes by a subagent? | Step 3 | Probe in step 3. Fallback: a script saves the report from the subagent's output file |
+| Does Codex load agent roles from `~/.codex/agents`? | Step 1 | Probe in step 1 |
+| How do a plugin agent and a project agent with the same base name behave? | Step 5 | Probe in step 5, before removing Switchyard's own agents |
+| Should the ledger file be renamed from `findings.md` to `ledger.md`? | Step 2 | Yes for new changes, because it holds more than findings. Archived changes keep their files |
+
+## Building the kit itself
+
+Each step is one OpenSpec change in this repository, run with the same loop. Until step 1 is done, the specialists come from the agent definitions in Switchyard, and each assignment names this repository's checks. From step 1 on, the kit's own plugin is loaded with `--plugin-dir`.
