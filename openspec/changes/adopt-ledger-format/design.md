@@ -42,7 +42,7 @@ The workflow says: "When `reports/ledger.md` is missing or its first line is not
 | --- | --- |
 | The whole `findings.md` and `handoff.md` | "Before format 1", word for word, each under its own file name |
 | Current orchestrator | Current orchestrator, unchanged |
-| Assignments and reservations | Runs: Assignment → Run, Role / owner → Role, Client / model, override rationale → Override reason, Task IDs / target → Scope, report paths → Outputs, reserved IDs. Base, Started and Ended are `not recorded`. State `reserved` or `running` becomes `running`, so that the resume rule checks the run. State `returned` becomes `not recorded` |
+| Assignments and reservations | Runs: Assignment → Run, Role / owner → Role, Client / model, override rationale → Override reason, Task IDs / target → Scope, report paths → Outputs, reserved IDs. Base, Started and Ended are `not recorded`. State `reserved`, `assigned` or `running` becomes `running`, so that the resume rule checks the run. State `returned` becomes `not recorded` |
 | Summary | Findings: the same columns under the new names, open findings first, then deferred, then closed, and the counts line |
 | Anything else | Only in "Before format 1". The script lists these sections in its output |
 
@@ -50,7 +50,7 @@ The Now block and the User decisions are written by the PM from the old text, be
 
 `docs/ledger.md` adds `not recorded` to the outcome values, for migrated runs only.
 
-A later format gets its own step in the script (0 → 1, 1 → 2), run in a chain.
+Each older format is converted straight to the current one. When format 2 comes, the script gets a converter for format 1, and the format 0 converter is changed to write format 2. The decision between this and a chain of steps (0 → 1 → 2) is made then, with the real difference between the formats in view.
 
 *Alternative:* the PM converts by hand, with no script. Rejected, because a large ledger (Git.6 has 333 lines) is a long, error-prone copy, and the script makes "nothing is lost" testable. *Alternative:* the script also writes the Now block and the decisions. Rejected for the reason above.
 

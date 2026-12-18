@@ -31,6 +31,7 @@ $CopyTable = @(
     @{ From = 'roles/workflow.md'; To = 'roles/workflow.md'; Claude = $true }
     @{ From = 'roles/pm.md'; To = 'roles/pm.md'; Claude = $false }
     @{ From = 'docs/how-to.md'; To = 'docs/how-to.md'; Claude = $true }
+    @{ From = 'docs/ledger.md'; To = 'docs/ledger.md'; Claude = $true }
     @{ From = 'templates/*.md'; To = 'templates'; Claude = $true }
     @{ From = 'scripts/review-identity.ps1'; To = 'bin/review-identity.ps1'; Claude = $true }
     @{ From = 'scripts/crew.ps1'; To = 'bin/crew.ps1'; Claude = $true }
@@ -193,6 +194,10 @@ function Invoke-Build {
                 $lines = [System.Collections.Generic.List[string]]($text -split "`n")
                 $lines.Insert($(if ($lines[0] -like '#Requires*') { 1 } else { 0 }), $mark)
                 $content = ($lines -join "`n") + "`n"
+            } elseif ($text -cmatch '^Ledger format: \d+\n') {
+                # The version line stays first: the mark goes on the second line.
+                $versionLine, $rest = $text -split "`n", 2
+                $content = Format-Markdown $versionLine $mark $rest
             } else {
                 $content = Format-Markdown '' $mark $text
             }

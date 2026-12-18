@@ -1,0 +1,313 @@
+# Tests for scripts/crew.ps1 migrate. Each test builds a fixture change in the temporary folder.
+# The older ledgers here are small, hand-made files.
+
+BeforeAll {
+    $script:Repo = Split-Path -Parent $PSScriptRoot
+    $script:Script = Join-Path $script:Repo 'scripts/crew.ps1'
+    $script:Version = (Get-Content -LiteralPath (Join-Path $script:Repo 'templates/ledger.md') -TotalCount 1)
+    $script:Work = Join-Path ([System.IO.Path]::GetTempPath()) ("crew-migrate-tests-" + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $script:Work | Out-Null
+
+    function Write-File([string]$Root, [string]$Relative, [string]$Text) {
+        $path = Join-Path $Root $Relative
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null
+        [System.IO.File]::WriteAllText($path, $Text.Replace("`r`n", "`n"))
+    }
+
+    function Get-OldLedger([int]$Extra = 0) {
+        $text = @'
+# Findings: demo
+
+Orchestrator-owned ledger.
+
+## Current orchestrator
+
+Advisory marker.
+
+- Client / version: Claude Code 1.0.0
+- Session identity: session-one
+- Since (UTC): 2026-01-01 10:00
+- Previous owner: none
+
+## Gates
+
+Gate A: approved. This section has no counterpart in the new format.
+
+## Assignments and reservations
+
+| Assignment | Role / owner | Client / model | Model override rationale | Task IDs / target | Report / evidence paths | Reserved new finding IDs | State | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Build 1 | developer | Claude Code / sonnet | none | 1.1 | inline handoff | none | returned | a note |
+| QA 1 | qa | Claude Code / sonnet | none | 1.1 | `qa-001.md` | QA-001-020 | reserved | |
+| Analysis 1 | code-analyzer | Claude Code / opus | none | 1.1 | `analysis-001.md` | ANALYSIS-001-020 | Received | |
+| Build 2 | developer | Claude Code / sonnet | none | 1.2 | inline handoff | none | assigned | |
+
+## Summary
+
+| ID | Source report(s) | Task / requirement | Severity | Blocking decision | Status | Owner | Latest verification |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| QA-001 | [QA 1](qa-001.md) | 1.1 | warning | Yes | verified | Build 2 | [QA 2](qa-002.md) |
+| QA-002 | [QA 1](qa-001.md) | 1.2 | suggestion | No | deferred | step 3 | not needed |
+| QA-003 | [QA 1](qa-001.md) | 1.3 | warning | Yes | assigned | Build 3 | pending |
+| QA-004 | [QA 1](qa-001.md) | 1.3 | warning | Yes | resolved | Build 3 | pending |
+
+## Finding details and history
+
+### QA-001
+
+A line with a pipe \| in it.
+'@
+        for ($i = 1; $i -le $Extra; $i++) { $text += "`n- Line $i of the history of this finding, with some words to make the line longer.`n" }
+        return $text
+    }
+
+    function New-Change([string]$Name = 'demo') {
+        $root = Join-Path $script:Work ([guid]::NewGuid().ToString('N'))
+        $change = Join-Path $root "openspec/changes/$Name"
+        New-Item -ItemType Directory -Path (Join-Path $change 'reports') | Out-Null
+        return @{ Root = $root; Change = $change; Reports = (Join-Path $change 'reports') }
+    }
+
+    function Invoke-Migrate([string]$Folder) {
+        $text = & pwsh -NoProfile -File $script:Script migrate $Folder 2>&1 | Out-String
+        return @{ Code = $LASTEXITCODE; Text = $text }
+    }
+
+    function Get-TreeHash([string]$Root) {
+        $hashes = Get-ChildItem -LiteralPath $Root -Recurse -File -Force | Where-Object { $_.FullName -notmatch '[\\/]\.git[\\/]' } |
+            Sort-Object FullName | ForEach-Object { "$([System.IO.Path]::GetRelativePath($Root, $_.FullName)) $((Get-FileHash -LiteralPath $_.FullName).Hash)" }
+        return $hashes -join "`n"
+    }
+
+    function Get-Section([string]$Text, [string]$Heading) {
+        $lines = $Text -split "`n"
+        $start = [array]::IndexOf($lines, "## $Heading")
+        $end = $start + 1
+        while ($end -lt $lines.Count -and $lines[$end] -notmatch '^## ') { $end++ }
+        return ($lines[($start + 1)..($end - 1)] -join "`n")
+    }
+}
+
+AfterAll {
+    Remove-Item -LiteralPath $script:Work -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+Describe 'crew migrate' {
+    Context 'a change in progress with the older ledger' {
+        BeforeEach {
+            $script:C = New-Change
+            $script:Old = Get-OldLedger
+            Write-File $script:C.Reports 'findings.md' $script:Old
+            $script:Result = Invoke-Migrate $script:C.Change
+            $script:New = [System.IO.File]::ReadAllText((Join-Path $script:C.Reports 'ledger.md'))
+        }
+
+        It 'writes a current ledger, removes the older file and exits with success' {
+            $script:Result.Code | Should -Be 0
+            ($script:New -split "`n")[0] | Should -BeExactly $script:Version
+            Test-Path -LiteralPath (Join-Path $script:C.Reports 'findings.md') | Should -BeFalse
+        }
+
+        It 'has the eight headings in order, then the older text' {
+            $head = $script:New.Substring(0, $script:New.IndexOf("## Before format 1`n") + 20)
+            $headings = @($head -split "`n" | Where-Object { $_ -match '^## ' })
+            $headings | Should -Be @('## Now', '## Current orchestrator', '## User decisions', '## Runs', '## Findings', '## History',
+                '## Follow-ups', '## Completion', '## Before format 1')
+        }
+
+        It 'does not copy the generated mark of the template' {
+            $script:New | Should -Not -Match 'Generated by'
+        }
+
+        It 'keeps every line of the older ledger unchanged' {
+            $lines = $script:New -split "`n"
+            foreach ($line in ($script:Old -split "`n")) { $lines | Should -Contain $line }
+        }
+
+        It 'leaves the Now block and the user decisions for the PM' {
+            (Get-Section $script:New 'Now') | Should -Match 'Migrated from format 0; to be filled by the PM'
+            (Get-Section $script:New 'User decisions') | Should -Match 'to be filled by the PM'
+        }
+
+        It 'copies the fields of the current orchestrator' {
+            $section = Get-Section $script:New 'Current orchestrator'
+            $section | Should -Match '- Session identity: session-one'
+            $section | Should -Not -Match 'Advisory marker'
+        }
+
+        It 'maps the runs by heading and marks what it cannot rebuild' {
+            $rows = @((Get-Section $script:New 'Runs') -split "`n" | Where-Object { $_ -match '^\| (Build|QA|Analysis) ' })
+            $rows.Count | Should -Be 4
+            $rows[0] | Should -Be '| Build 1 | developer | Claude Code / sonnet | none | 1.1 | not recorded | not recorded | not recorded | not recorded | inline handoff | none |'
+            $rows[1] | Should -Be '| QA 1 | qa | Claude Code / sonnet | none | 1.1 | not recorded | not recorded | not recorded | running | `qa-001.md` | QA-001-020 |'
+            $rows[2] | Should -Match '\| not recorded \| `analysis-001\.md` \|'
+            $rows[3] | Should -Match '\| running \| inline handoff \|'
+        }
+
+        It 'maps the findings, open first, with the counts' {
+            $section = Get-Section $script:New 'Findings'
+            $section | Should -Match 'Open 2 · deferred 1 · verified 1 · dismissed 0 · duplicate 0'
+            $ids = @($section -split "`n" | Where-Object { $_ -match '^\| QA-' } | ForEach-Object { ($_ -split ' \| ')[0] -replace '^\| ', '' })
+            $ids | Should -Be @('QA-003', 'QA-004', 'QA-002', 'QA-001')
+            $section | Should -Match '\| QA-001 \| \[QA 1\]\(qa-001\.md\) \| 1\.1 \| warning \| Yes \| verified \| Build 2 \| \[QA 2\]\(qa-002\.md\) \|'
+        }
+
+        It 'lists what it did not read' {
+            $script:Result.Text | Should -Match "section 'Gates'"
+            $script:Result.Text | Should -Match "section 'Finding details and history'"
+            $script:Result.Text | Should -Match "Assignments column 'Notes'"
+            $script:Result.Text | Should -Match '1 run state\(s\) taken as .not recorded., 1 different, for example: Received'
+            $script:Result.Text | Should -Match 'finding status\(es\) counted as open: resolved'
+            $script:Result.Text | Should -Not -Match "section 'Current orchestrator'"
+        }
+
+        It 'does nothing the second time and says the ledger is current' {
+            $hash = Get-TreeHash $script:C.Root
+            $again = Invoke-Migrate $script:C.Change
+            $again.Code | Should -Be 0
+            $again.Text | Should -Match 'current ledger'
+            Get-TreeHash $script:C.Root | Should -BeExactly $hash
+        }
+    }
+
+    It 'adds the handoff word for word and removes it' {
+        $c = New-Change
+        $handoff = "# Handoff`n`nThe state of the change.`n`n## Open choices`n`n- Choice one`n    indented line`n"
+        Write-File $c.Reports 'findings.md' (Get-OldLedger)
+        Write-File $c.Reports 'handoff.md' $handoff
+        $result = Invoke-Migrate $c.Change
+        $result.Code | Should -Be 0
+        Test-Path -LiteralPath (Join-Path $c.Reports 'handoff.md') | Should -BeFalse
+        $lines = ([System.IO.File]::ReadAllText((Join-Path $c.Reports 'ledger.md')) -split "`n")
+        foreach ($line in ($handoff.TrimEnd("`n") -split "`n")) { $lines | Should -Contain $line }
+    }
+
+    It 'keeps a code fence of the older text from closing the ledger fence' {
+        $c = New-Change
+        $four = '`' * 4
+        Write-File $c.Reports 'findings.md' ((Get-OldLedger) + "`n${four}markdown`n## A heading in a fence`n${four}`n")
+        (Invoke-Migrate $c.Change).Code | Should -Be 0
+        $text = [System.IO.File]::ReadAllText((Join-Path $c.Reports 'ledger.md'))
+        $text | Should -Match ('(?m)^' + ('`' * 5) + 'markdown$')
+        $text | Should -Match ('(?m)^' + ('`' * 5) + '$')
+    }
+
+    It 'reads a CRLF ledger and keeps its lines' {
+        $c = New-Change
+        [System.IO.File]::WriteAllText((Join-Path $c.Reports 'findings.md'), (Get-OldLedger).Replace("`n", "`r`n"))
+        (Invoke-Migrate $c.Change).Code | Should -Be 0
+        $lines = ([System.IO.File]::ReadAllText((Join-Path $c.Reports 'ledger.md')) -split "`n")
+        foreach ($line in ((Get-OldLedger) -split "`n")) { $lines | Should -Contain $line }
+        (Get-Section ($lines -join "`n") 'Findings') | Should -Match 'Open 2 '
+    }
+
+    It 'changes nothing for a current ledger' {
+        $c = New-Change
+        Write-File $c.Reports 'ledger.md' "$script:Version`n`n# Ledger: demo`n"
+        Write-File $c.Reports 'findings.md' (Get-OldLedger)
+        $hash = Get-TreeHash $c.Root
+        $result = Invoke-Migrate $c.Change
+        $result.Code | Should -Be 0
+        $result.Text | Should -Match 'current ledger'
+        Get-TreeHash $c.Root | Should -BeExactly $hash
+    }
+
+    It 'says there is nothing to migrate for a change with no reports' {
+        $c = New-Change
+        Remove-Item -LiteralPath $c.Reports
+        $hash = Get-TreeHash $c.Root
+        $result = Invoke-Migrate $c.Change
+        $result.Code | Should -Be 0
+        $result.Text | Should -Match 'nothing to migrate'
+        Get-TreeHash $c.Root | Should -BeExactly $hash
+        Test-Path -LiteralPath (Join-Path $c.Change 'reports') | Should -BeFalse
+    }
+
+    It 'says there is nothing to migrate for reports without an older ledger' {
+        $c = New-Change
+        Write-File $c.Reports 'qa-001.md' "# QA`n"
+        $hash = Get-TreeHash $c.Root
+        $result = Invoke-Migrate $c.Change
+        $result.Code | Should -Be 0
+        $result.Text | Should -Match 'nothing to migrate'
+        Get-TreeHash $c.Root | Should -BeExactly $hash
+    }
+
+    It 'refuses an archived change and changes nothing' {
+        $root = Join-Path $script:Work ([guid]::NewGuid().ToString('N'))
+        $reports = Join-Path $root 'openspec/changes/archive/2026-01-01-demo/reports'
+        New-Item -ItemType Directory -Path $reports | Out-Null
+        Write-File $reports 'findings.md' (Get-OldLedger)
+        $hash = Get-TreeHash $root
+        $result = Invoke-Migrate (Split-Path -Parent $reports)
+        $result.Code | Should -Be 1
+        $result.Text | Should -Match 'archived'
+        $result.Text | Should -Match 'keep their ledgers'
+        Get-TreeHash $root | Should -BeExactly $hash
+    }
+
+    It 'refuses an archived change whatever the letter case' {
+        $root = Join-Path $script:Work ([guid]::NewGuid().ToString('N'))
+        $reports = Join-Path $root 'openspec/Changes/ARCHIVE/2026-01-01-demo/reports'
+        New-Item -ItemType Directory -Path $reports | Out-Null
+        Write-File $reports 'findings.md' (Get-OldLedger)
+        $hash = Get-TreeHash $root
+        $result = Invoke-Migrate (Split-Path -Parent $reports)
+        $result.Code | Should -Be 1
+        $result.Text | Should -Match 'archived'
+        Get-TreeHash $root | Should -BeExactly $hash
+    }
+
+    It 'refuses a ledger in an unknown format and changes nothing' {
+        $c = New-Change
+        Write-File $c.Reports 'ledger.md' "Ledger format: 0`n"
+        $hash = Get-TreeHash $c.Root
+        $result = Invoke-Migrate $c.Change
+        $result.Code | Should -Be 1
+        $result.Text | Should -Match 'knows no older format'
+        Get-TreeHash $c.Root | Should -BeExactly $hash
+    }
+
+    It 'touches no file outside the reports folder' {
+        $c = New-Change
+        Write-File $c.Change 'proposal.md' "Proposal.`n"
+        Write-File $c.Root 'other.txt' "Other.`n"
+        Write-File $c.Reports 'findings.md' (Get-OldLedger)
+        Write-File $c.Reports 'qa-001.md' "# QA`n"
+        $outside = { Get-TreeHash $c.Root | ForEach-Object { $_ -split "`n" } | Where-Object { $_ -notmatch '^openspec[\\/]changes[\\/]demo[\\/]reports[\\/]' } }
+        $before = (& $outside) -join "`n"
+        (Invoke-Migrate $c.Change).Code | Should -Be 0
+        ((& $outside) -join "`n") | Should -BeExactly $before
+        Test-Path -LiteralPath (Join-Path $c.Reports 'qa-001.md') | Should -BeTrue
+    }
+
+    It 'gives a usage error with exit code 2 for a missing folder' {
+        & pwsh -NoProfile -File $script:Script migrate (Join-Path $script:Work 'does-not-exist') 2>&1 | Out-Null
+        $LASTEXITCODE | Should -Be 2
+        (& pwsh -NoProfile -File $script:Script migrate 2>&1 | Out-String) | Should -Match 'Usage: .*migrate <change folder>'
+        $LASTEXITCODE | Should -Be 2
+    }
+
+    It 'shows a rename in git status after git add of the reports folder' {
+        $c = New-Change
+        Write-File $c.Reports 'findings.md' (Get-OldLedger 60)
+        $git = @('-C', $c.Root)
+        $env:GIT_CONFIG_GLOBAL = [System.IO.Path]::GetTempFileName(); $env:GIT_CONFIG_SYSTEM = $env:GIT_CONFIG_GLOBAL
+        try {
+            & git @git init -q
+            & git @git config user.name Test
+            & git @git config user.email test@example.invalid
+            & git @git config commit.gpgsign false
+            & git @git add -A
+            & git @git commit -q -m 'older ledger'
+            (Invoke-Migrate $c.Change).Code | Should -Be 0
+            & git @git add openspec/changes/demo/reports
+            $status = @(& git @git status --porcelain)
+            $status.Count | Should -Be 1
+            $status[0] | Should -Match '^R  openspec/changes/demo/reports/findings\.md -> openspec/changes/demo/reports/ledger\.md$'
+        } finally {
+            Remove-Item -LiteralPath $env:GIT_CONFIG_GLOBAL -Force -ErrorAction SilentlyContinue
+            Remove-Item Env:GIT_CONFIG_GLOBAL, Env:GIT_CONFIG_SYSTEM
+        }
+    }
+}

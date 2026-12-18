@@ -256,6 +256,50 @@ Describe 'crew check' {
         }
     }
 
+    It 'warns for an open change whose ledger is older, and names the migrate command' {
+        Write-File $script:Fixture 'openspec/changes/stage-and-commit/reports/findings.md' "# Findings: x`n"
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 0
+        $result.Text | Should -Match 'warning: openspec/changes/stage-and-commit: .*Run: crew\.ps1 migrate openspec/changes/stage-and-commit'
+    }
+
+    It 'warns for an open change with reports and no ledger' {
+        Write-File $script:Fixture 'openspec/changes/demo/reports/qa-001.md' "# QA`n"
+        (Invoke-Check $script:Fixture).Text | Should -Match 'warning: openspec/changes/demo: .*migrate openspec/changes/demo'
+    }
+
+    It 'reports no ledger problem for a current ledger or for no reports' {
+        $first = Get-Content -LiteralPath (Join-Path $script:Repo 'templates/ledger.md') -TotalCount 1
+        Write-File $script:Fixture 'openspec/changes/current/reports/ledger.md' "$first`n`n# Ledger: current`n"
+        Write-File $script:Fixture 'openspec/changes/fresh/proposal.md' "Proposal.`n"
+        New-Item -ItemType Directory -Path (Join-Path $script:Fixture 'openspec/changes/empty/reports') | Out-Null
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 0
+        $result.Text | Should -Match 'no problems'
+    }
+
+    It 'warns for a ledger whose first line is another version' {
+        Write-File $script:Fixture 'openspec/changes/old/reports/ledger.md' "Ledger format: 0`n"
+        (Invoke-Check $script:Fixture).Text | Should -Match 'warning: openspec/changes/old: '
+    }
+
+    It 'reports nothing for archived changes' {
+        Write-File $script:Fixture 'openspec/changes/archive/2026-01-01-done/reports/findings.md' "# Findings: x`n"
+        (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
+    }
+
+    It 'skips an archive folder whatever the letter case' {
+        Write-File $script:Fixture 'openspec/changes/ARCHIVE/2026-01-01-done/reports/findings.md' "# Findings: x`n"
+        (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
+    }
+
+    It 'treats ledger as a reserved template name' {
+        Write-File $script:Fixture '.agents/templates/ledger.md' "Text.`n"
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 1
+        $result.Text | Should -Match 'error: \.agents/templates/ledger\.md: .*name of a Crew template'
+    }
+
     It 'gives a usage error with exit code 2' {
         (& pwsh -NoProfile -File $script:Script 2>&1 | Out-String) | Should -Match 'Usage'
         $LASTEXITCODE | Should -Be 2

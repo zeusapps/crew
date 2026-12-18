@@ -15,8 +15,8 @@ Each change SHALL have one ledger at `reports/ledger.md` in the change folder. T
 - **THEN** the PM creates `reports/ledger.md` from the template before the run starts
 
 #### Scenario: No other ledger name
-- **WHEN** a search runs over `roles/`, `skills/`, `templates/` and the generated files in `plugin/` and `codex/` for `findings.md` and `handoff.md`
-- **THEN** it finds nothing
+- **WHEN** a search runs over the Markdown files in `roles/`, `skills/`, `templates/`, `docs/`, `plugin/` and `codex/`, except `docs/roadmap.md`, for `findings.md` and `handoff.md`
+- **THEN** it finds nothing. The scripts are not searched, because `crew migrate` is the one place that knows the older formats
 
 ### Requirement: Format version
 

@@ -8,7 +8,7 @@ How to run the delegated OpenSpec workflow with Crew, from Claude Code or Codex.
 | Orchestrator policy: assignment, triage, completion, commits, models, mixed-client work | `roles/workflow.md` in the kit |
 | Specialist rules: developer, QA, code analyzer | Claude Code: `agents/<role>.md` in the plugin. Codex: `~/.codex/agents/crew-<role>.toml`. In Crew's repository, the source is `roles/<role>.md` |
 | Rules for every specialist | `roles/contract.md` in the kit |
-| Report and ledger formats | `templates/qa-report.md`, `templates/analysis-report.md`, `templates/findings.md` in the kit |
+| Report and ledger formats | `templates/qa-report.md`, `templates/analysis-report.md`, `templates/ledger.md` in the kit |
 | Project facts | The profile, `.agents/profile.md` in the repository |
 
 The kit is the plugin's folder for Claude Code and `~/.crew` for Codex. Each specialist's file already holds the role contract.
@@ -23,7 +23,7 @@ roadmap step -> PM plans -> [you approve] -> developer builds -> QA + code analy
 next step <- PM merges and archives <- [you approve push and merge] <- PM accepts
 ```
 
-The main session is the PM from its first message, so there is no command to run. Say "continue" to start or resume the loop. The PM finds its place from the roadmap, the change and the ledger, `reports/findings.md` in the change folder. So it can continue in a new session or in the other client.
+The main session is the PM from its first message, so there is no command to run. Say "continue" to start or resume the loop. The PM finds its place from the roadmap, the change and the ledger, `reports/ledger.md` in the change folder. So it can continue in a new session or in the other client.
 
 | Client | How the main session becomes PM |
 | --- | --- |
@@ -58,7 +58,7 @@ Claude Code reads `AGENTS.md` only while no `CLAUDE.md`, `.claude/CLAUDE.md`, or
 ## Switch clients on a change
 
 1. Finish or pause the current orchestrator's assignments. Prefer a stable handoff with no running specialists.
-2. In the other client, ask the new orchestrator to resume the change. It reads the `Current orchestrator` block in the change's `reports/findings.md`, the reservations, the latest reports, and the current target.
+2. In the other client, ask the new orchestrator to resume the change. It reads the Now and `Current orchestrator` blocks in the change's `reports/ledger.md`, the runs that are still `running`, the open findings, and the current target.
 3. If the block names a different session that may still be active, the new orchestrator asks you to confirm before taking over. The marker is advisory, not a lock.
 4. It updates the block, then continues report numbers and finding IDs without reuse. Earlier reports from either client stay as they are.
 
