@@ -13,7 +13,7 @@ Background and measurements: the analysis document "One agent kit for every proj
 | 0. Plan | This roadmap, the [ledger format](ledger.md), OpenSpec in this repository | Waiting for approval |
 | 1. Core kit | Roles, workflow, templates, role contract and profile template extracted from Switchyard; build into a Claude Code plugin and Codex user files; `crew check` | Not started |
 | 2. Ledger | The ledger format as a template and workflow rules | Not started |
-| 3. Lighter context | Short hand-backs, change brief, skill named in assignments, splitting by code area, git safety, screenshots at acceptance | Not started |
+| 3. Lighter context | Short hand-backs in plain words, change brief, skill named in assignments, splitting by code area, git safety, screenshots at acceptance; the PM's voice and the role names as local extras | Not started |
 | 4. Bug hunter and cloud access | Optional roles, tools for each role in the profile, Azure through `az` | Not started |
 | 5. Pilot in Switchyard | Switchyard uses the kit instead of its own copy; one change from start to finish; session figures compared | Not started |
 | 6. Overlay mode | Change state in `~/agent-work/<repo>`, team commit rules; trial on the work machine | Not started |
@@ -78,6 +78,16 @@ The kit contains nothing about an employer, a customer or a user's machine.
 - Every assignment names the skill that started the work (for example `/opsx:apply`) and the path of its instructions, the profile, and the change brief. The specialist reads them; the PM does not paste them.
 - Every hand-back is at most 15 lines. Details go in the report file.
 - A finding needs a concrete trigger: a path through the code that a real use or a real failure can reach. A risk with no trigger is a note in the report, not a finding. This keeps the bug hunter from producing speculation.
+
+### Communication
+
+Two layers. The plain-language rule is Crew's and is closed. The voice and the names are extensions for each machine.
+
+- **Specialists write in simple words.** Hand-backs, reports, the ledger, OpenSpec artifacts and commit messages follow the core rules of ASD-STE100 Simplified Technical English. Sentences are short, in the active voice and in simple tenses. A procedure gives one instruction in each sentence. Each word has one meaning. Code, commands, quoted errors and the user's words stay exact. A hand-back starts with its result.
+- **The PM may have a voice.** A machine can give the PM a persona for its chat with the user, for example a writer whose style it copies. The voice is a local extra (`~/crew-extras/voice.md`), so it never goes into a repository.
+- **The voice stays in the chat.** The ledger, reports, commits, PR descriptions and work-log entries are always in plain words. Others read them, and the next session resumes from them.
+- **Gates are asked in plain words.** A question that asks the user to approve something is written plainly, even when the PM speaks in its voice. There must be no doubt about what the user approves.
+- **Specialists have names, not voices.** A machine can give each role a name (local extras or the profile). The ledger records the name next to the role. Specialists talk only to the PM, so they need no personality.
 
 ### Work distribution
 

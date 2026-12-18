@@ -80,7 +80,7 @@ The outcome is one of these values:
 | `stopped: outage` | Stopped by a service outage or a network failure |
 | `stopped: PM` | The PM or the user stopped it |
 
-The model is the resolved model ID, not an alias.
+The model is the resolved model ID, not an alias. When the machine gives roles names, the Role cell shows both, for example `qa (Name)`.
 
 ### Findings
 
