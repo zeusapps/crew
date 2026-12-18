@@ -11,7 +11,7 @@ Background and measurements: the analysis document "One agent kit for every proj
 | Step | What it delivers | Status |
 | --- | --- | --- |
 | 0. Plan | This roadmap, the [ledger format](ledger.md), OpenSpec in this repository | Waiting for approval |
-| 1. Core kit | Roles, workflow, templates and profile template extracted from Switchyard; build into a Claude Code plugin and Codex user files | Not started |
+| 1. Core kit | Roles, workflow, templates, role contract and profile template extracted from Switchyard; build into a Claude Code plugin and Codex user files; `crew check` | Not started |
 | 2. Ledger | The ledger format as a template and workflow rules | Not started |
 | 3. Lighter context | Short hand-backs, change brief, skill named in assignments, splitting by code area, git safety, screenshots at acceptance | Not started |
 | 4. Bug hunter and cloud access | Optional roles, tools for each role in the profile, Azure through `az` | Not started |
@@ -31,6 +31,28 @@ These apply to every step.
 - Claude Code gets the kit as a plugin from this repository, which is its own marketplace. Codex plugins cannot carry agent roles, so an install script copies the roles to `~/.codex/agents` and the skills to `~/.agents/skills`.
 - Every feature works in both clients. An exception needs the evidence that the parity rules in Switchyard's `AGENTS.md` ask for: the operation, client version and mode, documentation or a probe, the fallback, and a regression check.
 
+### Closed for change, open for extension
+
+A project never changes Crew's rules. It extends them. To change a rule, change Crew: every project then gets the change in the next version, and no project drifts away from the others.
+
+What a project may add:
+
+| Extension | Where | Condition |
+| --- | --- | --- |
+| Its own roles (subagents) | The project's `.claude/agents/` and `.codex/agents/`, or local extras | Registered in the profile with a purpose, when the PM uses it, its review tier and its finding prefix. It follows the role contract |
+| Its own skills | The project's `.claude/skills/` and `.agents/skills/` | The PM may use them and name them in assignments. They do not replace a Crew skill |
+| Project rules | The profile | They add requirements, for example the Windows and macOS cases. They never relax a Crew rule |
+| Settings | The profile | Only the settings Crew defines: optional roles on or off, tools for each role, commit rules, platforms, client parity |
+| Extra checks | The profile | Added to the checks of a role, for example the project's build and test commands |
+| Hooks and tools | The project's own configuration | They do not change what Crew's roles may do |
+
+The rules for extensions:
+
+- **The role contract.** Every role, Crew's or a project's, follows the same base rules: write only the assigned paths, never commit, push or start agents, hand back in at most 15 lines, use the report template and the reserved finding IDs. The PM gives the path of the contract in every assignment, so a project's role gets it without copying it.
+- **No shadowing.** A project never defines a role, skill or template with the name of a Crew one. Claude Code shows Crew's roles as `crew:developer`. Codex roles are not namespaced, so Crew installs them as `crew-developer`, and projects do not use the `crew` prefix.
+- **Crew wins a conflict.** If a profile or a project's role contradicts a Crew rule, the PM follows Crew, reports the conflict to the user, and proposes a fix in Crew or in the project.
+- **A check makes it visible.** `crew check` reads a repository and reports shadowed names, unregistered roles, roles without the contract, and profile settings that Crew does not define.
+
 ### What lives where
 
 | Layer | Contents | Location |
@@ -38,7 +60,7 @@ These apply to every step.
 | Kit | Roles, workflow, templates, skills, scripts | This repository, installed per machine |
 | Profile | Product name, commands, layout, platforms, client parity, scope of robustness, safety, roles in use, tools for each role, commit rules | `.agents/profile.md` in a personal repository; `~/agent-work/<repo>/profile.md` in overlay mode |
 | Change state | OpenSpec change, brief, reports, ledger | The change folder in a personal repository; `~/agent-work/<repo>/` in overlay mode |
-| Local extras | Roles or rules that must not leave one machine | `~/agent-kit-extras/`, built into the user-level agent folders by the install script |
+| Local extras | Extensions that must not leave one machine, under the same rules as a project's extensions | `~/crew-extras/`, built into the user-level agent folders by the install script |
 
 The kit contains nothing about an employer, a customer or a user's machine.
 
@@ -88,7 +110,7 @@ The kit contains nothing about an employer, a customer or a user's machine.
 | Does the employer allow a plugin from a personal GitHub repository? | Step 6 | The user checks. Fallback: install from a local copy of this repository |
 | Does an allow rule stop Claude Code from refusing report writes by a subagent? | Step 3 | Probe in step 3. Fallback: a script saves the report from the subagent's output file |
 | Does Codex load agent roles from `~/.codex/agents`? | Step 1 | Probe in step 1 |
-| How do a plugin agent and a project agent with the same base name behave? | Step 5 | Probe in step 5, before removing Switchyard's own agents |
+| Do the Codex roles appear as `crew-developer` and the Claude Code roles as `crew:developer`, beside a project's own roles? | Step 1 | Probe in step 1. No shadowing makes the precedence between same-named roles irrelevant |
 | Should the ledger file be renamed from `findings.md` to `ledger.md`? | Step 2 | Yes for new changes, because it holds more than findings. Archived changes keep their files |
 
 ## Building the kit itself
