@@ -1,32 +1,18 @@
 schema: spec-driven
 
-# Project context (optional)
-# This is shown to AI when creating artifacts.
-# Add your tech stack, conventions, style guides, domain knowledge, etc.
-# Example:
-#   context: |
-#     Tech stack: TypeScript, React, Node.js
-#     We use conventional commits
-#     Domain: e-commerce platform
+context: |
+  Crew is a kit for a delegated way of working with Claude Code and Codex: a PM session, developer, QA, code analyzer and optional bug hunter roles, a ledger, and OpenSpec changes.
+  It is installed once per machine as a Claude Code plugin and Codex user-level files. Each repository keeps only a profile; on a team repository it runs in overlay mode.
+  Content is Markdown instructions, templates and PowerShell 7 scripts. Windows first; scripts must also run on macOS.
+  The roadmap in docs/roadmap.md owns the step order and the shared decisions, and docs/ledger.md owns the ledger format. Read both before creating any artifact.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always include a "Non-goals" section
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
-
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+rules:
+  proposal:
+    - Name the roadmap step this change delivers and link to docs/roadmap.md
+    - Include a "Non-goals" section that names the later steps left out
+  design:
+    - Do not restate the roadmap's shared decisions; record only step-specific decisions and justified exceptions
+    - Say for each feature how it works in Claude Code and in Codex
+  tasks:
+    - Group tasks by code area, so that each group is one developer assignment
+    - End with a task that updates the step's status in docs/roadmap.md
