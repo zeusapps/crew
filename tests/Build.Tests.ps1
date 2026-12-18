@@ -1,0 +1,147 @@
+# Tests for scripts/build.ps1. Each test builds a temporary copy of the sources, never the real tree.
+
+BeforeAll {
+    $script:Repo = Split-Path -Parent $PSScriptRoot
+    $script:Work = Join-Path ([System.IO.Path]::GetTempPath()) ("crew-build-tests-" + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $script:Work | Out-Null
+
+    function Invoke-CrewBuild([string]$Root, [switch]$Verify) {
+        $arguments = @('-NoProfile', '-File', (Join-Path $Root 'scripts/build.ps1'), '-Root', $Root)
+        if ($Verify) { $arguments += '-Verify' }
+        $text = & pwsh @arguments 2>&1 | Out-String
+        return @{ Code = $LASTEXITCODE; Text = $text }
+    }
+
+    function Get-TreeHash([string]$Root) {
+        $hashes = [ordered]@{}
+        Get-ChildItem -LiteralPath $Root -Recurse -File | Sort-Object FullName | ForEach-Object {
+            $hashes[[System.IO.Path]::GetRelativePath($Root, $_.FullName)] = (Get-FileHash -LiteralPath $_.FullName).Hash
+        }
+        return ($hashes.GetEnumerator() | ForEach-Object { "$($_.Key) $($_.Value)" }) -join "`n"
+    }
+
+    # A pristine copy of the sources, built once.
+    $script:Pristine = Join-Path $script:Work 'pristine'
+    New-Item -ItemType Directory -Path $script:Pristine | Out-Null
+    foreach ($folder in 'roles', 'templates', 'skills', 'scripts') {
+        Copy-Item -LiteralPath (Join-Path $script:Repo $folder) -Destination $script:Pristine -Recurse
+    }
+    Copy-Item -LiteralPath (Join-Path $script:Repo 'openspec-version.txt') -Destination $script:Pristine
+    New-Item -ItemType Directory -Path (Join-Path $script:Pristine 'docs') | Out-Null
+    Copy-Item -LiteralPath (Join-Path $script:Repo 'docs/how-to.md') -Destination (Join-Path $script:Pristine 'docs')
+    New-Item -ItemType Directory -Path (Join-Path $script:Pristine 'plugin/.claude-plugin') | Out-Null
+    Copy-Item -LiteralPath (Join-Path $script:Repo 'plugin/.claude-plugin/plugin.json') -Destination (Join-Path $script:Pristine 'plugin/.claude-plugin')
+    $first = Invoke-CrewBuild $script:Pristine
+    if ($first.Code -ne 0) { throw "The first build failed: $($first.Text)" }
+}
+
+AfterAll {
+    Remove-Item -LiteralPath $script:Work -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+Describe 'build.ps1' {
+    BeforeEach {
+        $script:Tree = Join-Path $script:Work ([guid]::NewGuid().ToString('N'))
+        Copy-Item -LiteralPath $script:Pristine -Destination $script:Tree -Recurse
+    }
+
+    It 'changes no file on a second run' {
+        $before = Get-TreeHash $script:Tree
+        (Invoke-CrewBuild $script:Tree).Code | Should -Be 0
+        Get-TreeHash $script:Tree | Should -BeExactly $before
+    }
+
+    It 'verifies a built tree' {
+        $result = Invoke-CrewBuild $script:Tree -Verify
+        $result.Code | Should -Be 0
+    }
+
+    It 'fails verify after a source role file is edited' {
+        Add-Content -LiteralPath (Join-Path $script:Tree 'roles/developer.md') -Value 'One more rule.'
+        $result = Invoke-CrewBuild $script:Tree -Verify
+        $result.Code | Should -Be 1
+        $result.Text | Should -Match 'plugin/agents/developer\.md'
+        $result.Text | Should -Match 'codex/agents/crew-developer\.toml'
+    }
+
+    It 'fails verify after a generated file is edited' {
+        Add-Content -LiteralPath (Join-Path $script:Tree 'plugin/roles/workflow.md') -Value 'Edited by hand.'
+        $result = Invoke-CrewBuild $script:Tree -Verify
+        $result.Code | Should -Be 1
+        $result.Text | Should -Match 'plugin/roles/workflow\.md'
+    }
+
+    It 'fails verify when a generated file is deleted' {
+        Remove-Item -LiteralPath (Join-Path $script:Tree 'codex/skills/crew-pm/SKILL.md')
+        $result = Invoke-CrewBuild $script:Tree -Verify
+        $result.Code | Should -Be 1
+        $result.Text | Should -Match 'codex/skills/crew-pm/SKILL\.md'
+    }
+
+    It 'gives the Claude Code agent and the Codex role the same instructions' {
+        $claude = Get-Content -LiteralPath (Join-Path $script:Tree 'plugin/agents/developer.md') -Raw
+        $claudeBody = ($claude -split '-->\r?\n', 2)[1].Trim()
+        $toml = Get-Content -LiteralPath (Join-Path $script:Tree 'codex/agents/crew-developer.toml') -Raw
+        $null = $toml -match "(?s)developer_instructions = '''\r?\n(.*?)\r?\n'''"
+        $codexBody = $Matches[1].Trim()
+        $claudeBody | Should -Match '\$\{CLAUDE_PLUGIN_ROOT\}'
+        $claudeBody.Replace('${CLAUDE_PLUGIN_ROOT}', '~/.crew') | Should -BeExactly $codexBody
+    }
+
+    It 'leaves no placeholder in any output and no plugin variable in the output style' {
+        $files = Get-ChildItem -LiteralPath (Join-Path $script:Tree 'plugin'), (Join-Path $script:Tree 'codex') -Recurse -File |
+            Where-Object { $_.Name -ne 'plugin.json' }
+        foreach ($file in $files) {
+            Get-Content -LiteralPath $file.FullName -Raw | Should -Not -Match '\{\{crew\}\}'
+        }
+        Get-Content -LiteralPath (Join-Path $script:Tree 'plugin/output-styles/pm.md') -Raw |
+            Should -Not -Match '\$\{CLAUDE_PLUGIN_ROOT\}'
+    }
+
+    It 'marks each generated file and names sources that exist' {
+        $files = Get-ChildItem -LiteralPath (Join-Path $script:Tree 'plugin'), (Join-Path $script:Tree 'codex') -Recurse -File |
+            Where-Object { $_.Name -notin 'plugin.json', 'openspec-version.txt' }   # the pin holds only the version
+        $files.Count | Should -BeGreaterThan 10
+        foreach ($file in $files) {
+            $text = Get-Content -LiteralPath $file.FullName -Raw
+            $found = $text -match 'Generated by scripts/build\.ps1 from (.+?)\. Do not edit'
+            $found | Should -BeTrue -Because "$($file.Name) carries the generated mark"
+            foreach ($source in $Matches[1] -split ', ') {
+                Test-Path -LiteralPath (Join-Path $script:Tree $source) | Should -BeTrue -Because "$($file.Name) names $source"
+            }
+        }
+    }
+
+    It 'carries model and effort into both clients' {
+        $claude = Get-Content -LiteralPath (Join-Path $script:Tree 'plugin/agents/code-analyzer.md') -Raw
+        $claude | Should -Match '(?m)^model: opus$'
+        $claude | Should -Match '(?m)^effort: high$'
+        $toml = Get-Content -LiteralPath (Join-Path $script:Tree 'codex/agents/crew-code-analyzer.toml') -Raw
+        $toml | Should -Match '(?m)^model = "gpt-6\.1-sol"$'
+        $toml | Should -Match '(?m)^model_reasoning_effort = "high"$'
+    }
+
+    It 'removes a stale generated file and keeps the hand-written plugin manifest' {
+        Remove-Item -LiteralPath (Join-Path $script:Tree 'roles/qa.md')
+        (Invoke-CrewBuild $script:Tree).Code | Should -Be 0
+        Test-Path -LiteralPath (Join-Path $script:Tree 'plugin/agents/qa.md') | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $script:Tree 'codex/agents/crew-qa.toml') | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $script:Tree 'plugin/.claude-plugin/plugin.json') | Should -BeTrue
+    }
+
+    It 'ignores a hidden file that the system puts into a generated folder' {
+        $hidden = Join-Path $script:Tree 'plugin/agents/.DS_Store'
+        [System.IO.File]::WriteAllText($hidden, 'x')
+        if ($IsWindows) { [System.IO.File]::SetAttributes($hidden, [System.IO.FileAttributes]::Hidden) }
+        (Invoke-CrewBuild $script:Tree -Verify).Code | Should -Be 0
+    }
+
+    It 'fails on an unknown front matter key' {
+        $path = Join-Path $script:Tree 'roles/developer.md'
+        (Get-Content -LiteralPath $path -Raw).Replace("`nname: developer`n", "`nname: developer`nfoo: bar`n") |
+            Set-Content -LiteralPath $path -NoNewline
+        $result = Invoke-CrewBuild $script:Tree
+        $result.Code | Should -Be 1
+        $result.Text | Should -Match "unknown key 'foo'"
+    }
+}

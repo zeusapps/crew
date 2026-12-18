@@ -33,8 +33,14 @@ Sources: `roles/<role>.md`, with front matter for each client (name, description
 | --- | --- | --- |
 | Specialist roles | `plugin/agents/<role>.md`: front matter plus role text plus contract | `codex/agents/crew-<role>.toml`: `developer_instructions` with role text plus contract |
 | PM | `plugin/output-styles/pm.md`: the style's own text plus the PM role text. `plugin/skills/pm/SKILL.md`: loads the workflow and gives the kit's paths | `codex/skills/crew-pm/SKILL.md`: loads the PM role and the workflow |
-| Templates, contract, workflow | Copied into `plugin/` and read through `${CLAUDE_PLUGIN_ROOT}` | Copied by the install script to `~/.crew/` |
-| Scripts | `plugin/bin/review-identity.ps1`, `plugin/bin/crew.ps1` | Copied by the install script to `~/.crew/bin/` |
+| Templates, contract, workflow, `docs/how-to.md`, `openspec-version.txt` | Written into `plugin/` and read through `${CLAUDE_PLUGIN_ROOT}` | Written into `codex/crew/`, with the PM role. The install script copies that folder to `~/.crew/` |
+| Scripts | `plugin/bin/review-identity.ps1`, `plugin/bin/crew.ps1` | `codex/crew/bin/`, copied by the install script to `~/.crew/bin/` |
+
+The front matter uses flat keys, one `key: value` on each line, so the build reads it without a YAML library: `name`, `description`, `claude-model`, `claude-effort`, `codex-model`, `codex-effort`. A role leaves out an effort key that it does not set.
+
+A specialist role or the workflow names a file of the kit as `{{crew}}/<path>`, for example `{{crew}}/templates/qa-report.md`. The build replaces `{{crew}}` with `${CLAUDE_PLUGIN_ROOT}` for Claude Code and with `~/.crew` for Codex. `roles/pm.md` contains no kit paths, because it goes into the output style.
+
+The sources of the other generated files: `roles/pm-output-style.md` holds the front matter and the own text of the PM output style, `skills/` holds the text of the `pm` skill for each client, and `scripts/` holds the scripts.
 
 Generated files are committed, because Claude Code installs a plugin from the Git repository. `build.ps1 -Verify` fails when a generated file differs from what the sources make.
 
@@ -63,9 +69,22 @@ The models of the current role definitions are kept. Claude Code: developer and 
 
 ### 5. The profile file
 
-The profile is `.agents/profile.md`, in Markdown with fixed `##` headings. Settings and extensions are in one fenced YAML block under `## Settings and extensions`, so that `crew check` can read them without parsing the prose. The role text refers to the profile by section heading.
+The profile is `.agents/profile.md`, in Markdown with fixed `##` headings. Settings and extensions are in one fenced JSON block under `## Settings and extensions`, so that `crew check` can read them without parsing the prose. The role text refers to the profile by section heading.
 
-*Alternative:* the whole profile in YAML. Rejected, because people and agents read the prose sections more often than scripts read the settings.
+The block is JSON because PowerShell 7 reads JSON without an added module on Windows and macOS, and it has no reader for YAML. *(Approved by the user on 2026-12-18.)*
+
+The block is one object with these keys and no others:
+
+| Key | Value |
+| --- | --- |
+| `optionalRoles` | The names of Crew's optional roles that are on. Crew has none in this change, so the list is empty |
+| `platforms` | A list of objects with `name` and `checks`: a system, and the checks that must run on it |
+| `clients` | The AI clients that need matched behavior: `claude-code`, `codex` |
+| `commits` | An object with `defaultBranch` and `ciCheck`, the name of the CI run that must pass before a merge |
+| `roles` | The project's own roles: objects with `name`, `purpose`, `when`, `reviewTier` and `findingPrefix` |
+| `skills` | The project's own skills: objects with `name` and `when` |
+
+*Alternative:* the whole profile in one data file. Rejected, because people and agents read the prose sections more often than scripts read the settings.
 
 ### 6. crew check
 
@@ -73,7 +92,7 @@ The profile is `.agents/profile.md`, in Markdown with fixed `##` headings. Setti
 
 ### 7. Version pin
 
-`openspec-version.txt` at the repository root holds `1.13.1`. `crew check` reads it from the plugin root or `~/.crew/`, depending on which client runs the check.
+`openspec-version.txt` at the repository root holds `1.13.1`. The build copies it without the generated mark, because the spec asks for a file that holds only the version. `crew check` reads it from the plugin root or `~/.crew/`, depending on which client runs the check.
 
 ### 8. Tests
 

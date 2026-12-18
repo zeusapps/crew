@@ -6,5 +6,82 @@ The kit is installed once per machine. Each repository keeps a short profile. On
 
 - [Roadmap](docs/roadmap.md): the steps and the shared decisions
 - [Ledger format](docs/ledger.md)
+- [How to run the workflow](docs/how-to.md)
+- [How to upgrade OpenSpec](docs/openspec-upgrade.md)
 
-Status: planning. Nothing is installable yet.
+## What is in the kit
+
+- **Roles:**
+  - PM: the main session. It plans changes, sends work to the specialists and talks to you.
+  - Developer: builds the assigned tasks inside the assigned paths.
+  - QA: tests a finished target and writes a report.
+  - Code analyzer: reviews the code for duplication, complexity, architecture and speed, and writes a report.
+- **Templates** (`templates/`): the repository profile, the QA report, the analysis report and the findings ledger.
+- **Scripts** (`scripts/`):
+  - `build.ps1` makes the plugin and the Codex files from the sources.
+  - `install.ps1` installs the Codex files for one user.
+  - `crew.ps1` runs `crew check`, which reports where a repository breaks Crew's rules.
+  - `review-identity.ps1` records the exact state of the files under review.
+
+## Install for Claude Code
+
+Choose one way. In both, `<path to this repository>` is a local copy of this repository.
+
+1. Install from the marketplace in the repository. The marketplace name is `crew` and the plugin name is `crew`:
+
+   ```
+   claude plugin marketplace add <path to this repository>
+   claude plugin install crew@crew
+   ```
+
+2. Use the plugin for one session, without installing it:
+
+   ```
+   claude --plugin-dir <path to this repository>/plugin
+   ```
+
+## Install for Codex
+
+```
+pwsh -File scripts/install.ps1
+```
+
+The script writes to three places:
+
+- the roles to `~/.codex/agents`
+- the skill to `~/.agents/skills`
+- the kit to `~/.crew`
+
+It never writes to a repository.
+
+## Update
+
+1. Pull this repository.
+2. Claude Code: run `claude plugin update crew@crew`, then restart Claude Code. If you use `--plugin-dir`, only restart.
+3. Codex: run `pwsh -File scripts/install.ps1` again. It also removes the Crew files that the build no longer makes.
+
+## First session in a repository
+
+1. Copy `templates/profile.md` to `.agents/profile.md` and fill it in.
+2. Run the check. Where the kit folder is:
+   - Codex: `~/.crew`, so run `pwsh -File ~/.crew/bin/crew.ps1 check .`
+   - Claude Code with `--plugin-dir`: the plugin folder that you gave, so run `pwsh -File <that folder>/bin/crew.ps1 check .`
+   - Claude Code with an installed plugin: do not look for the plugin's folder. Run the script from a local copy of this repository: `pwsh -File <path to this repository>/scripts/crew.ps1 check .`
+
+3. Claude Code: set `"outputStyle": "crew:PM"` in the repository's `.claude/settings.json`.
+4. Codex: the repository's `AGENTS.md` makes the main agent the PM and starts the `crew-pm` skill. The exact line comes with the pilot step, as [How to run the workflow](docs/how-to.md) says.
+5. Say "continue".
+
+## Working on Crew itself
+
+- After you change a source file, run `pwsh -File scripts/build.ps1`.
+- To check that the generated files are current, run `pwsh -File scripts/build.ps1 -Verify`.
+- To run the tests, you need Pester 5 or later. Install it for the current user with `Install-Module Pester -Scope CurrentUser -Force -SkipPublisherCheck`. Then run `Invoke-Pester -Path tests`.
+- The generated files are committed.
+
+## Status
+
+This is step 1 of the roadmap.
+
+- Tried on Windows with Claude Code 2.1.353 and Codex 0.178.0.
+- Not tried on macOS.

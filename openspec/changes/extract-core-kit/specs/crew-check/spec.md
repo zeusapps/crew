@@ -34,4 +34,4 @@ The check SHALL report these problems:
 
 #### Scenario: Switchyard before the pilot
 - **WHEN** the check runs on Switchyard as it is at commit `07aa7ec`
-- **THEN** it reports Switchyard's own developer, QA and code-analyzer files and the missing profile, which is expected until the pilot step
+- **THEN** it reports Switchyard's own developer, QA and code-analyzer files, its three report and ledger templates, and the missing profile, which is expected until the pilot step

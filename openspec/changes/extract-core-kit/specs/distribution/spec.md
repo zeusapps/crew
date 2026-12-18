@@ -24,7 +24,7 @@ Crew SHALL generate the Claude Code agent files and the Codex role files from th
 
 ### Requirement: Claude Code plugin
 
-The repository SHALL be a Claude Code plugin marketplace with one plugin named `crew`. The plugin SHALL contain the agents `developer`, `qa` and `code-analyzer`, each with its model and effort, the PM output style without forcing it, a `pm` skill, and the review identity script. The PM output style SHALL contain the PM role text, generated from the same source file as the Codex PM skill, so that a session with the style selected acts as the PM without running a skill. The `pm` skill SHALL load the workflow and give the paths of the kit's files.
+The repository SHALL be a Claude Code plugin marketplace with one plugin named `crew`. The plugin SHALL contain the agents `developer`, `qa` and `code-analyzer`, each with its model and with its effort where the role sets one, the PM output style without forcing it, a `pm` skill, and the review identity script. The PM output style SHALL contain the PM role text, generated from the same source file as the Codex PM skill, so that a session with the style selected acts as the PM without running a skill. The `pm` skill SHALL load the workflow and give the paths of the kit's files.
 
 #### Scenario: Agents in a session
 - **WHEN** Claude Code starts with the plugin folder loaded
@@ -40,7 +40,7 @@ The repository SHALL be a Claude Code plugin marketplace with one plugin named `
 
 ### Requirement: Codex roles
 
-Crew SHALL provide Codex roles named `crew-developer`, `crew-qa` and `crew-code-analyzer`, each with its model and reasoning effort, and the `pm` skill for Codex.
+Crew SHALL provide Codex roles named `crew-developer`, `crew-qa` and `crew-code-analyzer`, each with its model and with its reasoning effort where the role sets one, and the `pm` skill for Codex.
 
 #### Scenario: Roles in a Codex session
 - **WHEN** Codex starts with the roles installed

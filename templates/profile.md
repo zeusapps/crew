@@ -1,0 +1,135 @@
+# Project profile
+
+This file holds the facts of one project. Copy it to `.agents/profile.md` in the project's repository and fill every section. Crew's roles read it by section heading, so keep the headings and their order. The examples below are about an invented project, a small recipe app. Replace them with your own facts.
+
+**The rule for a profile.** A profile adds to Crew's rules. It never removes or relaxes a rule of Crew. This covers the sections "Product rules", "Scope of robustness", "Tests" and "Safety". If a profile contradicts a Crew rule, the PM follows Crew and tells the user about the conflict. For example, a profile cannot say that the developer may commit. Specialists never commit.
+
+## Product
+
+Write the product's name, and one or two sentences about what it is and who uses it. Every role reads this first.
+
+Example:
+
+Recipe Shelf is a desktop app that keeps a family's recipes. One person adds recipes, and a few family members read them.
+
+## Commands
+
+Write the commands that specialists run, from the repository root. Give each command once, with the folder if it is not the root.
+
+- Restore: the command that installs the dependencies.
+- Build: the command that builds everything.
+- Tests: the command for the main tests.
+- Interface tests: every test of an interface, unit tests and browser tests, if the project has one. List each command under this entry. The developer runs all of them when an interface changes.
+- Format (developer): the command that formats the files. Add a form that formats only the changed files, for a tree with other pending edits.
+- Format (reviewers): the check-only form. It changes no file. A reviewer reports a failure outside its target as unrelated and does not fix it.
+
+Example:
+
+- Restore: `./run restore`
+- Build: `./run build`
+- Tests: `./run test`
+- Interface tests, in `web`:
+  - Unit tests: `./run test-web`
+  - Browser tests: `./run test-web-e2e`
+- Format (developer): `./run format`. On a tree with unrelated pending edits: `./run format --files <changed files>`
+- Format (reviewers): `./run format --check`
+
+## Layout
+
+Write the code areas and what each one is for. Say which areas are an interface, so that the developer runs the interface tests when it changes. Say where the style rules and the architecture rules are. Roles follow and judge against those documents. Do not copy them here.
+
+Example:
+
+- `src/core`: recipe storage and search. No dependency on the window or the web.
+- `src/app`: the window and the start-up code.
+- `web`: the interface. This is an interface. Its browser tests are in `web/e2e`.
+- `tests`: the automated tests.
+- Style rules: `docs/style.md`. Architecture rules: `docs/architecture.md`.
+
+## Product rules
+
+Write where the roadmap is, and the product decisions that apply to every change. The PM keeps the roadmap true and stops for the user when a change would break one of these decisions.
+
+Example:
+
+- The roadmap is `docs/roadmap.md`. It owns the order of the steps and the shared decisions.
+- The app works offline. No feature may need a network.
+- Every recipe export keeps the original text of the recipe.
+
+## Scope of robustness
+
+Write who uses the product, what always matters, and what is not supported. Reviewers rate findings by this section, and they prefer the simplest fix. Code for something that is not supported is not wanted, and neither are findings about it.
+
+Example:
+
+- Who uses it: one main user on one system, and a few readers.
+- Always matters: no lost recipes, and a saved file that a newer version can still read.
+- Not supported: files from builds that were never released, and attackers who already run programs as the same user.
+
+## Tests
+
+Write the project's rules for tests, the functional checks that QA runs, and the residue patterns that QA searches for.
+
+- Test rules: how tests are written here, for example what each test covers and how time or the network is faked.
+- Functional checks for QA: the real checks that QA runs beyond the commands, with the system each one needs.
+- Residue patterns: text that must not stay in committed documents, such as review markers or notes from manual tests. QA searches for them. Intended examples inside code fences are not residue.
+
+Example:
+
+- Test rules: one test for each behavior. Use a fake clock, never the real time. Use a temporary folder for files.
+- Functional checks for QA: add a recipe, close the app, open it again, and find the recipe. Run this on each system in the settings below.
+- Residue patterns: `TODO(review)`, `FIXME`, `manual test:`, `lorem ipsum`
+
+## Safety
+
+Write what an agent must never do in this project. Think of the user's data, the user's running programs, secrets, remote systems and the default data folder.
+
+Example:
+
+- Never open or change the user's real recipe folder. Pass `--data-dir` with a disposable folder.
+- Stop only the programs that you started.
+- Never call a real network service in an automated test.
+- Never push, and never contact a remote other than package registries and documentation.
+
+## Settings and extensions
+
+This section holds one JSON block. `crew check` and the PM read it. It has exactly these keys. Any other key is an error. The block is plain JSON, so it cannot hold comments.
+
+```json
+{
+  "optionalRoles": [],
+  "platforms": [
+    { "name": "Windows", "checks": ["build", "tests", "interface tests", "format check"] },
+    { "name": "macOS", "checks": ["build", "tests"] }
+  ],
+  "clients": ["claude-code", "codex"],
+  "commits": { "defaultBranch": "main", "ciCheck": "Validate" },
+  "roles": [
+    {
+      "name": "recipe-import-reviewer",
+      "purpose": "Checks that recipe import keeps the original text",
+      "when": "A change touches the import code",
+      "reviewTier": "fix",
+      "findingPrefix": "IMP"
+    }
+  ],
+  "skills": [
+    { "name": "recipe-fixtures", "when": "A task needs sample recipe files" }
+  ]
+}
+```
+
+What each key means:
+
+- `optionalRoles`: the names of Crew's optional roles that are on. Use an empty list if there are none.
+- `platforms`: the systems that the product must work on. Each entry has `name` and `checks`: the checks that must run on that system before a change is complete. A check that ran on one system says which one.
+- `clients`: the AI clients that need matched behavior. The values are `claude-code` and `codex`. Use an empty list if the product has no AI feature.
+- `commits`: `defaultBranch` is the branch that changes merge into. `ciCheck` is the name of the CI run that must pass before a merge.
+- `roles`: the roles that the project adds. Each has `name`, `purpose`, `when` (when the PM uses it), `reviewTier` and `findingPrefix`. `reviewTier` is one of the review tiers of the workflow: `milestone`, `fix` or `harness or docs`. `findingPrefix` is the start of the role's finding IDs, for example `SEC`.
+- `skills`: the skills that the project adds. Each has `name` and `when` (when the PM uses it).
+
+Rules for extensions:
+
+- The PM starts only Crew's roles and the roles listed under `roles`. It never gives work to a role that is not listed.
+- A project's role follows the role contract of Crew. The PM gives the contract's path in each assignment.
+- A project's role or skill never uses the name of a Crew role, skill or template, and never starts with `crew`.
