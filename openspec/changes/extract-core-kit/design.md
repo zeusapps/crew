@@ -6,7 +6,7 @@ The sources are Switchyard's files at commit `07aa7ec`: `.agents/roles/` (pm, de
 
 Facts from the client documentation, checked on 2026-12-18:
 
-- A Claude Code plugin can carry agents (with `model` and `effort`), skills, output styles and a `bin/` folder. `${CLAUDE_PLUGIN_ROOT}` is replaced in agent, command and skill bodies. It is not documented for output styles. Plugin agents ignore `mcpServers`, `hooks` and `permissionMode`.
+- A Claude Code plugin can carry agents (with `model` and `effort`), skills, output styles and a `bin/` folder. `${CLAUDE_PLUGIN_ROOT}` is replaced in agent, command and skill bodies. It is not documented for output styles, and a trial with Claude Code 2.1.353 showed that it is not replaced there. A plugin's output style is selected with the plugin name in front: `crew:PM`. Plugin agents ignore `mcpServers`, `hooks` and `permissionMode`.
 - Codex plugins carry skills but not agent roles. Codex reads user skills from `~/.agents/skills` and roles from `.toml` files in its agents folder. Codex has no output styles.
 
 ## Goals / Non-Goals
@@ -32,11 +32,15 @@ Sources: `roles/<role>.md`, with front matter for each client (name, description
 | Output | Claude Code | Codex |
 | --- | --- | --- |
 | Specialist roles | `plugin/agents/<role>.md`: front matter plus role text plus contract | `codex/agents/crew-<role>.toml`: `developer_instructions` with role text plus contract |
-| PM | `plugin/skills/pm/SKILL.md` and `plugin/output-styles/pm.md` | `codex/skills/crew-pm/SKILL.md` |
+| PM | `plugin/output-styles/pm.md`: the style's own text plus the PM role text. `plugin/skills/pm/SKILL.md`: loads the workflow and gives the kit's paths | `codex/skills/crew-pm/SKILL.md`: loads the PM role and the workflow |
 | Templates, contract, workflow | Copied into `plugin/` and read through `${CLAUDE_PLUGIN_ROOT}` | Copied by the install script to `~/.crew/` |
 | Scripts | `plugin/bin/review-identity.ps1`, `plugin/bin/crew.ps1` | Copied by the install script to `~/.crew/bin/` |
 
 Generated files are committed, because Claude Code installs a plugin from the Git repository. `build.ps1 -Verify` fails when a generated file differs from what the sources make.
+
+`.gitattributes` keeps every text file on LF line endings, so that verify mode gives the same result on Windows and macOS.
+
+The install script removes the `crew-` roles and skills and the `~/.crew/` files that the build no longer contains. The `crew` prefix is reserved, so these files are always Crew's. Its home parameter is `-TargetHome`, because `$Home` is read-only in PowerShell.
 
 *Alternative:* agents that only point to a role file to read, as Switchyard's do now. Rejected for the generated agents. Putting the role text and the contract in the agent saves a read at every start, and the agent still works if a read is refused. The sources still hold each rule once.
 
@@ -50,8 +54,12 @@ The models of the current role definitions are kept. Claude Code: developer and 
 
 ### 4. How the main session becomes the PM
 
-- **Claude Code:** the `pm` skill (`/crew:pm`) loads the PM role and the workflow through `${CLAUDE_PLUGIN_ROOT}`. The output style `PM` is short and tells the session to use that skill first. It does not contain paths, because path replacement is not documented for output styles. A project selects the style in its settings, and the plugin does not force it.
-- **Codex:** the `crew-pm` skill does the same, with paths under `~/.crew/`. The pilot step adds the `AGENTS.md` line that starts it.
+- **Claude Code:** a repository selects the output style in its settings (`"outputStyle": "crew:PM"`), and every session there is the PM from its first message. The build puts the PM role text into the output style, so the PM's rules are in the system prompt for the whole session and do not depend on a skill run. The style contains no paths, because paths are not replaced in output styles. It tells the session to use the `pm` skill (`crew:pm`) before the first repository work. The skill loads the workflow and gives the paths of the contract, the templates and the scripts through `${CLAUDE_PLUGIN_ROOT}`. The plugin does not force the style, so a repository that does not select it gets the plain client.
+- **Codex:** Codex has no output styles. The `crew-pm` skill loads the PM role and the workflow, with paths under `~/.crew/`. The pilot step adds the `AGENTS.md` line that makes the main agent the PM and starts the skill.
+
+`roles/pm.md` stays the one source of the PM role text for both clients.
+
+*Alternative:* a short output style that only starts the skill, with the PM role loaded by the skill. Rejected, because the session is then the PM only after it runs the skill, and a skill's text can be lost when a long session is compacted. The workflow stays in the skill because it is long and the PM needs it only for repository work.
 
 ### 5. The profile file
 
@@ -77,8 +85,8 @@ Until this change is done, the specialists come from Switchyard's agent definiti
 
 ## Risks / Trade-offs
 
-- [`${CLAUDE_PLUGIN_ROOT}` is documented for agent and skill bodies but not tried here] → a probe task in area 3 checks it with `--plugin-dir` before anything depends on it.
-- [Codex may not load roles from the user agents folder] → a probe task in area 4. If it fails, the fallback is a `.codex/agents` folder for each project, made by the install script on request, and the result is recorded under the parity rules.
+- [The plugin layout and the user-level Codex roles were tried only with hand-written files, on 2026-12-18 (results in the roadmap's open questions)] → the probe tasks in areas 3 and 4 repeat the trials with the built files.
+- [Codex ignores the `.codex` folder of a repository it does not trust, so a project's own roles need a trusted repository] → Crew's roles do not depend on this. The Codex probe in area 4 uses a trusted repository to see Crew's roles beside a project's.
 - [Generated agents with inlined contract are long] → the contract is short. Step 3 measures the start cost.
 - [macOS not tried] → the scripts avoid Windows-only calls, and the report marks macOS as unverified.
 

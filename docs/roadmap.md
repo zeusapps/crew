@@ -13,7 +13,7 @@ Background and measurements: the analysis document "One agent kit for every proj
 | 0. Plan | This roadmap, the [ledger format](ledger.md), OpenSpec in this repository | Done: approved by the user on 2026-12-18 |
 | 1. Core kit | Roles, workflow, templates, role contract and profile template extracted from Switchyard, with WorkLog's QA heuristics; build into a Claude Code plugin and Codex user files; `crew check`; OpenSpec version pin | Planning: change `extract-core-kit` |
 | 2. Ledger | The ledger format as a template and workflow rules | Not started |
-| 3. Lighter context | Short hand-backs in plain words, change brief, skill named in assignments, splitting by code area, git safety, screenshots at acceptance; the PM's voice and the role names as local extras | Not started |
+| 3. Lighter context | Short hand-backs in plain words, change brief, skill named in assignments, splitting by code area, git safety, screenshots at acceptance; a stop at a usage limit; the PM's voice and the role names as local extras | Not started |
 | 4. Bug hunter and cloud access | Optional roles, tools for each role in the profile, Azure through `az` | Not started |
 | 4a. OpenSpec 2 | Crew moves from OpenSpec 1.13.1 to the current 2.x release first, then gives the pilot the same version | Not started |
 | 5. Pilot in Switchyard | Switchyard uses the kit instead of its own copy; one change from start to finish; session figures compared | Not started |
@@ -49,10 +49,10 @@ What a project may add:
 
 The rules for extensions:
 
-- **The role contract.** Every role, Crew's or a project's, follows the same base rules: write only the assigned paths, never commit, push or start agents, hand back in at most 15 lines, use the report template and the reserved finding IDs. The PM gives the path of the contract in every assignment, so a project's role gets it without copying it.
+- **The role contract.** Every role, Crew's or a project's, follows the same base rules: write only the assigned paths, never commit, push or start agents, hand back in at most 15 lines, use the report template and the reserved finding IDs. Crew's own roles carry the contract in their instructions. The PM gives the path of the contract in every assignment to a project's role, so that role gets it without copying it.
 - **No shadowing.** A project never defines a role, skill or template with the name of a Crew one. Claude Code shows Crew's roles as `crew:developer`. Codex roles are not namespaced, so Crew installs them as `crew-developer`, and projects do not use the `crew` prefix.
 - **Crew wins a conflict.** If a profile or a project's role contradicts a Crew rule, the PM follows Crew, reports the conflict to the user, and proposes a fix in Crew or in the project.
-- **A check makes it visible.** `crew check` reads a repository and reports shadowed names, unregistered roles, roles without the contract, and profile settings that Crew does not define.
+- **A check makes it visible.** `crew check` reads a repository and reports shadowed names, unregistered roles, and profile settings that Crew does not define.
 
 ### What lives where
 
@@ -98,6 +98,16 @@ Two layers. The plain-language rule is Crew's and is closed. The voice and the n
 - Reviewers of the same target may run in parallel. Two to four agents run at once at most.
 - In the shared checkout, specialists never run `stash`, `reset`, `checkout -- <path>`, `restore`, `clean`, `switch`, `rebase`, `worktree add` or `worktree remove`.
 
+### Usage limits
+
+- Both clients have a 5-hour and a weekly usage window for the whole account. The PM and all specialists use the same windows, so a share for each subagent is not possible.
+- The profile sets the stop point, for example `usage_stop: 80` (percent used in either window).
+- A `crew usage` script gives the same reading for both clients: the percent used and the reset time of each window. Codex: the last `token_count` event with `rate_limits` in the session log under `~/.codex/sessions`, in the file that ends with `$CODEX_THREAD_ID.jsonl`. Claude Code: the `rate_limits` object that the status line receives, saved to a file.
+- The PM reads the usage before each assignment and before each review. At the stop point it starts no new run. It records the readings, the finished work and the next step in the ledger, and tells the user. Work continues when both windows are below the stop point or when the user tells it to continue.
+- A run that has started can go past the stop point. A turn limit for each role (`maxTurns` in Claude Code) stops a run that does not end. Neither client lets the PM set a limit when it starts a subagent.
+- If no reading is available, the PM tells the user and waits for approval before more work.
+- This replaces the "Codex usage budget" rule in the user's global Codex instructions, so that both clients follow the same rule. *(Requested by the user on 2026-12-18.)*
+
 ### Cloud access
 
 - The profile names the cloud, the tool (for Azure, the `az` CLI), the subscriptions and resource groups in scope, and which roles may use it.
@@ -126,9 +136,11 @@ Two layers. The plain-language rule is Crew's and is closed. The voice and the n
 | --- | --- | --- |
 | Does the employer allow a plugin from a personal GitHub repository? | Step 6 | The user checks. Fallback: install from a local copy of this repository |
 | Does an allow rule stop Claude Code from refusing report writes by a subagent? | Step 3 | Probe in step 3. Fallback: a script saves the report from the subagent's output file |
-| Does Codex load agent roles from `~/.codex/agents`? | Step 1 | Probe in step 1 |
-| Do the Codex roles appear as `crew-developer` and the Claude Code roles as `crew:developer`, beside a project's own roles? | Step 1 | Probe in step 1. No shadowing makes the precedence between same-named roles irrelevant |
+| Does Codex load agent roles from `~/.codex/agents`? | Step 1 | Yes. Tried on 2026-12-18 with Codex 0.178.0 on Windows and a hand-written role: `~/.codex/agents/crew-developer.toml` was listed and started, and a skill in `~/.agents/skills/crew-pm` was available. Both work in a repository that Codex does not trust. The role name comes from the `name` field in the file, not from the file name. Step 1 repeats the trial with the built files |
+| Do the Codex roles appear as `crew-developer` and the Claude Code roles as `crew:developer`, beside a project's own roles? | Step 1 | Claude Code: yes. Tried on 2026-12-18 with Claude Code 2.1.353 and a hand-written plugin loaded with `--plugin-dir`: `crew:developer` and the project's `developer` were both listed and each started with its own instructions. The skill is `crew:pm`. `${CLAUDE_PLUGIN_ROOT}` is replaced in agent and skill bodies and not in output styles. The output style is selected as `crew:PM`, not `PM`. Codex: `crew-developer` appears. The project's own role was not loaded in the trial, because Codex ignores the `.codex` folder of a repository it does not trust. Step 1 tries the two together in a trusted repository. In Codex a project role with the same name wins, and it takes missing fields from the user role. The `crew-` prefix prevents this |
 | Should the ledger file be renamed from `findings.md` to `ledger.md`? | Step 2 | Yes for new changes, because it holds more than findings. Archived changes keep their files |
+| Can Crew rely on the Codex session log for usage readings? | Step 3 | The log is internal and has no documented format. Use it, and make `crew check` report when it finds no reading. Look again at each Codex update |
+| What saves Claude Code's usage readings to a file: Bell Tower's status line or a Crew script? | Step 3 | Only the status line receives the readings, and Bell Tower is the status line on this machine. Probe whether Bell Tower already saves them. If not, decide between a Bell Tower change and a small Crew status line script |
 
 ## Building the kit itself
 

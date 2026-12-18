@@ -52,7 +52,7 @@ Crew's QA role SHALL check, for user-facing or persisted behavior in its target,
 
 ### Requirement: Roles name the active skill and the profile
 
-The PM SHALL give every specialist assignment the path of the project's profile and of the role contract, and the name and path of the skill that started the work, when there is one.
+The PM SHALL give every specialist assignment the path of the project's profile, and the name and path of the skill that started the work, when there is one. Crew's own roles carry the role contract in their instructions. An assignment to a project's role SHALL also give the path of the role contract.
 
 #### Scenario: Apply started the work
 - **WHEN** the user starts implementation with the OpenSpec apply skill and the PM assigns a developer

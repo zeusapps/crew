@@ -11,7 +11,7 @@ Each change has one ledger: `reports/ledger.md` in the change folder. It has thr
 ## Rules
 
 - Only the PM writes the ledger. Specialists read the parts their assignment names.
-- The PM **rewrites** two sections: **Now** and **Current orchestrator**. It also updates the state cells in the tables and the counts line. Everything else is only added to. Earlier text is never removed or changed. The one exception is redacting a secret or personal data, which is recorded without the value.
+- The PM **rewrites** two sections: **Now** and **Current orchestrator**. It also updates the state cells in the tables and the counts line, and moves a finding's row when its status puts it in another group (open, deferred or closed). Everything else is only added to. Earlier text is never removed or changed. The one exception is redacting a secret or personal data, which is recorded without the value.
 - Each run gets its row **before** it starts, with the outcome `running`. When the run returns, the PM fills in the end time and the outcome.
 - Finding IDs carry the role's prefix: `QA-`, `ANALYSIS-`, `BUG-`. The PM reserves a range in the run's row before concurrent runs start. An ID or a range is never used again, even after an interruption.
 - Reports and screenshots are never edited after they are written. The ledger links to them and does not copy them.

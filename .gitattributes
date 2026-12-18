@@ -1,0 +1,2 @@
+# LF everywhere, so that generated files compare the same on Windows and macOS
+* text=auto eol=lf

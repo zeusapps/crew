@@ -24,11 +24,15 @@ Crew SHALL generate the Claude Code agent files and the Codex role files from th
 
 ### Requirement: Claude Code plugin
 
-The repository SHALL be a Claude Code plugin marketplace with one plugin named `crew`. The plugin SHALL contain the agents `developer`, `qa` and `code-analyzer`, each with its model and effort, the PM output style without forcing it, a `pm` skill that makes the main session act as the PM, and the review identity script.
+The repository SHALL be a Claude Code plugin marketplace with one plugin named `crew`. The plugin SHALL contain the agents `developer`, `qa` and `code-analyzer`, each with its model and effort, the PM output style without forcing it, a `pm` skill, and the review identity script. The PM output style SHALL contain the PM role text, generated from the same source file as the Codex PM skill, so that a session with the style selected acts as the PM without running a skill. The `pm` skill SHALL load the workflow and give the paths of the kit's files.
 
 #### Scenario: Agents in a session
 - **WHEN** Claude Code starts with the plugin folder loaded
 - **THEN** `/agents` lists `crew:developer`, `crew:qa` and `crew:code-analyzer`
+
+#### Scenario: A repository selects the PM output style
+- **WHEN** a repository's settings select the output style `crew:PM` and a session starts there
+- **THEN** the session follows the PM role from its first message, before any skill runs
 
 #### Scenario: Output style is optional
 - **WHEN** the plugin is enabled and the user did not choose the PM output style
@@ -44,7 +48,7 @@ Crew SHALL provide Codex roles named `crew-developer`, `crew-qa` and `crew-code-
 
 ### Requirement: Install for Codex
 
-An install script SHALL copy the Codex roles to the user's Codex agents folder and the skills to the user's skills folder. It SHALL accept a different home folder for tests. Running it again SHALL update the copies and leave the user's other files unchanged. It SHALL NOT write to any repository.
+An install script SHALL copy the Codex roles to the user's Codex agents folder and the skills to the user's skills folder. It SHALL accept a different home folder for tests. Running it again SHALL update the copies, remove Crew's files that the current build no longer contains, and leave the user's other files unchanged. It SHALL NOT write to any repository.
 
 #### Scenario: Install into a test home
 - **WHEN** the install script runs with a temporary home folder
@@ -53,6 +57,10 @@ An install script SHALL copy the Codex roles to the user's Codex agents folder a
 #### Scenario: Other files are kept
 - **WHEN** the user's agents folder holds roles that are not Crew's
 - **THEN** the install leaves them unchanged
+
+#### Scenario: A role that Crew removed
+- **WHEN** the user's agents folder holds a `crew-` role from an earlier build that the current build does not contain
+- **THEN** the install removes it
 
 ### Requirement: Scripts run on Windows and macOS
 
