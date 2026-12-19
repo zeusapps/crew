@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-19 22:05
-- Stage: 6. Close: merged into `main`; archive waits for the user
+- Updated (UTC): 2026-12-19 22:02
+- Stage: 6. Close done: merged and archived
 - Target: branch `change/crew-ps1-cleanup`, `68dae26` + `files=5 diff=7671e19a5af8 untracked=0/e3b0c44298fc`
-- Waiting for the user: approval to archive the change
-- Next: archive the change on its branch, fast-forward `main` and push
+- Waiting for the user: nothing
+- Next: plan step 3 and stop at gate A
 
 ## Current orchestrator
 
@@ -25,7 +25,8 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | --- | --- | --- |
 | 2026-12-19 21:00 | "do the cleanup first", before step 3 | Planning starts |
 | 2026-12-19 21:40 | Gate A: "approved, commit the plan and start build 1" | The plan is committed and Build 1 starts |
-| 2026-12-19 22:05 | Gate B: "yes, please" to pushing the branch and fast-forwarding `main` | Task 2.1, push and merge |
+| 2026-12-19 22:00 | Gate B: "yes, please" to pushing the branch and fast-forwarding `main` | Task 2.1, push and merge |
+| 2026-12-19 22:02 | "yes, archive it" | The change is archived |
 
 ## Runs
 
@@ -80,10 +81,10 @@ Open 0 · deferred 2 · verified 0 · dismissed 1 · duplicate 0
 - The proposal's promise of no output change has evidence from QA 1's old-versus-new trials, and the guard of the status table from Analysis 1's slot trials. `crew` is a command-line tool, so those trials are the look at the running app.
 - Tasks 1.1 to 1.4 are ticked. Task 2.1 is done at closing, after the merge.
 
-### 2026-12-19 22:05 · Closing
+### 2026-12-19 22:02 · Closing
 
 - Task 2.1 is done: the roadmap shows this change done and lists the fixed order of the "Not read" items (F-1) as a new small change. F-2 waits for the next change that edits the Migrate tests.
-- The user approved the push and the merge. Archiving waits for the user's answer.
+- The user approved the push and the merge, and then the archive. The change has no spec deltas (`skip_specs: true`), so the archive writes no specs.
 
 ## Follow-ups
 
