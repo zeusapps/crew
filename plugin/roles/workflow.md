@@ -24,7 +24,7 @@ Write the change brief, `brief.md` from `${CLAUDE_PLUGIN_ROOT}/templates/brief.m
 | Scope | The task and requirement IDs of this run; any context path that the brief does not name |
 | Role contract | For a project's own role registered in the profile, the path of the role contract, `${CLAUDE_PLUGIN_ROOT}/roles/contract.md`, and the path of the kit's folder, `${CLAUDE_PLUGIN_ROOT}`, so that the role can find the scripts and templates that the contract names. Crew's own roles carry the contract in their instructions |
 | Acceptance | Expected behavior, dependencies, the applicable platform cases, and for AI features the client cases, as the profile's "Settings and extensions" section lists them |
-| Review target | Baseline commit and the output of `${CLAUDE_PLUGIN_ROOT}/bin/review-identity.ps1` for the scoped paths, including relevant dirty or untracked files |
+| Review target | The identity command (baseline and paths) and its summary line. The paths come from the brief |
 | Ownership | The task group's permitted paths from the brief, or exact reserved report and evidence paths; any prohibited write that the brief does not list |
 | Finding allocation | Existing IDs to recheck and an unused ID range for new findings |
 | Model | The role default, or the override and its reason (see Model selection) |
@@ -45,7 +45,7 @@ Write the change brief, `brief.md` from `${CLAUDE_PLUGIN_ROOT}/templates/brief.m
 
 ## Review target identity
 
-For a dirty-tree target, run the identity command of the role contract (`${CLAUDE_PLUGIN_ROOT}/roles/contract.md`) yourself for the scoped paths. Record its output in the assignment. Check that each reviewer's report records matching before and after identities, and treat any difference as an unexpected edit.
+For a dirty-tree target, run the identity command of the role contract (`${CLAUDE_PLUGIN_ROOT}/roles/contract.md`) yourself for the scoped paths. Give the command and its summary line in the assignment, not the full output. Check that each reviewer's report records matching before and after identities, and treat any difference as an unexpected edit.
 
 Exclude reports, screenshots, `tasks.md`, and other orchestrator tracking edits from the implementation identity; never exclude an actual implementation file because it is untracked. Later implementation changes require affected checks and reviews again. An older report is historical evidence, not current approval; carry forward unaffected coverage only with explicit rationale and target mapping. On resumption follow the resume order in "The loop" of the PM role before assigning work.
 

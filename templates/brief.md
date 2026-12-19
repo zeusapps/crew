@@ -25,6 +25,8 @@ Every assignment names this file. Where an assignment differs from the brief, th
 | --- | --- | --- | --- |
 | <1> | <area> | <IDs> | <paths> |
 
+Review identity of every run: `<pwsh -NoProfile -File <kit folder>/bin/review-identity.ps1 -Baseline <commit> -Paths <paths>>`
+
 ## Writes that no specialist makes
 
 - Planning files, task checkboxes and `reports/ledger.md`

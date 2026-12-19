@@ -24,4 +24,4 @@ Each group is one developer assignment, and the groups run one after the other: 
 
 ## 4. Close
 
-- [ ] 4.1 Update `docs/roadmap.md`: mark step 3 done with the date and the user's approval. Verify: the Status table shows step 3 done, and the open questions of step 3 are answered.
+- [x] 4.1 Update `docs/roadmap.md`: mark step 3 done with the date and the user's approval. Verify: the Status table shows step 3 done, and the open questions of step 3 are answered.

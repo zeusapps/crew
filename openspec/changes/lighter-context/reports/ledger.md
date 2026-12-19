@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-19 23:09
-- Stage: 5. Accepted and committed; waiting at gate B
-- Target: branch `change/lighter-context`, `5d4ac1b` + `files=36 diff=c01f73dd5787 untracked=3/e66d682f1fb2`
-- Waiting for the user: gate B (push and merge), and the place of F-1
-- Next: after gate B, task 4.1, push, fast-forward `main` (no CI workflow), archive with the user's approval
+- Updated (UTC): 2026-12-19 23:32
+- Stage: 6. Close: merging into `main`
+- Target: branch `change/lighter-context`, merged into `main`
+- Waiting for the user: nothing
+- Next: ask the user to approve the archive
 
 ## Current orchestrator
 
@@ -30,6 +30,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-19 22:21 | Screenshots "depend on the project"; they go in a special folder | The profile says whether QA takes screenshots |
 | 2026-12-19 22:21 | Agents "sometimes can't write the reports for no reason"; the PM writes the report as fallback | No probe; the fallback covers every failed write |
 | 2026-12-19 22:23 | Gate A: "yes, go ahead" on the revised plan | The plan is committed and Build 1 starts |
+| 2026-12-19 23:14 | Gate B: "yes do the fixes now", to the question that asked to fold F-1 into this change, then push the branch and fast-forward `main` | Build 6 fixes F-1; after its review, push and merge |
 
 ## Runs
 
@@ -48,10 +49,14 @@ Specialists are general-purpose agents of the client that follow the role files 
 | Analysis 3 | code-analyzer | Claude Code 2.1.353 / opus, effort high | none | Milestone: groups 2 and 3, and the final target | same as QA 2 | 2026-12-19 22:53 | 2026-12-19 22:59 | handed off | [`analysis-003.md`](analysis-003.md) | ANALYSIS-031-050 (used 031-036) |
 | Build 5 | developer | Claude Code 2.1.353 / sonnet | none | Fix round 2: ANALYSIS-031 to ANALYSIS-036 | `5d4ac1b` + `files=36 diff=35cd7df0c944 untracked=3/e66d682f1fb2` | 2026-12-19 22:59 | 2026-12-19 23:06 | handed off | `docs/how-to.md`, `roles/pm.md`, `roles/workflow.md`, `scripts/build.ps1`, generated files; handoff in History | none |
 | Analysis 4 | code-analyzer | Claude Code 2.1.353 / opus, effort high | none | Fix tier: recheck of ANALYSIS-031 to ANALYSIS-036 | `5d4ac1b` + `files=36 diff=c01f73dd5787 untracked=3/e66d682f1fb2` | 2026-12-19 23:06 | 2026-12-19 23:09 | handed off | [`analysis-004.md`](analysis-004.md) | ANALYSIS-051-060 (none used) |
+| Build 6 | developer | Claude Code 2.1.353 / sonnet | none | F-1: ANALYSIS-011 and the brief's identity command | `a989cc0`, `files=0` | 2026-12-19 23:14 | 2026-12-19 23:24 | handed off | `roles/workflow.md`, `templates/brief.md`, generated files; handoff in History | none |
+| Analysis 5 | code-analyzer | Claude Code 2.1.353 / opus, effort high | none | Fix tier: recheck of ANALYSIS-011 and the brief's identity line | `a989cc0` + `files=6 diff=98d01cafcf76 untracked=0/e3b0c44298fc` | 2026-12-19 23:24 | 2026-12-19 23:27 | handed off | [`analysis-005.md`](analysis-005.md) | ANALYSIS-061-070 (used 061) |
+| Build 7 | developer | Claude Code 2.1.353 / sonnet | none | Fix round 3: ANALYSIS-061 | `a989cc0` + `files=6 diff=98d01cafcf76 untracked=0/e3b0c44298fc` | 2026-12-19 23:27 | 2026-12-19 23:29 | handed off | `roles/workflow.md`, generated copies; handoff in History | none |
+| Analysis 6 | code-analyzer | Claude Code 2.1.353 / opus, effort high | none | Fix tier: recheck of ANALYSIS-061 | `a989cc0` + `files=6 diff=57e983808b9e untracked=0/e3b0c44298fc` | 2026-12-19 23:29 | 2026-12-19 23:32 | handed off | [`analysis-006.md`](analysis-006.md) | ANALYSIS-071-080 (none used) |
 
 ## Findings
 
-Open 0 · deferred 1 · verified 16 · dismissed 0 · duplicate 0
+Open 0 · deferred 0 · verified 18 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -71,7 +76,8 @@ Open 0 · deferred 1 · verified 16 · dismissed 0 · duplicate 0
 | ANALYSIS-034 | [`analysis-003.md`](analysis-003.md) | 1.5, 3.1 | suggestion | yes: a rule in three places with different lists; tasks ask for one place | verified | Build 5 | [`analysis-004.md`](analysis-004.md) |
 | ANALYSIS-035 | [`analysis-003.md`](analysis-003.md) | 2.1 | suggestion | yes: the spec requires a turn limit in each role; the build accepts none | verified | Build 5 | [`analysis-004.md`](analysis-004.md) |
 | ANALYSIS-036 | [`analysis-003.md`](analysis-003.md) | 2.2 | suggestion | yes: a wrong claim ("about five times") and a copy of the values | verified | Build 5 | [`analysis-004.md`](analysis-004.md) |
-| ANALYSIS-011 | [`analysis-001.md`](analysis-001.md) | 1.5 | suggestion | no | deferred | PM | |
+| ANALYSIS-061 | [`analysis-005.md`](analysis-005.md) | F-1 | suggestion | yes: a rule copied into a second place; tasks ask for one place | verified | Build 7 | [`analysis-006.md`](analysis-006.md) |
+| ANALYSIS-011 | [`analysis-001.md`](analysis-001.md) | 1.5 | suggestion | no; fixed at the user's request | verified | Build 6 | [`analysis-005.md`](analysis-005.md) |
 
 
 ## History
@@ -154,17 +160,39 @@ Open 0 · deferred 1 · verified 16 · dismissed 0 · duplicate 0
 - The change's own runs used its rules: handoffs of 12 to 18 lines (one over the limit), and assignments that name the brief.
 - Tasks 2.1 to 3.2 are ticked. Task 4.1 is done at closing.
 
+### 2026-12-19 23:24 · Build 6 hand-back
+
+- F-1: the workflow's assignment table and "Review target identity" ask for the identity command and its summary line, with the paths from the brief. `templates/brief.md` has a line for the identity command.
+- PM check: the first handoff's brief line named `scripts/review-identity.ps1`, which exists only in Crew's repository. The PM sent it back in the same run. The build copies templates unchanged, so the line now uses the placeholder `<kit folder>/bin/review-identity.ps1`.
+- The developer's first write had CRLF line endings and failed one Build test; it fixed them. It did not rerun the full suite; the PM did: Pester 74 passed, 0 failed, and `-Verify` passed. After the path fix the developer ran the full suite: 74 passed.
+
+### 2026-12-19 23:27 · Analysis 5 recheck and triage
+
+- ANALYSIS-011 verified: an assignment gets only the identity command and its summary line. The brief template's identity line worked in a temporary project with `plugin` and with `codex/crew` as the kit folder.
+- ANALYSIS-061 (suggestion, a regression of Build 6): two new sentences in "Review target identity" copy the assignment table and the contract. Fix: delete them. Fixed for the same reason as round 1: one place for each rule.
+
+### 2026-12-19 23:29 · Build 7 hand-back
+
+- ANALYSIS-061: the two sentences are deleted, nothing else. `-Verify` passed, Pester 74 passed. PM check: the identity matches the handoff, and the workflow diff from `a989cc0` holds only the two intended edits.
+
+### 2026-12-19 23:32 · Analysis 6 recheck, and closing
+
+- ANALYSIS-061 verified: the two sentences are gone, each rule stays in its one place, no regression. `-Verify` passed, Pester 74 passed.
+- PM checks on the final tree: identity `a989cc0` + `files=6 diff=57e983808b9e untracked=0/e3b0c44298fc`, the same as Analysis 6 before and after; `openspec validate --all --strict` passed; the hygiene search over the diff from `a989cc0` found nothing.
+- Task 4.1 is done: the roadmap shows step 3 done. Its three open questions were answered at planning.
+- The user approved the push and the fast-forward of `main` at gate B, together with the F-1 fix. Archiving waits for the user's answer.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
-| F-1 | ANALYSIS-011: an assignment gives the identity command and its summary line, not the full output. With it: the brief template gives the identity command (Build 3 showed the gap) | to be decided at gate B: this change or the roadmap's small changes |
+| F-1 | ANALYSIS-011: an assignment gives the identity command and its summary line, not the full output. With it: the brief template gives the identity command (Build 3 showed the gap) | this change, Build 6, at the user's request |
 
 ## Completion
 
-- Current reports: [`qa-001.md`](qa-001.md) and [`analysis-001.md`](analysis-001.md) for group 1, rechecked in [`analysis-002.md`](analysis-002.md); [`qa-002.md`](qa-002.md) and [`analysis-003.md`](analysis-003.md) for groups 2 and 3 and the final target, rechecked in [`analysis-004.md`](analysis-004.md)
+- Current reports: F-1 and its regression in [`analysis-005.md`](analysis-005.md) and [`analysis-006.md`](analysis-006.md); [`qa-001.md`](qa-001.md) and [`analysis-001.md`](analysis-001.md) for group 1, rechecked in [`analysis-002.md`](analysis-002.md); [`qa-002.md`](qa-002.md) and [`analysis-003.md`](analysis-003.md) for groups 2 and 3 and the final target, rechecked in [`analysis-004.md`](analysis-004.md)
 - Acceptance: passed on Windows (see History)
-- Findings: 16 verified, 1 deferred (ANALYSIS-011); none open
+- Findings: 18 verified; none open, none deferred
 - Gaps not verified: macOS; what Claude Code does when a subagent reaches `maxTurns` (not tried at run time); the Codex turn-limit gap is from the source and documentation of Codex 0.179.0, not a run; no Codex session ran in this change
-- Commit: the acceptance commit on `change/lighter-context`, and its CI run: not run (this repository has no CI workflow)
-- OpenSpec tasks: 1.1 to 3.2 done; 4.1 open
+- Commit: acceptance `a989cc0`, the F-1 commit and the closing commit on branch `change/lighter-context`, merged into `main` by fast-forward on 2026-12-19, and its CI run: not run (this repository has no CI workflow)
+- OpenSpec tasks: 1.1 to 4.1 done
