@@ -11,4 +11,4 @@ Group 1 is one developer assignment. QA and the code analyzer review it as one m
 
 ## 2. Close
 
-- [ ] 2.1 Update `docs/roadmap.md`: mark the cleanup done in the "Small changes" list. Verify: the list shows this change done, with the date and the user's approval.
+- [x] 2.1 Update `docs/roadmap.md`: mark the cleanup done in the "Small changes" list. Verify: the list shows this change done, with the date and the user's approval.

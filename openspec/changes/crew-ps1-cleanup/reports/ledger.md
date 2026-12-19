@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-19 22:00
-- Stage: 5. Accepted and committed; waiting at gate B
+- Updated (UTC): 2026-12-19 22:05
+- Stage: 6. Close: merged into `main`; archive waits for the user
 - Target: branch `change/crew-ps1-cleanup`, `68dae26` + `files=5 diff=7671e19a5af8 untracked=0/e3b0c44298fc`
-- Waiting for the user: gate B, approval to push the branch and merge after CI passes
-- Next: after gate B, push, wait for CI, merge, then task 2.1 and archive
+- Waiting for the user: approval to archive the change
+- Next: archive the change on its branch, fast-forward `main` and push
 
 ## Current orchestrator
 
@@ -25,6 +25,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | --- | --- | --- |
 | 2026-12-19 21:00 | "do the cleanup first", before step 3 | Planning starts |
 | 2026-12-19 21:40 | Gate A: "approved, commit the plan and start build 1" | The plan is committed and Build 1 starts |
+| 2026-12-19 22:05 | Gate B: "yes, please" to pushing the branch and fast-forwarding `main` | Task 2.1, push and merge |
 
 ## Runs
 
@@ -79,11 +80,16 @@ Open 0 · deferred 2 · verified 0 · dismissed 1 · duplicate 0
 - The proposal's promise of no output change has evidence from QA 1's old-versus-new trials, and the guard of the status table from Analysis 1's slot trials. `crew` is a command-line tool, so those trials are the look at the running app.
 - Tasks 1.1 to 1.4 are ticked. Task 2.1 is done at closing, after the merge.
 
+### 2026-12-19 22:05 · Closing
+
+- Task 2.1 is done: the roadmap shows this change done and lists the fixed order of the "Not read" items (F-1) as a new small change. F-2 waits for the next change that edits the Migrate tests.
+- The user approved the push and the merge. Archiving waits for the user's answer.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
-| F-1 | QA-001: give the "Not read" items of `crew migrate` a fixed order, with a test | `docs/roadmap.md`, small changes, at closing |
+| F-1 | QA-001: give the "Not read" items of `crew migrate` a fixed order, with a test | `docs/roadmap.md`, small changes |
 | F-2 | ANALYSIS-001: drop the repeated assertion in the new Migrate test | the next change that edits `tests/Migrate.Tests.ps1` (ledger format 2) |
 
 ## Completion
@@ -92,5 +98,5 @@ Open 0 · deferred 2 · verified 0 · dismissed 1 · duplicate 0
 - Acceptance: passed on Windows (see History, 22:00)
 - Findings: 2 deferred (QA-001, ANALYSIS-001), 1 dismissed (ANALYSIS-002); none open
 - Gaps not verified: macOS
-- Commit: the build commit on `change/crew-ps1-cleanup`, and its CI run: not run (push waits for gate B)
-- OpenSpec tasks: 1.1 to 1.4 done; 2.1 open
+- Commit: acceptance `396272c` and the closing commit on branch `change/crew-ps1-cleanup`, merged into `main` by fast-forward on 2026-12-19, and its CI run: not run (this repository has no CI workflow)
+- OpenSpec tasks: 1.1 to 2.1 done
