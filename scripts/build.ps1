@@ -26,16 +26,17 @@ $ErrorActionPreference = 'Stop'
 # --- Tables: add a row here to copy one more file -------------------------------------------------
 # From: source file (a wildcard is allowed, then To is a folder). To: path inside the kit folder.
 # Every row is copied into codex/crew/. Claude: false for a file that the plugin does not need.
+# Mark: false for a file that is copied as its text, with no generated comment (templates and the version pin).
 $CopyTable = @(
     @{ From = 'roles/contract.md'; To = 'roles/contract.md'; Claude = $true }
     @{ From = 'roles/workflow.md'; To = 'roles/workflow.md'; Claude = $true }
     @{ From = 'roles/pm.md'; To = 'roles/pm.md'; Claude = $false }
     @{ From = 'docs/how-to.md'; To = 'docs/how-to.md'; Claude = $true }
     @{ From = 'docs/ledger.md'; To = 'docs/ledger.md'; Claude = $true }
-    @{ From = 'templates/*.md'; To = 'templates'; Claude = $true }
+    @{ From = 'templates/*.md'; To = 'templates'; Claude = $true; Mark = $false }
     @{ From = 'scripts/review-identity.ps1'; To = 'bin/review-identity.ps1'; Claude = $true }
     @{ From = 'scripts/crew.ps1'; To = 'bin/crew.ps1'; Claude = $true }
-    @{ From = 'openspec-version.txt'; To = 'openspec-version.txt'; Claude = $true }
+    @{ From = 'openspec-version.txt'; To = 'openspec-version.txt'; Claude = $true; Mark = $false }
 )
 
 # Each PM skill: the client's own part, then the shared part.
@@ -188,16 +189,12 @@ function Invoke-Build {
             $text = (Read-Text $pair.From).TrimEnd()
             $isScript = $pair.From.EndsWith('.ps1')
             $mark = Get-Mark @($pair.From) $(if ($isScript) { 'hash' } else { 'html' })
-            if ($pair.From.EndsWith('.txt')) {
-                $content = "$text`n"    # a data file: no mark, so that it holds only its own text
+            if ($row.ContainsKey('Mark') -and -not $row.Mark) {
+                $content = "$text`n"    # no mark: the file is its source text
             } elseif ($isScript) {
                 $lines = [System.Collections.Generic.List[string]]($text -split "`n")
                 $lines.Insert($(if ($lines[0] -like '#Requires*') { 1 } else { 0 }), $mark)
                 $content = ($lines -join "`n") + "`n"
-            } elseif ($text -cmatch '^Ledger format: \d+\n') {
-                # The version line stays first: the mark goes on the second line.
-                $versionLine, $rest = $text -split "`n", 2
-                $content = Format-Markdown $versionLine $mark $rest
             } else {
                 $content = Format-Markdown '' $mark $text
             }
