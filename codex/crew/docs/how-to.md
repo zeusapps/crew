@@ -10,7 +10,7 @@ How to run the delegated OpenSpec workflow with Crew, from Claude Code or Codex.
 | Orchestrator policy: assignment, triage, completion, commits, models, mixed-client work | `roles/workflow.md` in the kit |
 | Specialist rules: developer, QA, code analyzer | Claude Code: `agents/<role>.md` in the plugin. Codex: `~/.codex/agents/crew-<role>.toml`. In Crew's repository, the source is `roles/<role>.md` |
 | Rules for every specialist | `roles/contract.md` in the kit |
-| Report and ledger formats | `templates/qa-report.md`, `templates/analysis-report.md`, `templates/ledger.md` in the kit |
+| Report, ledger and brief formats | `templates/qa-report.md`, `templates/analysis-report.md`, `templates/ledger.md`, `templates/brief.md` in the kit |
 | Project facts | The profile, `.agents/profile.md` in the repository |
 
 The kit is the plugin's folder for Claude Code and `~/.crew` for Codex. Each specialist's file already holds the role contract.
@@ -34,6 +34,10 @@ The main session is the PM from its first message, so there is no command to run
 
 To work without the PM style for one session in Claude Code, run `/output-style default`. This saves your choice in `.claude/settings.local.json`. Run `/output-style crew:PM` to come back. Claude Code reads style files at startup, so restart it after a style file changes.
 
+## The change brief and short assignments
+
+The PM writes `brief.md` in the change folder at the plan stage, and you see it at gate A. The fields of each assignment are in "Assignment and reservation" of `roles/workflow.md`.
+
 ## Start and activate
 
 Use the OpenSpec skills: explore or propose for planning, apply for authorized implementation, verify for evidence, and archive only when you ask. Planning never starts apply. For example: `Apply <change> using the developer, QA, and code-analyzer roles.`
@@ -52,6 +56,17 @@ Edits to `AGENTS.md`, to the profile and to role files are read at session start
 The defaults are declared in the front matter of each specialist's agent file (in Crew's repository, the sources `roles/developer.md`, `roles/qa.md` and `roles/code-analyzer.md`), so a project needs no model settings. Developer and QA use a cost-efficient model. The code analyzer uses the strongest reasoning model with high effort. Codex developer and QA declare no effort and inherit the main session's reasoning effort.
 
 To use a stronger model for one assignment on Claude Code, the orchestrator passes the per-invocation model setting and records the reason in the ledger. A Codex role pins its values: the model for all three roles, and the effort for the code analyzer. These cannot be overridden for one assignment (see "Known client restrictions" below). Then the PM records that no override was applied. Reports record the resolved model ID.
+
+Claude Code roles have a turn limit, the `claude-max-turns` field of the role source, which the build writes as `maxTurns` in the agent file: It stops only a run that does not end. The PM records a run that stops at the limit as `partial` and checks its outputs. A Codex role has no turn limit (see "Known client restrictions").
+
+## Local extras
+
+Two optional files on your machine give the PM a voice and the roles names. They are outside every repository, and Crew never copies them.
+
+- `~/crew-extras/voice.md`: free text that describes how the PM talks in the chat, for example `Short and dry. Light jokes are fine.`
+- `~/crew-extras/names.md`: one line for each role, for example `- developer: Pat` and `- qa: Sam`.
+
+The PM reads both at the start of a session. It uses the voice only in the chat. Its written records and its approval questions stay in plain words. The names show in the chat and in the ledger's Role cells, as `developer (Pat)`. Specialists get neither.
 
 ## Entry point rule for Claude Code
 
@@ -75,9 +90,10 @@ Two clients can work on different changes at the same time. Do not have two orch
 
 ## Known client restrictions
 
-Recheck these when a client is upgraded. The first two were observed in another project that uses these roles.
+Recheck these when a client is upgraded.
 
-- Claude Code 2.1.309 and 2.1.332, native `code-analyzer` subagent, auto mode: writing the assigned report is refused with "Subagents should return findings as text, not write report files. Include this content in your final response instead." Fallback: the analyzer returns the report as text and the orchestrator saves it verbatim, as the section "Reports and evidence" of `roles/workflow.md` describes.
+- Claude Code 2.1.309 and 2.1.332, native `code-analyzer` subagent, auto mode, observed in another project that uses these roles: writing the assigned report is refused with "Subagents should return findings as text, not write report files. Include this content in your final response instead." Fallback: the analyzer returns the report as text and the orchestrator saves it verbatim, as the section "Reports and evidence" of `roles/workflow.md` describes. The write also fails at times with no refusal message (reported by the user; versions not recorded). The fallback is the same.
+- Codex 0.179.0, documentation and source, checked on 2026-12-19, not at run time: a role has no turn limit. The configuration source (`codex-rs/config/src/config_toml.rs`, `AgentsToml`) has no such field. Its only runtime limit, `job_max_runtime_seconds`, is kept only so that old files still load, and does nothing. Fallback: none. The PM watches a Codex run and stops it by hand.
 - Codex CLI 0.164.0, documentation and source: a `model` or `reasoning_effort` given for one assignment does not override a value pinned in the role file, per the Codex subagents documentation. Not tried at run time. Fallback: accept the role default and record that no override was applied.
 
 Seen in trials for Crew on 2026-12-18:

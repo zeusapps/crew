@@ -1,0 +1,36 @@
+# Brief: <change>
+
+Every assignment names this file. Where an assignment differs from the brief, the assignment wins.
+
+## Change
+
+- Change root: <absolute path of the change folder>
+- Branch: <branch name>
+- Base commit: <commit>
+
+## Goal
+
+<At most three lines: what the change does and why.>
+
+## Read first
+
+- Profile: <absolute path of the project's profile>
+- Skill: <name and path of the skill that started the work, or none>
+- Planning files: `proposal.md`, `design.md`, `specs/`, `tasks.md` in the change root
+- Ledger: `reports/ledger.md` in the change root
+
+## Task groups
+
+| Group | Code area | Task IDs | Permitted paths |
+| --- | --- | --- | --- |
+| <1> | <area> | <IDs> | <paths> |
+
+## Writes that no specialist makes
+
+- Planning files, task checkboxes and `reports/ledger.md`
+- Reports and screenshots that another role owns
+- <Other paths, if any>
+
+## Decisions every specialist needs
+
+- <A decision from the plan that affects all groups, or none>

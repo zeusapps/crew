@@ -21,7 +21,7 @@ Template only: replace placeholders with observed evidence. Do not describe this
 | --- | --- | --- | --- | --- |
 | <scenario> | <exact command or manual steps> | <automated test / manual trial / live observation> | <passed / failed / not performed / not applicable> | <relative evidence link or reason> |
 
-Cover the assignment's applicable platform, concurrent-use, and error cases. State which operating system each check ran on and, for AI features, which client (Claude Code, Codex, or both) it covers. Include a committable content hygiene row naming the searched paths and patterns, with the result. Explain unavailable/non-applicable checks. A source inspection is not an executed functional test. Screenshot links use `../screenshots/<reserved-name>.png`; omit them when no useful visual scenario applies.
+Cover the assignment's applicable platform, concurrent-use, and error cases. State which operating system each check ran on and, for AI features, which client (Claude Code, Codex, or both) it covers. Include a committable content hygiene row naming the searched paths and patterns, with the result. Explain unavailable/non-applicable checks. A source inspection is not an executed functional test. Screenshot links use `../screenshots/<name>.png`. Link each screenshot that you take.
 
 ## Heuristics
 

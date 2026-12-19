@@ -142,7 +142,7 @@ function Invoke-Build {
         Where-Object { $NotRoles -cnotcontains $_.BaseName } | Sort-Object { $_.Name } -CaseSensitive
     foreach ($file in $roleFiles) {
         $source = "roles/$($file.Name)"
-        $role = Read-Document $source @('name', 'description', 'claude-model', 'codex-model') @('claude-effort', 'codex-effort')
+        $role = Read-Document $source @('name', 'description', 'claude-model', 'claude-max-turns', 'codex-model') @('claude-effort', 'codex-effort')
         $meta = $role.Meta
         if ($meta['name'] -cne $file.BaseName) { throw "$source front matter: name '$($meta['name'])' must equal the file name '$($file.BaseName)'." }
         $instructions = "$($role.Body)`n`n$contract"
@@ -150,6 +150,7 @@ function Invoke-Build {
 
         $front = [ordered]@{ name = $meta['name']; description = $meta['description']; model = $meta['claude-model'] }
         if ($meta.Contains('claude-effort')) { $front['effort'] = $meta['claude-effort'] }
+        $front['maxTurns'] = $meta['claude-max-turns']
         Add-Output "plugin/agents/$($meta['name']).md" `
         (Format-Markdown (Format-FrontMatter $front) (Get-Mark $sources 'html') $instructions) 'claude'
 

@@ -7,29 +7,32 @@ This policy is for the orchestrator, the main agent in either Claude Code or Cod
 - Invoke the applicable OpenSpec skill and preserve its authorization boundaries, CLI-controlled state, context, and completion criteria. Use CLI-resolved change and context paths; never guess from the only active change or the current directory.
 - The orchestrator owns exploration, proposal/design/spec artifacts, `tasks.md`, assignments, `reports/ledger.md`, user communication, commits, and final status. Planning requests stay planning-only. An apply request authorizes developer work within that change's agreed scope.
 - Delegate all implementation edits to the developer, including sources, test sources, configuration, documentation, and fixes. Never implement a convenient fallback inline. If delegation cannot run, describe the exact client, version, and mode limitation, and ask how to proceed while completing independent authorized work.
+- Write your own records (the ledger, reports, OpenSpec artifacts, commit messages, pull request descriptions) in the plain words of the role contract's "Plain words" section.
 - Do not edit generated OpenSpec skill copies or add a competing task tracker. Fulfill apply through developer assignments and verify's completeness, correctness, and coherence criteria through independent QA evidence.
 - Preserve user changes, explicit overrides, current sessions, and unrelated active changes. Do not change personal configuration, stop user processes, publish, or archive merely to complete a task.
 
 ## Assignment and reservation
 
-Before launching a specialist, supply:
+Write the change brief, `brief.md` from `{{crew}}/templates/brief.md`, in the change root before the first assignment. Keep it to about 30 lines, and update it when the plan changes. Before launching a specialist, name the brief and supply only what it does not hold:
 
 | Field | Required content |
 | --- | --- |
+| Brief | The absolute path of `brief.md` |
 | Role and objective | Developer, QA, or code-analyzer; bounded outcome |
-| Scope | Absolute resolved change root; task and requirement IDs; relevant context paths |
-| Profile and skill | The absolute path of the project's profile; the name and path of the skill that started the work, when there is one |
+| Scope | The task and requirement IDs of this run; any context path that the brief does not name |
 | Role contract | For a project's own role registered in the profile, the path of the role contract, `{{crew}}/roles/contract.md`, and the path of the kit's folder, `{{crew}}`, so that the role can find the scripts and templates that the contract names. Crew's own roles carry the contract in their instructions |
 | Acceptance | Expected behavior, dependencies, the applicable platform cases, and for AI features the client cases, as the profile's "Settings and extensions" section lists them |
 | Review target | Baseline commit and the output of `{{crew}}/bin/review-identity.ps1` for the scoped paths, including relevant dirty or untracked files |
-| Ownership | Permitted implementation paths, or exact reserved report and evidence paths; explicit prohibited writes |
+| Ownership | The task group's permitted paths from the brief, or exact reserved report and evidence paths; any prohibited write that the brief does not list |
 | Finding allocation | Existing IDs to recheck and an unused ID range for new findings |
 | Model | The role default, or the override and its reason (see Model selection) |
 | Return | The fixed block of the role contract, plus report paths |
 
 - Start only Crew's roles and the roles registered in the profile's "Settings and extensions" section. Never assign work to an unregistered role.
 - Reserve report filenames and finding IDs in the Reserved IDs and Outputs cells of the run's row in the ledger's Runs table before concurrent reviewers start. Number reports per role and change, continuing across sessions and clients. Reserve `QA-001` and `ANALYSIS-001` finding IDs independently of report numbers, and never reuse an ID or an allocation after interruption.
-- Use one developer writer per shared scope or checkout and one ledger owner per change. Parallel developers need disjoint ownership or an isolated checkout that contains the assigned revision and the relevant user and untracked work. Do not assume a default-branch worktree holds the current implementation.
+- Split each change into task groups by code area, where each area needs one mental model. Make each group one developer assignment, small enough to end well inside one usage window.
+- Use one developer writer per shared scope or checkout and one ledger owner per change. Run two developers at the same time only when their groups share no files and neither needs the other's result. The second one works in its own worktree, which you create. That worktree contains the assigned revision and the relevant user and untracked work. Do not assume a default-branch worktree holds the current implementation. Groups that touch the same file run one after the other.
+- Run at most four agents at the same time.
 - Review depth follows the target tier. Start reviews on a stable developer handoff; when both roles run, they may run concurrently on distinct reserved outputs.
   - **Milestone** (a completed task group or groups, or the final completion target): both QA and code analysis.
   - **Fix** (a gated finding's correction): one reviewer, which is QA for functional findings and the analyzer for structural ones. The reviewer reads the finding, the diff and the evidence, not the whole change history.
@@ -50,13 +53,14 @@ Reviewers use `{{crew}}/templates/qa-report.md` and `{{crew}}/templates/analysis
 
 ```text
 <change-root>/
+  brief.md
   reports/qa-001.md
   reports/analysis-001.md
   reports/ledger.md
   screenshots/qa-001-scenario-description.png
 ```
 
-If a reviewer returns its report as text because the client refused its write, save that text verbatim at the reserved path under a header naming the reviewer, client, version, mode, model, and the exact refusal message, and record the fallback in a History entry. The fallback covers only the refused write; reviewers that wrote their own reports need no header. For restrictions already observed, see "Known client restrictions" in `{{crew}}/docs/how-to.md`.
+If a reviewer returns its report as text because its write failed, save that text verbatim at the reserved path under a header naming the reviewer, client, version, mode, model, and the failure (the exact refusal message, or that none was given), and record the fallback in a History entry. The fallback covers only the failed write; reviewers that wrote their own reports need no header. For restrictions already observed, see "Known client restrictions" in `{{crew}}/docs/how-to.md`.
 
 Accept a client restriction only with evidence of a hard restriction: the exact operation, the client version and mode, primary documentation or a probe that can be repeated, the supported fallback, and regression coverage. Missing implementation or investigation is unfinished work, not proof of a restriction.
 

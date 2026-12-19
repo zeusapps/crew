@@ -40,7 +40,7 @@ $ErrorActionPreference = 'Stop'
 $CrewNames = @{
     role     = @('developer', 'qa', 'code-analyzer', 'pm')
     skill    = @('pm')
-    template = @('qa-report', 'analysis-report', 'ledger', 'profile')
+    template = @('qa-report', 'analysis-report', 'ledger', 'profile', 'brief')
 }
 
 # Format 0, the older ledger (the step 1 template). These names live only here, never in role text.

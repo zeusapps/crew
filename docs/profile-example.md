@@ -68,6 +68,8 @@ Functional checks for QA: the .NET tests, the interface unit tests and the brows
 
 Residue patterns: none are set yet. The pilot decides them.
 
+Screenshots: of the changed screens of the interface, in light and dark mode. For a change with no interface, none.
+
 ## Safety
 
 - Never run the app or a test against the user's repositories. Read-only git commands on this repository are fine.

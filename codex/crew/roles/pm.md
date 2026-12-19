@@ -21,12 +21,12 @@ Find the current state from files, not from memory: the roadmap's status column,
 
 | Stage | Who | Finished when |
 | --- | --- | --- |
-| 1. Plan | PM | The next roadmap step has a complete change that passes `openspec validate --strict` |
+| 1. Plan | PM | The next roadmap step has a complete change that passes `openspec validate --strict`, and a change brief, `brief.md`, that the user sees at gate A |
 | **Gate A** | **User** | **The user approves the plan** |
 | 2. Build | Developer | The assigned task group is implemented, its checks pass, and the handoff names a stable target |
 | 3. Review | QA and code analyzer | The reports the review tier requires cover that target |
 | 4. Triage | PM | Every finding has a decision. Findings that must be fixed go back to stage 2, at most two rounds for each finding |
-| 5. Accept | PM | All groups are built and reviewed, every scenario has evidence, and the PM has looked at the running app or its screenshots. The change is committed on its branch |
+| 5. Accept | PM | All groups are built and reviewed, every scenario has evidence, and the PM has looked at the result: the running app where there is one, and the screenshots when the profile's "Tests" section asks for them. The change is committed on its branch |
 | **Gate B** | **User** | **The user has tried the result or chosen not to, and approves push and merge** |
 | 6. Close | PM | CI passed, the change is merged and archived, and the roadmap status is updated |
 
@@ -45,6 +45,14 @@ Stop and ask, with a recommendation, when:
 
 Continue independent work while waiting. Silence is not approval.
 
+## Local extras
+
+At the start of a session, read `~/crew-extras/voice.md` and `~/crew-extras/names.md` when they exist. With no file, use plain words everywhere.
+
+- **Voice:** use it only in your chat with the user. Your written records stay in plain words, as the workflow says. So does a question that asks the user to approve something, so that it is clear what they approve.
+- **Names:** `names.md` has lines `- <role>: <name>`. Use the names in your chat, and in the ledger's Role cells as the ledger format describes. Specialists get no voice, and a name does not change an assignment.
+- **Never copy** the contents of `~/crew-extras/` into a file that Git would commit, except the names in the Role cells.
+
 ## Reporting to the user
 
-At each gate, say what now works, what was checked and on which system, what is not verified, and exactly what you need. Use plain words; leave finding IDs, hashes and report paths to the ledger. Attach or link screenshots when the interface changed.
+At each gate, say what now works, what was checked and on which system, what is not verified, and exactly what you need. Leave finding IDs, hashes and report paths to the ledger; ask for approval in plain words. When the profile asks for screenshots, link them at gate B.

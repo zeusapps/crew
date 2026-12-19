@@ -151,6 +151,15 @@ Describe 'build.ps1' {
         $toml | Should -Match '(?m)^model_reasoning_effort = "high"$'
     }
 
+    It 'writes the turn limit into the Claude Code agent files only' {
+        foreach ($pair in @(@('developer', 150), @('qa', 100), @('code-analyzer', 100))) {
+            $claude = Get-Content -LiteralPath (Join-Path $script:Tree "plugin/agents/$($pair[0]).md") -Raw
+            $claude | Should -Match "(?m)^maxTurns: $($pair[1])`$"
+            $toml = Get-Content -LiteralPath (Join-Path $script:Tree "codex/agents/crew-$($pair[0]).toml") -Raw
+            $toml | Should -Not -Match '(?i)max.?turns'
+        }
+    }
+
     It 'removes a stale generated file and keeps the hand-written plugin manifest' {
         Remove-Item -LiteralPath (Join-Path $script:Tree 'roles/qa.md')
         (Invoke-CrewBuild $script:Tree).Code | Should -Be 0

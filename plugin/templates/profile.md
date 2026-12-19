@@ -68,17 +68,19 @@ Example:
 
 ## Tests
 
-Write the project's rules for tests, the functional checks that QA runs, and the residue patterns that QA searches for.
+Write the project's rules for tests, the functional checks that QA runs, the residue patterns that QA searches for, and whether QA takes screenshots.
 
 - Test rules: how tests are written here, for example what each test covers and how time or the network is faked.
 - Functional checks for QA: the real checks that QA runs beyond the commands, with the system each one needs.
 - Residue patterns: text that must not stay in committed documents, such as review markers or notes from manual tests. QA searches for them. Intended examples inside code fences are not residue.
+- Screenshots: whether QA takes them, and of which screens or states. Write `none` for a project with no screens, for example a command-line tool.
 
 Example:
 
 - Test rules: one test for each behavior. Use a fake clock, never the real time. Use a temporary folder for files.
 - Functional checks for QA: add a recipe, close the app, open it again, and find the recipe. Run this on each system in the settings below.
 - Residue patterns: `TODO(review)`, `FIXME`, `manual test:`, `lorem ipsum`
+- Screenshots: each changed screen, in light and dark mode.
 
 ## Safety
 

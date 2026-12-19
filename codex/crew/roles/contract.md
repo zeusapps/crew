@@ -13,6 +13,18 @@ These rules apply to every specialist: Crew's own roles and any role that a proj
 
 - Never commit, push, create or switch branches, or rewrite history.
 - Do not start other agents. Return delegation needs to the orchestrator.
+- Never run these Git commands in the shared checkout: `git stash`, `git reset`, `git checkout -- <path>`, `git restore`, `git clean`, `git switch`, `git rebase`, `git worktree add`, `git worktree remove`. They change files that other work may need.
+- To read the base version of a file, run `git show <commit>:<path>` and write the output to a temporary folder outside the repository. Use that copy for a trial.
+
+## Plain words
+
+Write handoffs, reports and findings in simple words. These rules come from ASD-STE100 Simplified Technical English.
+
+- Write short sentences. Use the active voice and simple tenses.
+- Give one instruction in each sentence of a procedure.
+- Give each word one meaning. Use the same word for the same thing.
+- Keep code, commands, quoted errors and the user's words exact.
+- Start a handoff with its result. A handoff has at most 15 lines, the return block included. Put details in the report, or in the files you changed.
 
 ## Review identity
 
@@ -37,11 +49,11 @@ Everything you write that Git would commit (OpenSpec artifacts, reports, evidenc
 
 ## Report write fallback
 
-This applies to a role that writes a report. Attempt your own write of the assigned report once. If the client refuses it, do not retry through another tool or a shell. Return the full report text in your final response and state in the return block's limitations that the write was refused and the report text is inline. The orchestrator saves it.
+This applies to a role that writes a report. Attempt your own write of the assigned report once. If the write fails for any reason, with or without a refusal message, do not retry through another tool or a shell. Return the full report text in your final response and state in the return block's limitations that the write failed and the report text is inline. The orchestrator saves it. The report text does not count in the 15 lines.
 
 ## Return
 
-End with this block. Keep details in the handoff or the report, not the block.
+Follow "Plain words". End with this block.
 
 ```
 status: done | blocked | partial
