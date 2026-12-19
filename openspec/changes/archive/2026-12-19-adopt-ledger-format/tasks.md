@@ -23,4 +23,4 @@ Each numbered group is one developer assignment. QA and the code analyzer review
 
 ## 4. Close
 
-- [ ] 4.1 Update step 2's status in `docs/roadmap.md` and answer the open question about the file name with the decisions of this change. Verify: the roadmap shows step 2 done, and the question has an answer.
+- [x] 4.1 Update step 2's status in `docs/roadmap.md` and answer the open question about the file name with the decisions of this change. Verify: the roadmap shows step 2 done, and the question has an answer.

@@ -1,28 +1,29 @@
 Ledger format: 1
 # Ledger: adopt-ledger-format
 
-Only the PM writes this file. It follows [the ledger format](../../../../docs/ledger.md), written by hand until task 1.1 makes the template (design decision 7).
+Only the PM writes this file. It follows [the ledger format](../../../../../docs/ledger.md), written by hand until task 1.1 makes the template (design decision 7).
 
 ## Now
 
-- Updated (UTC): 2026-12-18 23:35
-- Stage: 5. Accept done; the change is committed on its branch. Gate B
-- Target: branch `change/adopt-ledger-format`, the acceptance commit
-- Waiting for the user: approval to push the branch and merge it into `main`, and a choice on the six deferred suggestions
-- Next: after gate B, push, merge, archive with the specs, mark step 2 done in the roadmap (task 4.1)
+- Updated (UTC): 2026-12-19 20:00
+- Stage: 6. Close. Gate B passed
+- Target: the closing commit on branch `change/adopt-ledger-format`, then `main`
+- Waiting for the user: nothing
+- Next: none. The follow-ups go to the roadmap
 
 ## Current orchestrator
 
 - Client / version: Claude Code 2.1.353
-- Session identity: `af643411-3c77-453f-8325-14909a44c4d0`
-- Since (UTC): 2026-12-18 22:30
-- Previous owner: none
+- Session identity: `3244445a-e976-4197-9da4-05efb2a840c3`
+- Since (UTC): 2026-12-19 19:50
+- Previous owner: `af643411-3c77-453f-8325-14909a44c4d0`, which ended at gate B
 
 ## User decisions
 
 | Date (UTC) | Decision | Effect |
 | --- | --- | --- |
 | 2026-12-18 22:20 | Old ledgers are not named in the instructions. The ledger is always `reports/ledger.md` with a format line, `crew migrate` converts an older ledger once, and `crew check` lists open changes that need it | Proposal, `ledger` spec and `crew-check` spec |
+| 2026-12-19 19:55 | Gate B: "okay, go ahead", after the PM's advice on the six deferred suggestions. The change is merged as built. QA-022 is dismissed. ANALYSIS-004 (templates copied with no "Do not edit" mark) becomes its own small change. ANALYSIS-005, 023, 024 and 025 become one cleanup before any ledger format 2 | Push, merge and close; Follow-ups; roadmap |
 | 2026-12-18 22:52 | Gate A: "fix specs first, then proceed with the plan", after the summary with the three changes to the user's wording (plain file moves instead of `git mv`, no "stop" in the rule, the PM writes the Now block and the decisions) | The step 1 specs are restored as `93074eb`. Areas 1 to 3 may start |
 
 ## Runs
@@ -45,11 +46,10 @@ Specialists are general-purpose agents of the client that follow the role files 
 
 ## Findings
 
-Open 0 · deferred 6 · verified 8 · dismissed 0 · duplicate 1
+Open 0 · deferred 5 · verified 8 · dismissed 1 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-022 | [QA 2](qa-002.md) | `crew-check` "Ledgers that need migration" | suggestion | No: OpenSpec change names are kebab-case and have no spaces | deferred | PM | not needed |
 | ANALYSIS-004 | [Analysis 1](analysis-001.md) | Design decision 1 | suggestion | No | deferred | PM | not needed |
 | ANALYSIS-005 | [Analysis 1](analysis-001.md) | 1.2 | suggestion | No | deferred | PM | not needed |
 | ANALYSIS-023 | [Analysis 2](analysis-002.md) | 3.1 | suggestion | No | deferred | PM | not needed |
@@ -63,6 +63,7 @@ Open 0 · deferred 6 · verified 8 · dismissed 0 · duplicate 1
 | ANALYSIS-021 | [Analysis 2](analysis-002.md) | `ledger` spec "Resume from the ledger"; design decision 3 | warning | Yes: an old run in state `assigned` becomes `not recorded`, so the resume rule never checks an interrupted run | verified | none | [Analysis 3](analysis-003.md) |
 | ANALYSIS-022 | [Analysis 2](analysis-002.md) | Design decision 3 | suggestion | No, but the PM fixes the design text, because it is the PM's file | verified | none | [Analysis 3](analysis-003.md) |
 | ANALYSIS-026 | [Analysis 2](analysis-002.md) | `ledger` spec "Resume from the ledger" | suggestion | Yes: the shipped `docs/ledger.md` and the PM role give two resume orders that differ, and only one checks a running run's outputs and identity, which the spec requires | verified | none | [Analysis 3](analysis-003.md) |
+| QA-022 | [QA 2](qa-002.md) | `crew-check` "Ledgers that need migration" | suggestion | No: OpenSpec change names are kebab-case and have no spaces. Dismissed at gate B: the case cannot occur | dismissed | none | not needed |
 | ANALYSIS-001 | [Analysis 1](analysis-001.md) | `ledger` spec "Sections" | warning | Duplicate of QA-001 | duplicate | none | see QA-001 |
 
 ## History
@@ -153,16 +154,27 @@ Open 0 · deferred 6 · verified 8 · dismissed 0 · duplicate 1
 - Tasks 1.1 to 3.4 are ticked. Task 4.1 is done at closing, after the merge, as in step 1. The roadmap's open question about the file name is answered now.
 - This repository has no CI workflow, so the merge rule's CI run does not apply. Recorded in Completion.
 
+### 2026-12-19 20:00 · Takeover, gate B and closing
+
+- This session took over from `af643411`, which ended at gate B with no run active. The Now block, the Runs and the Git state agreed: the acceptance commit `fde6544` on the branch, a clean tree, no run without an outcome.
+- The PM advised the user on the six deferred suggestions: merge as built, dismiss QA-022, give ANALYSIS-004 its own change, and gather the rest in one cleanup before format 2. The user approved this and the push and merge.
+- Task 4.1 is done: the roadmap shows step 2 done, and its open question already had its answer. The follow-ups are in the table below and in the roadmap.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
+| ANALYSIS-004 | Copy `templates/*.md` with no "Do not edit" mark; drop the ledger's special case in `build.ps1`, its line-order test and the rule in `docs/ledger.md`; reword design decision 1 | Roadmap, "Small changes": its own change, approved by the user on 2026-12-19 |
+| ANALYSIS-005 | The line-order test reads the version line from the source template, not a literal | Roadmap, "Small changes": the cleanup before format 2; moot if ANALYSIS-004 is done first |
+| ANALYSIS-023 | One table of finding statuses in `crew migrate` | Roadmap, "Small changes": the cleanup before format 2 |
+| ANALYSIS-024 | One helper for "is the ledger current" in `migrate` and `check` | Roadmap, "Small changes": the cleanup before format 2 |
+| ANALYSIS-025 | Remove the test that repeats the reserved-name loop test | Roadmap, "Small changes": the cleanup before format 2 |
 
 ## Completion
 
 - Current reports: [QA 2](qa-002.md) and [Analysis 2](analysis-002.md) for areas 1 to 3, with the fix rechecks [QA 3](qa-003.md) and [Analysis 3](analysis-003.md). [QA 1](qa-001.md) and [Analysis 1](analysis-001.md) cover areas 1 and 2 before fix round 1.
 - Acceptance: every scenario of the `ledger` and `crew-check` specs has a test or a recorded manual check. The trial on four real ledgers kept every line (task 3.4, checked again by QA 2).
-- Findings: 15 in all. 8 verified, 1 duplicate, 6 deferred suggestions, none open.
+- Findings: 15 in all. 8 verified, 1 duplicate, 1 dismissed, 5 deferred suggestions with follow-ups, none open.
 - Not verified: macOS (no system available). Codex: the same script and the same generated text, but no Codex session ran in this change. A sandbox that blocks `.git` writes was not tried; `crew migrate` runs no Git command.
-- Commit: on branch `change/adopt-ledger-format`, see Git. No CI workflow exists in this repository.
-- OpenSpec tasks: 1.1 to 3.4 done; 4.1 at closing.
+- Commit: acceptance `fde6544` and the closing commit on branch `change/adopt-ledger-format`, merged into `main` by fast-forward on 2026-12-19. No CI workflow exists in this repository, so there is no CI run ID.
+- OpenSpec tasks: 1.1 to 4.1 done.

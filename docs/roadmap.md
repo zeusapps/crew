@@ -12,7 +12,7 @@ Background and measurements: the analysis document "One agent kit for every proj
 | --- | --- | --- |
 | 0. Plan | This roadmap, the [ledger format](ledger.md), OpenSpec in this repository | Done: approved by the user on 2026-12-18 |
 | 1. Core kit | Roles, workflow, templates, role contract and profile template extracted from Switchyard, with WorkLog's QA heuristics; build into a Claude Code plugin and Codex user files; `crew check`; OpenSpec version pin | Done: merged on 2026-12-18 with the user's approval, change archived |
-| 2. Ledger | The ledger format as a template and workflow rules; `crew migrate` for older ledgers | Built on branch `change/adopt-ledger-format`; waiting for the user's approval to push and merge |
+| 2. Ledger | The ledger format as a template and workflow rules; `crew migrate` for older ledgers | Done: merged on 2026-12-19 with the user's approval, change archived |
 | 3. Lighter context | Short hand-backs in plain words, change brief, skill named in assignments, splitting by code area, git safety, screenshots at acceptance; a stop at a usage limit; the PM's voice and the role names as local extras | Not started |
 | 4. Bug hunter and cloud access | Optional roles, tools for each role in the profile, Azure through `az` | Not started |
 | 4a. OpenSpec 2 | Crew moves from OpenSpec 1.13.1 to the current 2.x release first, then gives the pilot the same version | Not started |
@@ -21,6 +21,11 @@ Background and measurements: the analysis document "One agent kit for every proj
 | 7. Roll-out | Bell Tower, then WorkLog | Not started |
 
 Later, after the pilot: a ledger script for routine edits, reading rare rules only when needed, and a trial of the analyzer at the final target only.
+
+Small changes, from the reviews of step 2:
+
+- Templates copied with no "Do not edit" mark, so a file made from a template needs no edit before use (ANALYSIS-004, approved by the user on 2026-12-19). It removes the ledger's special case in the build and rewords design decision 1 of step 2. Its own change, at any time.
+- A cleanup of `crew.ps1` and its tests before any ledger format 2: one table of finding statuses, one check for "is the ledger current", no hard-coded version in the build test, no repeated test (ANALYSIS-023, 024, 005, 025).
 
 ## Shared decisions
 

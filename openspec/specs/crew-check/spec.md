@@ -34,3 +34,19 @@ The check SHALL report these problems:
 #### Scenario: Switchyard before the pilot
 - **WHEN** the check runs on Switchyard as it is at commit `07aa7ec`
 - **THEN** it reports Switchyard's own developer, QA and code-analyzer files, its three report and ledger templates, and the missing profile, which is expected until the pilot step
+
+### Requirement: Ledgers that need migration
+
+`crew check` SHALL report a warning for each open change, a folder under `openspec/changes/` other than `archive/`, whose `reports/` folder holds files and whose `reports/ledger.md` is missing or not current (see the `ledger` capability). The warning SHALL name the change folder and the `crew migrate` command to run. It SHALL not look at archived changes.
+
+#### Scenario: An open change with an older ledger
+- **WHEN** a repository has `openspec/changes/stage-and-commit/reports/findings.md` and no `reports/ledger.md` in that change
+- **THEN** the check reports a warning for that change with the `crew migrate` command, and exits with success if there are no errors
+
+#### Scenario: A current ledger
+- **WHEN** every open change has a current `reports/ledger.md`, or has no reports yet
+- **THEN** the check reports no ledger problem
+
+#### Scenario: Archived changes
+- **WHEN** a change under `openspec/changes/archive/` has only `reports/findings.md`
+- **THEN** the check reports nothing for it
