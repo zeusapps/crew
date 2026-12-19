@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-19 20:34
-- Stage: 5. Accept done; the change is committed on its branch. Gate B
-- Target: branch `change/templates-without-mark`, the acceptance commit
-- Waiting for the user: approval to push the branch and merge it into `main`
-- Next: after gate B, push, merge, archive with the specs, update the roadmap (task 2.1)
+- Updated (UTC): 2026-12-19 20:40
+- Stage: 6. Close. Gate B passed
+- Target: the closing commit on branch `change/templates-without-mark`, then `main`
+- Waiting for the user: nothing
+- Next: none
 
 ## Current orchestrator
 
@@ -26,6 +26,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-19 19:55 | Copy the templates with no "Do not edit" comment, as its own small change (ANALYSIS-004 of step 2, at step 2's gate B) | This change |
 | 2026-12-19 20:05 | "do the templates change first", before step 3 | Planning starts |
 | 2026-12-19 20:13 | Gate A: "yes" to the plan | Build 1 may start |
+| 2026-12-19 20:39 | Gate B: "yes, push and merge" | Push, merge and close |
 
 ## Runs
 
@@ -87,6 +88,11 @@ QA 1 found nothing.
 - Every scenario of the modified requirement has evidence: "Templates copied unchanged" and the pin by the two equality tests and QA 1; "Hand edit of a generated template" by its test and QA 1; the three older scenarios by the existing tests.
 - Tasks 1.1 to 1.4 are ticked. Task 2.1 is done at closing, after the merge.
 
+### 2026-12-19 20:40 · Closing
+
+- Task 2.1 is done: the roadmap shows this change done and ANALYSIS-005 moot, and the cleanup before format 2 keeps ANALYSIS-023, 024 and 025. Its line no longer says that this change rewords the archived design of step 2.
+- No finding was deferred, so Follow-ups is empty.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -98,5 +104,5 @@ QA 1 found nothing.
 - Acceptance: every scenario of the modified `distribution` requirement has a test, and QA 1 checked each by hand in temporary folders
 - Findings: 3 in all. 2 verified, 1 dismissed, none open
 - Gaps not verified: macOS (no system available). Codex reads the same generated files as Claude Code; no Codex session ran in this change
-- Commit: on branch `change/templates-without-mark`, see Git, and its CI run: not run (this repository has no CI workflow)
-- OpenSpec tasks: 1.1 to 1.4 done; 2.1 at closing
+- Commit: acceptance `03d04a8` and the closing commit on branch `change/templates-without-mark`, merged into `main` by fast-forward on 2026-12-19, and its CI run: not run (this repository has no CI workflow)
+- OpenSpec tasks: 1.1 to 2.1 done

@@ -24,8 +24,8 @@ Later, after the pilot: a ledger script for routine edits, reading rare rules on
 
 Small changes, from the reviews of step 2:
 
-- Templates copied with no "Do not edit" mark, so a file made from a template needs no edit before use (ANALYSIS-004, approved by the user on 2026-12-19). It removes the ledger's special case in the build and rewords design decision 1 of step 2. Its own change, at any time.
-- A cleanup of `crew.ps1` and its tests before any ledger format 2: one table of finding statuses, one check for "is the ledger current", no hard-coded version in the build test, no repeated test (ANALYSIS-023, 024, 005, 025).
+- Templates copied with no "Do not edit" mark, so a file made from a template needs no edit before use (ANALYSIS-004, approved by the user on 2026-12-19). Done: change `templates-without-mark`, merged on 2026-12-19 with the user's approval and archived. It removed the ledger's special case in the build, so ANALYSIS-005 is moot. The rule for the version line is in [the ledger format](ledger.md).
+- A cleanup of `crew.ps1` and its tests before any ledger format 2: one table of finding statuses, one check for "is the ledger current", no repeated test (ANALYSIS-023, 024, 025).
 
 ## Shared decisions
 

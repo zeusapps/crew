@@ -11,4 +11,4 @@ Group 1 is one developer assignment. QA and the code analyzer review it as one m
 
 ## 2. Close
 
-- [ ] 2.1 Update `docs/roadmap.md`: mark the small change done, and record that ANALYSIS-005 is moot, leaving ANALYSIS-023, 024 and 025 in the cleanup before format 2. Verify: the roadmap's "Small changes" list shows this change done and the cleanup without ANALYSIS-005.
+- [x] 2.1 Update `docs/roadmap.md`: mark the small change done, and record that ANALYSIS-005 is moot, leaving ANALYSIS-023, 024 and 025 in the cleanup before format 2. Verify: the roadmap's "Small changes" list shows this change done and the cleanup without ANALYSIS-005.
