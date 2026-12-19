@@ -166,6 +166,29 @@ Describe 'crew migrate' {
         }
     }
 
+    It 'counts and orders findings of all eight known statuses and one unknown status' {
+        $c = New-Change
+        $rows = @(
+            @('F-01', 'duplicate'), @('F-02', 'verified'), @('F-03', 'dismissed'), @('F-04', 'deferred'),
+            @('F-05', 'reported'), @('F-06', 'resolved'), @('F-07', 'assigned'),
+            @('F-08', 'awaiting-verification'), @('F-09', 'awaiting-user-decision')
+        ) | ForEach-Object { "| $($_[0]) | [QA 1](qa-001.md) | 1.1 | warning | No | $($_[1]) | Build 1 | pending |" }
+        $text = @(
+            '# Findings: demo', '', '## Summary', '',
+            '| ID | Source report(s) | Task / requirement | Severity | Blocking decision | Status | Owner | Latest verification |',
+            '| --- | --- | --- | --- | --- | --- | --- | --- |'
+        ) + $rows + @('')
+        Write-File $c.Reports 'findings.md' ($text -join "`n")
+        $r = Invoke-Migrate $c.Change
+        $r.Code | Should -Be 0
+        $section = Get-Section ([System.IO.File]::ReadAllText((Join-Path $c.Reports 'ledger.md'))) 'Findings'
+        $section | Should -Match 'Open 5 · deferred 1 · verified 1 · dismissed 1 · duplicate 1'
+        $ids = @($section -split "`n" | Where-Object { $_ -match '^\| F-' } | ForEach-Object { ($_ -split ' \| ')[0] -replace '^\| ', '' })
+        $ids | Should -Be @('F-05', 'F-06', 'F-07', 'F-08', 'F-09', 'F-04', 'F-01', 'F-02', 'F-03')
+        $r.Text | Should -Match 'finding status\(es\) counted as open: resolved'
+        $r.Text | Should -Match '9 finding\(s\): open 5, deferred 1, verified 1, dismissed 1, duplicate 1'
+    }
+
     It 'adds the handoff word for word and removes it' {
         $c = New-Change
         $handoff = "# Handoff`n`nThe state of the change.`n`n## Open choices`n`n- Choice one`n    indented line`n"

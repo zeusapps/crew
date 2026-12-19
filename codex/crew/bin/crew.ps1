@@ -59,10 +59,11 @@ $Format0FindingColumns = @{
 }
 # Older run state -> outcome. Any other state becomes `not recorded` and is listed.
 $Format0States = @{ reserved = 'running'; assigned = 'running'; running = 'running'; returned = 'not recorded' }
-# Finding status -> group: 0 open, 1 deferred, 2 closed. An unknown status counts as open and is listed.
-$FindingGroups = @{
+# Finding status -> slot: 0 open, 1 deferred, 2 verified, 3 dismissed, 4 duplicate. The count line uses the slot; the
+# sort group is min(slot, 2). An unknown status gets slot 0 (counted as open) and is listed.
+$FindingSlots = @{
     reported = 0; assigned = 0; 'awaiting-verification' = 0; 'awaiting-user-decision' = 0
-    deferred = 1; verified = 2; dismissed = 2; duplicate = 2
+    deferred = 1; verified = 2; dismissed = 3; duplicate = 4
 }
 
 # The required headings of the profile (templates/profile.md).
@@ -263,6 +264,13 @@ function Get-FirstLine([string]$Path) {
     return ($text -split "`r?`n")[0]
 }
 
+# Is the ledger of a change current? Takes the change's reports folder and the first line of the kit's ledger template.
+# Returns the ledger's first line (or $null) and whether it equals the template's line (case-sensitive).
+function Get-LedgerState([string]$Reports, [string]$Version) {
+    $first = Get-FirstLine (Join-Path $Reports 'ledger.md')
+    return [pscustomobject]@{ First = $first; Current = ($null -ne $first -and $first -ceq $Version) }
+}
+
 function Update-Fence([string]$Line, [ref]$Fence) {
     if ($Fence.Value) {
         if ($Line -match '^\s*(`{3,}|~{3,})\s*$' -and $Matches[1][0] -eq $Fence.Value[0] -and $Matches[1].Length -ge $Fence.Value.Length) { $Fence.Value = $null }
@@ -377,7 +385,7 @@ function Invoke-Migrate([string]$Folder, [string]$Shown) {
         return 1
     }
     $template = Get-KitTemplateLines
-    $version = $template[0].TrimEnd("`r")
+    $version = $template[0]
     if ($version -notmatch '^Ledger format: (\d+)$') { throw "Crew's ledger template does not start with a version line like 'Ledger format: 1'." }
     $number = $Matches[1]
 
@@ -385,8 +393,9 @@ function Invoke-Migrate([string]$Folder, [string]$Shown) {
     $ledgerPath = Join-Path $reports 'ledger.md'
     $oldPath = Join-Path $reports $Format0.Ledger
     $handoffPath = Join-Path $reports $Format0.Handoff
-    $first = Get-FirstLine $ledgerPath
-    if ($null -ne $first -and $first.TrimEnd("`r") -ceq $version) {
+    $state = Get-LedgerState $reports $version
+    $first = $state.First
+    if ($state.Current) {
         & $say "crew migrate: $Shown has a current ledger ($version). Nothing was changed."
         return 0
     }
@@ -479,11 +488,10 @@ function Invoke-Migrate([string]$Folder, [string]$Shown) {
                     $list = ConvertTo-NewRows $oldTable $table.Header $Format0FindingColumns $convert 'Summary' $notRead
                     $position = 0
                     $rows = @($list | ForEach-Object {
-                        $group = $FindingGroups[$_.Status.ToLowerInvariant()]
-                        if ($null -eq $group) { $group = 0; $unknown.Add($_.Status) }
-                        $key = switch ($_.Status.ToLowerInvariant()) { 'deferred' { 1 } 'verified' { 2 } 'dismissed' { 3 } 'duplicate' { 4 } default { 0 } }
-                        $counts[$key]++
-                        [pscustomobject]@{ Group = $group; Position = $position++; Row = $_ }
+                        $slot = $FindingSlots[$_.Status.ToLowerInvariant()]
+                        if ($null -eq $slot) { $slot = 0; $unknown.Add($_.Status) }
+                        $counts[$slot]++
+                        [pscustomobject]@{ Group = [Math]::Min($slot, 2); Position = $position++; Row = $_ }
                     } | Sort-Object Group, Position | ForEach-Object Row)
                     if ($unknown.Count -gt 0) { $notRead.Add("finding status(es) counted as open: $((@($unknown | Select-Object -Unique)) -join ', ')") }
                 } elseif ($oldTable) {
@@ -523,14 +531,13 @@ function Invoke-Migrate([string]$Folder, [string]$Shown) {
 }
 
 function Test-Ledgers {
-    $version = (Get-KitTemplateLines)[0].TrimEnd("`r")
+    $version = (Get-KitTemplateLines)[0]
     foreach ($dir in Get-Folders 'openspec/changes') {
         if ($dir.Name -ieq 'archive') { continue }
         $reports = Join-Path $dir.FullName 'reports'
         if (-not (Test-Path -LiteralPath $reports -PathType Container)) { continue }
         if (@(Get-ChildItem -LiteralPath $reports -File -Recurse).Count -eq 0) { continue }
-        $first = Get-FirstLine (Join-Path $reports 'ledger.md')
-        if ($null -ne $first -and $first.TrimEnd("`r") -ceq $version) { continue }
+        if ((Get-LedgerState $reports $version).Current) { continue }
         $folder = Get-Relative $dir.FullName
         Add-Problem 'warning' $folder "The change's ledger is missing or is not in the current format. Run: crew.ps1 migrate $folder"
     }

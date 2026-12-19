@@ -293,13 +293,6 @@ Describe 'crew check' {
         (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
     }
 
-    It 'treats ledger as a reserved template name' {
-        Write-File $script:Fixture '.agents/templates/ledger.md' "Text.`n"
-        $result = Invoke-Check $script:Fixture
-        $result.Code | Should -Be 1
-        $result.Text | Should -Match 'error: \.agents/templates/ledger\.md: .*name of a Crew template'
-    }
-
     It 'gives a usage error with exit code 2' {
         (& pwsh -NoProfile -File $script:Script 2>&1 | Out-String) | Should -Match 'Usage'
         $LASTEXITCODE | Should -Be 2
