@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-20 19:13
-- Stage: 6. Merged; waiting for approval to archive
-- Target: `main` at the close commit
-- Waiting for the user: approval to archive the change
-- Next: on approval, archive; then plan step 5, the Bell Tower pilot
+- Updated (UTC): 2026-12-20 19:17
+- Stage: 7. Archived
+- Target: `main` at the archive commit
+- Waiting for the user: nothing
+- Next: none in this change
 
 ## Current orchestrator
 
@@ -30,6 +30,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-20 17:54 | "haiku - that's to much of a thrift :) Approved - go ahead" (gate A) | Examples use `sonnet` for every role, not `haiku`; plan committed as `214261f`; Build 1 starts |
 | 2026-12-20 18:43 | ANALYSIS-001: "what do you recommend?", then "okay" to `ask` (default) and `never` only | `allowed` is removed; the PM never overrides on its own judgment, for every role. The PM changed the proposal, design decisions 1 and 2, and both spec deltas |
 | 2026-12-20 19:13 | "yes" (gate B) | Branch pushed, `main` fast-forwarded to `6c7ccd4` and pushed; close commit for task 3.1 |
+| 2026-12-20 19:17 | "yes" to the archive | Archive; then plan step 5 |
 
 ## Runs
 
@@ -95,6 +96,10 @@ Open 0 · deferred 0 · verified 6 · dismissed 1 · duplicate 0
 ### 2026-12-20 19:13 · Gate B and close
 
 - Pushed `change/models-setting`; `main` fast-forwarded to `6c7ccd4` and pushed. Task 3.1: the roadmap marks the `models` setting done. Close commit on the branch, fast-forwarded to `main`.
+
+### 2026-12-20 19:17 · Archive
+
+- `openspec archive models-setting --yes` created the `model-settings` main spec and updated `crew-check`. The PM wrote the Purpose of `model-settings`. `openspec validate --all --strict`: 10 passed.
 
 ## Follow-ups
 
