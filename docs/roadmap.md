@@ -16,7 +16,7 @@ Background and measurements: the analysis document "One agent kit for every proj
 | 3. Lighter context | Short hand-backs in plain words, change brief, skill named in assignments, splitting by code area, git safety, screenshots as the profile says; turn limits for roles; the PM's voice and the role names as local extras. The stop at a usage limit is left out (see "Usage limits") | Done: merged on 2026-12-19 with the user's approval, change archived |
 | 4. Add-ons and review settings | A small base that every project gets; review settings in the profile that override the base's defaults (who reviews, when, and how many fix rounds); add-ons that a project turns on, Crew's first two being the bug hunter and Azure through `az`; a project's own add-ons. Planned again by the user's decision of 2026-12-20 (see "Base, settings and add-ons") | Done: merged on 2026-12-20 with the user's approval, change archived |
 | 4a. OpenSpec 2 | Crew moves from OpenSpec 1.13.1 to 2.4.1 first, then gives the pilot the same version. The `/opsx:` commands stay in Claude Code through a small `opsx` plugin, as the user asked on 2026-12-20 | Done: merged on 2026-12-20 with the user's approval. Switchyard, WorkLog and Bell Tower keep 1.13.1 skills until each is updated; `crew check` warns there |
-| 5. Pilot in Bell Tower | Bell Tower uses the kit instead of its own copy (the user chose Bell Tower over Switchyard on 2026-12-20), as "Adoption in a repository" says: its agent files compared with Crew's and the differences turned into rules, the replaced files kept; one change from start to finish; session figures compared | Not started |
+| 5. Pilot in Bell Tower | Bell Tower uses the kit instead of its own copy (the user chose Bell Tower over Switchyard on 2026-12-20), as "Adoption in a repository" says: its agent files compared with Crew's and the differences turned into rules, the replaced files kept; one change from start to finish; session figures compared | In progress: Bell Tower adopted the kit with change `adopt-crew` in Bell Tower, merged on 2026-12-20 with the user's approval (tag `pre-crew` before it). Next: the change `silence-alert-on-navigation` from start to finish, and the session figures |
 | 6. Overlay mode | Change state in `~/agent-work/<repo>`, team commit rules; trial on the work machine | Not started |
 | 7. Roll-out | Switchyard and WorkLog; the order is decided after the pilot | Not started |
 
@@ -32,6 +32,18 @@ Small changes, from the reviews of step 2:
 - Make `Get-Help scripts/crew.ps1` show the help: `#Requires -Version 7.0` comes before the `<#` block, so PowerShell does not read it (F-2 of `openspec-2`). Not started.
 - A `models` setting in the profile: the model and effort of each role for that project, and whether the PM may ask the user to run a role on another model or effort (`ask`, the default, or `never`; the PM never overrides on its own judgment). The PM passes them on each run in Claude Code; a role that the setting does not name keeps its default. The user wants to be thrifty in pet projects and generous at work (2026-12-20). Claude Code only: the user runs Codex only locally and Claude Code is the main driver, so Codex keeps the role defaults, a recorded exception to the parity rule. Done: change `models-setting`, merged on 2026-12-20 with the user's approval, before the pilot as the user decided.
 - `crew migrate` reads a run state in free text as a known state where it can, and a finding status with added words ("duplicate of ANALYSIS-040", "deferred (known limitation …)") by its first word, with a test for each (dry run of 2026-12-20). Before the pilot: Bell Tower's open changes have these values. Done: change `migrate-reading`, merged on 2026-12-20 with the user's approval. It also reads Bell Tower's `Source` and `Blocking` columns.
+
+Small changes, from the Bell Tower pilot (`adopt-crew` in Bell Tower, 2026-12-20). Not started:
+
+- The profile template names the project's follow-up list, and says what the PM does with no roadmap (CMP-005).
+- Specialists read the profile's Product rules, or the template says where rules for specialists go (CMP-006).
+- A roadmap for each effort, not one standing roadmap: the user starts a new idea with OpenSpec explore and writes a roadmap only for a set of related changes, one change per step. Today `roles/pm.md` assumes one roadmap (ANALYSIS-005).
+- The exact Codex line for `AGENTS.md`, which the README and the how-to wait for: Bell Tower's line works ("In Codex, the main agent is the PM and uses the `crew-pm` skill before the first repository work").
+- The how-to's activation check uses `/agents`, which Claude Code 2.1.353 removed. Ask the session which subagents it can start.
+- `crew migrate` leaves the ledger template's History placeholder in a migrated ledger.
+- Codex runs at most three subagents at once; the workflow allows four agents at a time.
+- The PM branched a new change from a base with no profile, after it saw that. It should stop and ask.
+- The PM wrote a proposal by hand, not with the `openspec-propose` skill. The PM's instructions should name the skill.
 
 ## Shared decisions
 
