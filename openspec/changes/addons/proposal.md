@@ -13,7 +13,7 @@ Today every task group gets a QA review and a code analysis, every change gets b
 - The base stays the same for every project: the PM loop and the gates, the developer, the role contract, the ledger, OpenSpec, and at least one independent review of each change before gate B.
 - A new, optional `review` setting in the profile overrides the base's defaults:
   - `groups`: the roles that review each task group. The default is QA and the code analyzer.
-  - `final`: the roles that review the finished change. The default is QA and the code analyzer. It may not be empty.
+  - `final`: the roles that review the finished change. The default is QA and the code analyzer. It always names QA.
   - `fixRounds`: the number of fix rounds for each finding before the PM asks the user. The default is 2.
 - A new setting, `addons`, replaces `optionalRoles`. It lists the add-ons that are on. An add-on is a folder with one file, `addon.md`: a short description, the roles that read it, an optional role that it turns on, an optional profile section that it needs, and its rules. Crew's add-ons are in the kit's `addons/` folder. A project's own add-ons are in `.agents/addons/`.
 - The PM reads each add-on that is on. The brief names, for each role, the add-on files that the role reads, and the review settings of the change. An add-on adds rules and never relaxes one. When an add-on is off, no agent reads it.
@@ -21,7 +21,7 @@ Today every task group gets a QA review and a code analysis, every change gets b
 
 **Group 2: the scripts**
 
-- `crew check` reads the `review` and `addons` settings. It reports an add-on that the profile lists and no folder holds, an add-on whose profile section is missing, a review role that is not known or not on, an empty `final` list, a `fixRounds` value that is not a whole number from 1 to 5, a project add-on with a Crew name, and the old keys `optionalRoles` and `reviewTier` with what to use instead.
+- `crew check` reads the `review` and `addons` settings. It reports an add-on that the profile lists and no folder holds, an add-on whose profile section is missing, a review role that is not known or not on, a `final` list without QA, a `fixRounds` value that is not a whole number from 1 to 5, a project add-on with a Crew name, and the old keys `optionalRoles` and `reviewTier` with what to use instead.
 - The build copies `addons/` into the Claude Code plugin and the Codex kit folder. The install script already copies the whole kit folder.
 
 **Group 3: the bug hunter add-on**

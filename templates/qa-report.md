@@ -25,7 +25,7 @@ Cover the assignment's applicable platform, concurrent-use, and error cases. Sta
 
 ## Heuristics
 
-Every row is required. Mark each passed, failed, not performed, or not applicable, with a reason tied to the target. In a light review (the tier that the assignment names), mark every row not applicable with that reason.
+Every row is required. Mark each passed, failed, not performed, or not applicable, with a reason tied to the target. In a light review (the assignment names it; the workflow defines it), mark every row not applicable with that reason.
 
 | Heuristic | What was exercised | Evidence type | Result | Reason |
 | --- | --- | --- | --- | --- |

@@ -39,7 +39,7 @@ Open <n> · deferred <n> · verified <n> · dismissed <n> · duplicate <n>
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | <ID> | <relative report link> | <IDs> | <critical / warning / suggestion> | <yes or no, with the reason> | <reported / assigned / awaiting-verification / verified / awaiting-user-decision / dismissed / duplicate / deferred> | <run or unassigned> | <report link or pending> |
 
-If there are no findings, say so after reviewing both reports. Do not use the placeholder row as a real finding.
+If there are no findings, say so after reviewing the reports of the review settings. Do not use the placeholder row as a real finding.
 
 ## History
 

@@ -12,11 +12,11 @@ BeforeAll {
     New-Item -ItemType Directory -Path $script:Work | Out-Null
     $script:ValidSettings = @'
 {
-  "optionalRoles": [],
+  "addons": [],
   "platforms": [ { "name": "Windows", "checks": ["build"] } ],
   "clients": ["claude-code"],
   "commits": { "defaultBranch": "main", "ciCheck": "Validate" },
-  "roles": [ { "name": "importer", "purpose": "p", "when": "w", "reviewTier": "fix", "findingPrefix": "IMP" } ],
+  "roles": [ { "name": "importer", "purpose": "p", "when": "w", "findingPrefix": "IMP" } ],
   "skills": [ { "name": "fixtures", "when": "w" } ]
 }
 '@
@@ -27,10 +27,11 @@ BeforeAll {
         [System.IO.File]::WriteAllText($path, $Text.Replace("`r`n", "`n"))
     }
 
-    function Write-Profile([string]$Root, [string]$Json = $script:ValidSettings, [string[]]$Skip = @()) {
+    function Write-Profile([string]$Root, [string]$Json = $script:ValidSettings, [string[]]$Skip = @(), [string]$Extra = '') {
         $headings = 'Product', 'Commands', 'Layout', 'Product rules', 'Scope of robustness', 'Tests', 'Safety'
         $text = "# Project profile`n`n"
         foreach ($heading in $headings) { if ($Skip -notcontains $heading) { $text += "## $heading`n`nText.`n`n" } }
+        $text += $Extra
         if ($Skip -notcontains 'Settings and extensions') { $text += "## Settings and extensions`n`n``````json`n$Json`n```````n" }
         Write-File $Root '.agents/profile.md' $text
     }
@@ -105,6 +106,12 @@ Describe 'crew check' {
         $result.Text | Should -Match '\.agents/profile\.md: There is no profile'
     }
 
+    It 'reports a project add-on with a Crew name even when there is no profile' {
+        Remove-Item -LiteralPath (Join-Path $script:Fixture '.agents/profile.md')
+        Write-File $script:Fixture '.agents/addons/azure/addon.md' "---`nname: azure`n---`n"
+        (Invoke-Check $script:Fixture).Text | Should -Match '\.agents/addons/azure: .*name of a Crew addon'
+    }
+
     It 'reports a skill that uses a Crew name, and ignores OpenSpec skills' {
         Write-File $script:Fixture '.agents/skills/pm/SKILL.md' "---`nname: pm`n---`n"
         $result = Invoke-Check $script:Fixture
@@ -128,7 +135,7 @@ Describe 'crew check' {
     }
 
     It 'reports an unknown settings key' {
-        Write-Profile $script:Fixture ($script:ValidSettings -replace '"optionalRoles"', '"extra": 1, "optionalRoles"')
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons"', '"extra": 1, "addons"')
         $result = Invoke-Check $script:Fixture
         $result.Code | Should -Be 1
         $result.Text | Should -Match "error: \.agents/profile\.md: The settings has the key 'extra'"
@@ -139,6 +146,120 @@ Describe 'crew check' {
         $result = Invoke-Check $script:Fixture
         $result.Code | Should -Be 1
         $result.Text | Should -Match "error: \.agents/profile\.md: An entry of 'roles' has the key 'color'"
+    }
+
+    It 'reports the old settings keys with the key to use' {
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons"', '"optionalRoles"')
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 1
+        $result.Text | Should -Match "error: \.agents/profile\.md: The settings has the old key 'optionalRoles'\. Use 'addons'"
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"findingPrefix"', '"reviewTier": "fix", "findingPrefix"')
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 1
+        $result.Text | Should -Match "An entry of 'roles' has the old key 'reviewTier'\. Use the 'review' setting"
+    }
+
+    It 'accepts add-ons that are on, a review setting and a section, with no problem' {
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', '"addons": ["bug-hunter", "azure"], "review": { "groups": [], "final": ["qa", "bug-hunter", "importer"], "fixRounds": 1 }') -Extra "## Azure`n`nText.`n`n"
+        $result = Invoke-Check $script:Fixture
+        $result.Text | Should -Match 'no problems'
+        $result.Code | Should -Be 0
+    }
+
+    It 'reports an add-on that no folder holds' {
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', '"addons": ["nightly"]')
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 1
+        $result.Text | Should -Match "error: \.agents/profile\.md: The add-on 'nightly' is in 'addons'"
+    }
+
+    It 'accepts a project add-on with valid front matter' {
+        Write-File $script:Fixture '.agents/addons/release-notes/addon.md' "---`nname: release-notes`ndescription: d`nreaders: pm, qa`nrole: importer`n---`n`nRules.`n"
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', '"addons": ["release-notes"], "review": { "final": ["qa", "importer"] }')
+        $result = Invoke-Check $script:Fixture
+        $result.Text | Should -Match 'no problems'
+        $result.Code | Should -Be 0
+    }
+
+    It 'reports an addon.md with wrong front matter' {
+        $cases = @(
+            @('a', "---`nname: a`ndescription: d`n---`n", "lacks the required key 'readers'"),
+            @('b', "---`nname: b`ndescription: d`nreaders: pm`ncolor: red`n---`n", "key 'color', which Crew does not define"),
+            @('c', "---`nname: other`ndescription: d`nreaders: pm`n---`n", "name 'other' is not the folder name 'c'"),
+            @('d', "No front matter.`n", 'has no front matter'),
+            @('e', "---`nname: e`ndescription: d`nreaders: pm`nnot a pair`n---`n", "not a 'key: value' line")
+        )
+        foreach ($case in $cases) { Write-File $script:Fixture ".agents/addons/$($case[0])/addon.md" $case[1] }
+        New-Item -ItemType Directory -Path (Join-Path $script:Fixture '.agents/addons/f') | Out-Null
+        $text = (Invoke-Check $script:Fixture).Text
+        foreach ($case in $cases) { $text | Should -Match "error: \.agents/addons/$($case[0])/addon\.md: .*$([regex]::Escape($case[2]))" }
+        $text | Should -Match "error: \.agents/addons/f/addon\.md: .*has no addon\.md"
+    }
+
+    It 'reports an add-on that is on and whose section the profile lacks' {
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', '"addons": ["azure"]')
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 1
+        $result.Text | Should -Match "error: \.agents/profile\.md: The add-on 'azure' needs the profile section '## Azure'"
+    }
+
+    It 'reports a project add-on with a Crew add-on name or the crew prefix' {
+        foreach ($name in 'azure', 'crew-extra') {
+            Write-File $script:Fixture ".agents/addons/$name/addon.md" "---`nname: $name`ndescription: d`nreaders: pm`n---`n"
+        }
+        $text = (Invoke-Check $script:Fixture).Text
+        $text | Should -Match 'error: \.agents/addons/azure: .*name of a Crew addon'
+        $text | Should -Match "error: \.agents/addons/crew-extra: .*starts with 'crew'"
+    }
+
+    It 'takes the Crew add-on names from the kit addons folder, not from a table' {
+        $kit = Join-Path $script:Work ([guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path (Join-Path $kit 'scripts') | Out-Null
+        Copy-Item -LiteralPath $script:Script -Destination (Join-Path $kit 'scripts')
+        Copy-Item -LiteralPath (Join-Path $script:Repo 'openspec-version.txt') -Destination $kit
+        Copy-Item -LiteralPath (Join-Path $script:Repo 'templates') -Destination $kit -Recurse
+        Write-File $kit 'addons/brand-new/addon.md' "---`nname: brand-new`ndescription: d`nreaders: pm`n---`n"
+        Write-File $script:Fixture '.agents/addons/brand-new/addon.md' "---`nname: brand-new`ndescription: d`nreaders: pm`n---`n"
+        $text = & pwsh -NoProfile -File (Join-Path $kit 'scripts/crew.ps1') check $script:Fixture -OpenSpecVersion $script:Pin 2>&1 | Out-String
+        $text | Should -Match 'error: \.agents/addons/brand-new: .*name of a Crew addon'
+    }
+
+    It 'reports a reviewer that is not on, with the add-on to turn on' {
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', '"review": { "final": ["qa", "bug-hunter"] }')
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 1
+        $result.Text | Should -Match "error: \.agents/profile\.md: The role 'bug-hunter' in 'review\.final' is not a reviewer that is on\. Add 'bug-hunter' to 'addons'"
+    }
+
+    It 'reports an unknown reviewer, a final without qa, a bad fixRounds and an unknown review key' {
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', '"review": { "groups": ["developer"], "final": ["code-analyzer"], "fixRounds": 6, "color": 1 }')
+        $text = (Invoke-Check $script:Fixture).Text
+        $text | Should -Match "The role 'developer' in 'review\.groups' is not a reviewer that is on"
+        $text | Should -Match "'review\.final' entry must name 'qa'"
+        $text | Should -Match "'review\.fixRounds' entry must be a whole number from 1 to 5"
+        $text | Should -Match "An entry of 'review' has the key 'color'"
+        foreach ($bad in '0', '1.5', '"2"') {
+            Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', "`"review`": { `"fixRounds`": $bad }")
+            (Invoke-Check $script:Fixture).Text | Should -Match "'review\.fixRounds' entry must be a whole number" -Because $bad
+        }
+    }
+
+    It 'reports a review or commits setting written as a list' {
+        $review = $script:ValidSettings -replace '"addons": \[\]', '"review": [{ "final": ["code-analyzer"] }]'
+        $commits = $script:ValidSettings -replace '"commits": \{[^\r\n]*\},', '"commits": [{ "defaultBranch": "main" }],'
+        foreach ($case in $review, $commits) {
+            Write-Profile $script:Fixture $case
+            $result = Invoke-Check $script:Fixture
+            $result.Code | Should -Be 1 -Because $case
+            $result.Text | Should -Match "An entry of '(review|commits)' must be an object" -Because $case
+        }
+    }
+
+    It 'accepts fixRounds 5 and an empty review object' {
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', '"review": { "groups": [], "final": ["qa"], "fixRounds": 5 }')
+        (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', '"review": {}')
+        (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
     }
 
     It 'reports a missing profile' {
@@ -156,7 +277,7 @@ Describe 'crew check' {
     }
 
     It 'reports a json block that does not parse' {
-        Write-Profile $script:Fixture '{ "optionalRoles": [ }'
+        Write-Profile $script:Fixture '{ "addons": [ }'
         $result = Invoke-Check $script:Fixture
         $result.Code | Should -Be 1
         $result.Text | Should -Match 'error: \.agents/profile\.md: The json block does not parse'

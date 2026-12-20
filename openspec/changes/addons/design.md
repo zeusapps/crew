@@ -44,7 +44,7 @@ Alternative: let add-ons also override settings, for example a "light review" ad
 
 - The key and each of its three entries are optional. A missing entry has its default, which is the value above, the same as the rules today.
 - `groups`: the roles that review each finished task group. An empty list means no review of the groups; the final review covers them. A group that changes only tests, scripts, configuration or documentation gets a light review by QA when `groups` names QA, and no review otherwise.
-- `final`: the roles that review the finished change, the target that the PM accepts. It may not be empty: this is the base's one independent review.
+- `final`: the roles that review the finished change, the target that the PM accepts. It always names `qa`: this is the base's one independent review, and the commit rule and verify need a current QA report. (Added after Analysis 1, ANALYSIS-001.)
 - A role in `groups` or `final` is `qa`, `code-analyzer`, the role of an add-on that is on, or a role that the profile registers. The developer is not a reviewer.
 - `fixRounds`: a whole number from 1 to 5. After that many failed fix rounds on one finding, the PM stops and asks the user. More than 5 rounds on one finding is a sign that the plan is wrong, not that the fix needs another try.
 - A fix is still rechecked by the role that reported the finding. The PM may still review small groups together with the final target, as today.
@@ -64,7 +64,7 @@ An add-on is a folder named after the add-on, with one file, `addon.md`. The fil
 | `role` | no | The Crew role or registered role that the add-on turns on |
 | `section` | no | The heading of a profile section that the add-on needs, for example `Azure` |
 
-The body holds the rules, in plain words. Kit add-ons use `{{crew}}` for the kit folder, as the workflow does. The build copies `addon.md` files unchanged, with no generated mark, so the front matter stays on the first line.
+The body holds the rules, in plain words. Kit add-ons use `{{crew}}` for the kit folder, as the workflow does. The build copies `addon.md` files with no generated mark, so the front matter stays on the first line. Like every copy, it replaces `{{crew}}` with the client's kit folder. (Corrected after Build 4.)
 
 Places: Crew's add-ons in `{{crew}}/addons/<name>/addon.md`; a project's add-ons in `.agents/addons/<name>/addon.md`. A project add-on may not use the name of a Crew add-on or start with `crew`, the rule for roles, skills and templates today.
 
@@ -87,7 +87,7 @@ The settings keys become `addons`, `review`, `platforms`, `clients`, `commits`, 
 - an add-on that is on, whose `section` is not a heading of the profile;
 - a project add-on with a Crew add-on name or the `crew` prefix;
 - a role in `review.groups` or `review.final` that is not a reviewer that is on, as decision 2 lists them;
-- an empty `review.final`; a `fixRounds` that is not a whole number from 1 to 5; an unknown key in `review`.
+- a `review.final` that does not name `qa`; a `fixRounds` that is not a whole number from 1 to 5; an unknown key in `review`.
 
 The kit's add-on names come from the kit's `addons/` folder, not from a table, so a new Crew add-on needs no script change. The role name `bug-hunter` and the template name `bug-hunt-report` join `$CrewNames`.
 

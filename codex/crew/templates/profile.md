@@ -2,7 +2,7 @@
 
 This file holds the facts of one project. Copy it to `.agents/profile.md` in the project's repository and fill every section. Crew's roles read it by section heading, so keep the headings and their order. The examples below are about an invented project, a small recipe app. Replace them with your own facts.
 
-**The rule for a profile.** A profile adds to Crew's rules. It never removes or relaxes a rule of Crew. This covers the sections "Product rules", "Scope of robustness", "Tests" and "Safety". If a profile contradicts a Crew rule, the PM follows Crew and tells the user about the conflict. For example, a profile cannot say that the developer may commit. Specialists never commit.
+**The rule for a profile.** A profile adds to Crew's rules. It never removes or relaxes a rule of Crew. This covers the sections "Product rules", "Scope of robustness", "Tests" and "Safety". Settings such as `review` are the exception: they override a default of the workflow. If a profile contradicts a Crew rule, the PM follows Crew and tells the user about the conflict. For example, a profile cannot say that the developer may commit. Specialists never commit.
 
 ## Product
 
@@ -95,11 +95,11 @@ Example:
 
 ## Settings and extensions
 
-This section holds one JSON block. `crew check` and the PM read it. It has exactly these keys. Any other key is an error. The block is plain JSON, so it cannot hold comments.
+This section holds one JSON block. `crew check` and the PM read it. Every key is optional, and any key that is not listed here is an error. The block is plain JSON, so it cannot hold comments.
 
 ```json
 {
-  "optionalRoles": [],
+  "addons": [],
   "platforms": [
     { "name": "Windows", "checks": ["build", "tests", "interface tests", "format check"] },
     { "name": "macOS", "checks": ["build", "tests"] }
@@ -111,7 +111,6 @@ This section holds one JSON block. `crew check` and the PM read it. It has exact
       "name": "recipe-import-reviewer",
       "purpose": "Checks that recipe import keeps the original text",
       "when": "A change touches the import code",
-      "reviewTier": "fix",
       "findingPrefix": "IMP"
     }
   ],
@@ -123,15 +122,17 @@ This section holds one JSON block. `crew check` and the PM read it. It has exact
 
 What each key means:
 
-- `optionalRoles`: the names of Crew's optional roles that are on. Use an empty list if there are none.
+- `addons`: the names of the add-ons that are on. "The base, review settings and add-ons" in `docs/how-to.md` lists Crew's add-ons. A project's own add-on is a folder `.agents/addons/<name>/` with a file `addon.md`. Use an empty list if there are none. An add-on that needs a section of this profile, such as "Azure", is an error until you write that section.
+- `review`: optional, and not in the block above, so that the defaults stay as the workflow gives them. Add it to override the review defaults of the workflow. `groups` lists the roles that review each finished task group, and an empty list means no group review. `final` lists the roles that review the finished change. `fixRounds` is the number of failed fix rounds on one finding before the PM asks you. A missing entry has the default that the workflow gives. The workflow gives the limits and the roles that a list can hold. For a small product, use `{ "groups": [], "final": ["qa"], "fixRounds": 1 }`.
 - `platforms`: the systems that the product must work on. Each entry has `name` and `checks`: the checks that must run on that system before a change is complete. A check that ran on one system says which one.
 - `clients`: the AI clients that need matched behavior. The values are `claude-code` and `codex`. Use an empty list if the product has no AI feature.
 - `commits`: `defaultBranch` is the branch that changes merge into. `ciCheck` is the name of the CI run that must pass before a merge.
-- `roles`: the roles that the project adds. Each has `name`, `purpose`, `when` (when the PM uses it), `reviewTier` and `findingPrefix`. `reviewTier` is one of the review tiers of the workflow: `milestone`, `fix` or `harness or docs`. `findingPrefix` is the start of the role's finding IDs, for example `SEC`.
+- `roles`: the roles that the project adds. Each has `name`, `purpose`, `when` (when the PM uses it) and `findingPrefix`. The `review` key says where the role reviews. `findingPrefix` is the start of the role's finding IDs, for example `SEC`.
 - `skills`: the skills that the project adds. Each has `name` and `when` (when the PM uses it).
 
 Rules for extensions:
 
 - The PM starts only Crew's roles and the roles listed under `roles`. It never gives work to a role that is not listed.
 - A project's role follows the role contract of Crew. The PM gives the contract's path in each assignment.
+- A project's add-on never uses the name of a Crew add-on, and never starts with `crew`.
 - A project's role or skill never uses the name of a Crew role, skill or template, and never starts with `crew`.

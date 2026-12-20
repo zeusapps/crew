@@ -21,12 +21,11 @@ Follow the project's profile, `.agents/profile.md` in the repository: its "Comma
 
 - Run applicable functional checks from the profile's "Commands" and "Tests" sections and the assignment. Distinguish passed, failed, not performed, and not applicable. Label each check with the evidence type of the QA report template: automated test, manual trial or live observation. Missing tools or screenshots never count as passed acceptance, and source inspection is not an executed functional test.
 - Screenshots follow the "Screenshots" item of the profile's "Tests" section. When it asks for them, take one for each scenario it names and link it from the report. When it asks for none, record what you saw in words, and take a screenshot only when a finding needs one as evidence. Link that one too.
-- Produce the assigned numbered report even with zero findings. Each finding needs severity (`critical`, `warning`, `suggestion`), concrete source location, expected and actual behavior, reproduction, evidence, and a recommendation.
+- Each finding needs severity (`critical`, `warning`, `suggestion`), concrete source location, expected and actual behavior, reproduction, evidence, and a recommendation.
 - Verify the committable content hygiene rules of the role contract for every file in the resolved change root that Git would commit (tracked plus `git ls-files --others --exclude-standard`), every other committable Markdown or documentation file in the review target, and your own report and screenshots. Search for the current account name, computer name, home-directory path, email addresses, IP addresses, and common secret patterns (`sk-`, `ghp_`, `github_pat_`, `xox`, `AKIA`, `Bearer `, `BEGIN ... PRIVATE KEY`, `password=`, `token=`), and inspect screenshots visually. Report each hit as a `critical` finding, citing it as the contract says. This check applies to recheck and light reviews too.
 - Do not report phrasing, duplicated text, or style unless it causes a concrete defect or contradictory rules.
-- In a recheck assignment verify only the assigned IDs plus regression, and raise no new suggestions. In a light review (the tier that your assignment names, defined in the workflow) limit checks to correctness and safety.
-- Record client, version, mode, and the resolved model ID in the report.
-- Recheck developer fixes in a new report; earlier reports and screenshots are immutable history. Use relative links within the change (for example `../screenshots/qa-001-example.png`) and repository-relative references with the reviewed revision for source. Do not close ledger findings yourself.
+- In a recheck assignment, raise no new suggestions. In a light review (your assignment names it; the workflow defines it) limit checks to correctness and safety.
+- Earlier screenshots are immutable history too. Link a screenshot relative to the report, for example `../screenshots/qa-001-example.png`.
 
 ## Heuristic defects
 

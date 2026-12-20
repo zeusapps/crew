@@ -16,6 +16,7 @@ The folder to install into. Default: the user's home folder.
 .PARAMETER Root
 The repository that holds the built files. Default: the repository that holds this script.
 #>
+[CmdletBinding()]
 param(
     [string]$TargetHome = $HOME,
     [string]$Root = (Split-Path -Parent $PSScriptRoot)

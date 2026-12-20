@@ -6,9 +6,9 @@ How to run the delegated OpenSpec workflow with Crew, from Claude Code or Codex.
 | --- | --- |
 | PM: the delivery loop, user gates, product ownership | Claude Code: the `crew:PM` output style. Codex: `roles/pm.md` in the kit |
 | Orchestrator policy: assignment, triage, completion, commits, models, mixed-client work | `roles/workflow.md` in the kit |
-| Specialist rules: developer, QA, code analyzer | Claude Code: `agents/<role>.md` in the plugin. Codex: `~/.codex/agents/crew-<role>.toml`. In Crew's repository, the source is `roles/<role>.md` |
+| Specialist rules: developer, QA, code analyzer, and the bug hunter when its add-on is on | Claude Code: `agents/<role>.md` in the plugin. Codex: `~/.codex/agents/crew-<role>.toml`. In Crew's repository, the source is `roles/<role>.md` |
 | Rules for every specialist | `roles/contract.md` in the kit |
-| Report, ledger and brief formats | `templates/qa-report.md`, `templates/analysis-report.md`, `templates/ledger.md`, `templates/brief.md` in the kit |
+| Report, ledger and brief formats | `templates/qa-report.md`, `templates/analysis-report.md`, `templates/bug-hunt-report.md`, `templates/ledger.md`, `templates/brief.md` in the kit |
 | Project facts | The profile, `.agents/profile.md` in the repository |
 
 The kit is the plugin's folder for Claude Code and `~/.crew` for Codex. Each specialist's file already holds the role contract.
@@ -16,7 +16,7 @@ The kit is the plugin's folder for Claude Code and `~/.crew` for Codex. Each spe
 ## The loop
 
 ```
-roadmap step -> PM plans -> [you approve] -> developer builds -> QA + code analyzer review
+roadmap step -> PM plans -> [you approve] -> developer builds -> reviewers review
                                                   ^                        |
                                                   +---- PM sends fixes ----+
                                                                            |
@@ -36,6 +36,34 @@ To work without the PM style for one session in Claude Code, run `/output-style 
 
 The PM writes `brief.md` in the change folder at the plan stage, and you see it at gate A. The fields of each assignment are in "Assignment and reservation" of `roles/workflow.md`.
 
+## The base, review settings and add-ons
+
+Crew has a base that no setting changes. A project changes some defaults in its profile, and turns on add-ons for the rules that only some products need. The rules are in "Layers, review settings and add-ons" of `roles/workflow.md`. This section shows how to use them.
+
+**Review settings.** Add a `review` key to the settings block of the profile. A missing entry keeps the default of the workflow. A small product that wants one review of the finished change and one fix round writes:
+
+```json
+"review": { "groups": [], "final": ["qa"], "fixRounds": 1 }
+```
+
+**Add-ons.** List the add-ons that you want in the `addons` key, for example `"addons": ["bug-hunter"]`. Crew has two: `bug-hunter` and `azure`. An add-on that is not listed costs nothing: no agent reads it. An add-on can add rules, and it can turn on a role, but it cannot change a setting. Change a setting in the profile.
+
+**The bug hunter.** The add-on `bug-hunter` turns on a reviewer that looks for how the change can break outside the agreed scenarios. Each finding has a trigger, an effect and a prevention. A risk with no trigger is a note, not a finding. The PM starts the bug hunter only where your `review` setting names it. For example, `"review": { "final": ["qa", "bug-hunter"] }` adds it to the review of the finished change.
+
+**Azure.** The add-on `azure` is for a product that runs on Azure. Add an "Azure" section to the profile. It names the subscriptions and resource groups in scope, and the roles that may run `az`. Without the section, `crew check` reports an error. The add-on's rules cover approval, secrets and output.
+
+**Your own add-on.** Make the folder `.agents/addons/<name>/` in the repository, and write `addon.md` in it. The file starts with this front matter, and then the rules in plain words:
+
+```
+---
+name: <name, the same as the folder>
+description: <one line: what the add-on adds>
+readers: <roles that read the rules, for example pm, developer>
+---
+```
+
+You may add `role` (a role that the add-on turns on) and `section` (a heading that the profile must have). Do not use the name of a Crew add-on, and do not start the name with `crew`. Then list the name in `addons`, and run `crew check`.
+
 ## Start and activate
 
 Use the OpenSpec skills: explore or propose for planning, apply for authorized implementation, verify for evidence, and archive only when you ask. Planning never starts apply. For example: `Apply <change> using the developer, QA, and code-analyzer roles.`
@@ -44,16 +72,16 @@ The kit puts the specialists in each client by name. The build puts the role tex
 
 | Client | Specialists | Activate after the kit or a role changes |
 | --- | --- | --- |
-| Claude Code | `crew:developer`, `crew:qa`, `crew:code-analyzer` | Restart the session, or open `/agents`, then check that all three are listed |
-| Codex | `crew-developer`, `crew-qa`, `crew-code-analyzer` | Start or reload a session. Codex loads these user-level roles also in a repository that it does not trust |
+| Claude Code | `crew:developer`, `crew:qa`, `crew:code-analyzer`, `crew:bug-hunter` | Restart the session, or open `/agents`, then check that all four are listed |
+| Codex | `crew-developer`, `crew-qa`, `crew-code-analyzer`, `crew-bug-hunter` | Start or reload a session. Codex loads these user-level roles also in a repository that it does not trust |
 
 Edits to `AGENTS.md`, to the profile and to role files are read at session start, so restart the session before you expect the subagents to see them. A native role does not prove execution. Compare reports for the recorded client, version, mode, and model.
 
 ## Models
 
-The defaults are declared in the front matter of each specialist's agent file (in Crew's repository, the sources `roles/developer.md`, `roles/qa.md` and `roles/code-analyzer.md`), so a project needs no model settings. Developer and QA use a cost-efficient model. The code analyzer uses the strongest reasoning model with high effort. Codex developer and QA declare no effort and inherit the main session's reasoning effort.
+The defaults are declared in the front matter of each specialist's agent file (in Crew's repository, the sources `roles/developer.md`, `roles/qa.md`, `roles/code-analyzer.md` and `roles/bug-hunter.md`), so a project needs no model settings. Developer and QA use a cost-efficient model. The code analyzer and the bug hunter use the strongest reasoning model with high effort. Codex developer and QA declare no effort and inherit the main session's reasoning effort.
 
-To use a stronger model for one assignment on Claude Code, the orchestrator passes the per-invocation model setting and records the reason in the ledger. A Codex role pins its values: the model for all three roles, and the effort for the code analyzer. These cannot be overridden for one assignment (see "Known client restrictions" below). Then the PM records that no override was applied. Reports record the resolved model ID.
+To use a stronger model for one assignment on Claude Code, the orchestrator passes the per-invocation model setting and records the reason in the ledger. A Codex role pins its values: the model for all four roles, and the effort for the code analyzer and the bug hunter. These cannot be overridden for one assignment (see "Known client restrictions" below). Then the PM records that no override was applied. Reports record the resolved model ID.
 
 Claude Code roles have a turn limit, the `claude-max-turns` field of the role source, which the build writes as `maxTurns` in the agent file: It stops only a run that does not end. The PM records a run that stops at the limit as `partial` and checks its outputs. A Codex role has no turn limit (see "Known client restrictions").
 

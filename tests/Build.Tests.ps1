@@ -23,7 +23,7 @@ BeforeAll {
     # A pristine copy of the sources, built once.
     $script:Pristine = Join-Path $script:Work 'pristine'
     New-Item -ItemType Directory -Path $script:Pristine | Out-Null
-    foreach ($folder in 'roles', 'templates', 'skills', 'scripts') {
+    foreach ($folder in 'roles', 'templates', 'addons', 'skills', 'scripts') {
         Copy-Item -LiteralPath (Join-Path $script:Repo $folder) -Destination $script:Pristine -Recurse
     }
     Copy-Item -LiteralPath (Join-Path $script:Repo 'openspec-version.txt') -Destination $script:Pristine
@@ -102,7 +102,7 @@ Describe 'build.ps1' {
     It 'marks each generated file and names sources that exist' {
         $files = Get-ChildItem -LiteralPath (Join-Path $script:Tree 'plugin'), (Join-Path $script:Tree 'codex') -Recurse -File |
             Where-Object { $_.Name -notin 'plugin.json', 'openspec-version.txt' } |   # the pin holds only the version
-            Where-Object { $_.Directory.Name -ne 'templates' }                       # templates are copied with no mark
+            Where-Object { $_.Directory.Name -ne 'templates' -and $_.Name -ne 'addon.md' }   # templates and add-ons are copied with no mark
         $files.Count | Should -BeGreaterThan 10
         foreach ($file in $files) {
             $text = Get-Content -LiteralPath $file.FullName -Raw
@@ -131,6 +131,21 @@ Describe 'build.ps1' {
                 $copy = Join-Path $script:Tree "$folder/$($source.Name)"
                 Test-Path -LiteralPath $copy | Should -BeTrue -Because "$folder has $($source.Name)"
                 [System.IO.File]::ReadAllBytes($copy) | Should -BeExactly ([System.IO.File]::ReadAllBytes($source.FullName)) -Because "$folder/$($source.Name) is its source"
+            }
+        }
+    }
+
+    It 'copies each add-on file into both client folders, as its source with the kit folder filled in' {
+        $sources = Get-ChildItem -LiteralPath (Join-Path $script:Tree 'addons') -Filter 'addon.md' -Recurse -File
+        $sources.Count | Should -BeGreaterThan 1
+        foreach ($source in $sources) {
+            $name = $source.Directory.Name
+            $text = ([System.IO.File]::ReadAllText($source.FullName) -replace "`r`n", "`n").TrimEnd() + "`n"
+            foreach ($pair in @(@('plugin/addons', '${CLAUDE_PLUGIN_ROOT}'), @('codex/crew/addons', '~/.crew'))) {
+                $copy = Join-Path $script:Tree "$($pair[0])/$name/addon.md"
+                Test-Path -LiteralPath $copy | Should -BeTrue -Because "$($pair[0]) has $name"
+                [System.IO.File]::ReadAllText($copy) | Should -BeExactly $text.Replace('{{crew}}', $pair[1])
+                (Get-Content -LiteralPath $copy -TotalCount 1) | Should -BeExactly '---' -Because 'the front matter stays on the first line'
             }
         }
     }

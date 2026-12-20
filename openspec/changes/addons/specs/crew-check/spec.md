@@ -9,7 +9,7 @@ The check SHALL report these problems:
 - an error for a profile setting that Crew does not define, with the key to use instead for `optionalRoles` and `reviewTier`;
 - an error for a missing profile, or a profile without a required section;
 - an error for an add-on in the `addons` setting that neither the kit nor `.agents/addons/` holds, for an `addon.md` whose front matter is missing a key, has an unknown key or a `name` that is not its folder name, and for an add-on that is on whose `section` is not a heading of the profile;
-- an error for a role in `review.groups` or `review.final` that is not QA, the code analyzer, the role of an add-on that is on, or a registered role; for an empty `review.final`; and for a `review.fixRounds` that is not a whole number from 1 to 5;
+- an error for a role in `review.groups` or `review.final` that is not QA, the code analyzer, the role of an add-on that is on, or a registered role; for a `review.final` that does not name `qa`; and for a `review.fixRounds` that is not a whole number from 1 to 5;
 - a warning when OpenSpec versions differ (see the `openspec-versions` capability).
 
 The check SHALL take the names of Crew's add-ons from the kit's `addons/` folder.

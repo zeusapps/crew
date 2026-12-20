@@ -2,11 +2,11 @@
 
 ### Requirement: The base reviews each change once at least
 
-Every change SHALL get at least one independent review of its finished target before gate B. No setting or add-on SHALL remove it.
+Every change SHALL get an independent QA review of its finished target before gate B. No setting or add-on SHALL remove it, so the `final` review list SHALL always name QA.
 
-#### Scenario: A profile with no final reviewer
-- **WHEN** a profile sets `review.final` to an empty list
-- **THEN** `crew check` reports an error, and the PM keeps the default final review and tells the user about the conflict
+#### Scenario: A profile with no final QA review
+- **WHEN** a profile sets `review.final` to an empty list or to `["code-analyzer"]`
+- **THEN** `crew check` reports an error, and the PM adds QA to the final review and tells the user about the conflict
 
 ### Requirement: Review defaults that the profile can override
 

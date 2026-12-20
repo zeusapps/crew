@@ -18,7 +18,7 @@ The repository SHALL be a Claude Code plugin marketplace with one plugin named `
 
 #### Scenario: Add-ons copied unchanged
 - **WHEN** the build runs
-- **THEN** each `addon.md` in the plugin and in the Codex kit folder has the same text as its source in `addons/`, with its front matter on the first line
+- **THEN** each `addon.md` in the plugin and in the Codex kit folder has the text of its source in `addons/`, with `{{crew}}` replaced by the client's kit folder as in every copy, no generated mark, and its front matter on the first line
 
 ### Requirement: Codex roles
 

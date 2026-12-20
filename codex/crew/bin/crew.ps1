@@ -6,9 +6,13 @@ Crew's command line. Two subcommands: check and migrate.
 
 .DESCRIPTION
 crew.ps1 check <repository>
-Reports where a repository breaks Crew's rules: a missing or invalid profile, project roles, skills or
-templates that use a Crew name or the `crew` prefix, roles that the profile does not register, settings
-that Crew does not define, and OpenSpec versions that differ. It reads and never writes.
+Reports where a repository breaks Crew's rules: a missing or invalid profile, project roles, skills, templates
+or add-ons that use a Crew name or the `crew` prefix, roles that the profile does not register, settings that
+Crew does not define (the old keys optionalRoles and reviewTier get a message with the key to use), add-ons
+that the profile turns on but no folder holds, an addon.md with wrong front matter, an add-on whose profile
+section is missing, a review setting with a role that is not a reviewer that is on, a review.final without qa,
+a review.fixRounds outside 1 to 5, and OpenSpec versions that differ. It reads and never writes.
+Crew's add-ons are the folders of <kit>/addons/. A project's add-ons are in .agents/addons/<name>/addon.md.
 Each problem is one line: "<error|warning>: <file>: <what to do>". File paths are relative to the repository.
 Exit code: 0 for no problem or warnings only, 1 for at least one error, 2 for a usage error.
 
@@ -38,9 +42,9 @@ $ErrorActionPreference = 'Stop'
 # --- Tables --------------------------------------------------------------------------------------------
 # Crew's own names. A project may not use them, nor the `crew-` form, nor any name that starts with `crew`.
 $CrewNames = @{
-    role     = @('developer', 'qa', 'code-analyzer', 'pm')
+    role     = @('developer', 'qa', 'code-analyzer', 'bug-hunter', 'pm')
     skill    = @('pm')
-    template = @('qa-report', 'analysis-report', 'ledger', 'profile', 'brief')
+    template = @('qa-report', 'analysis-report', 'bug-hunt-report', 'ledger', 'profile', 'brief')
 }
 
 # Format 0, the older ledger (the step 1 template). These names live only here, never in role text.
@@ -71,13 +75,24 @@ $Headings = @('Product', 'Commands', 'Layout', 'Product rules', 'Scope of robust
     'Settings and extensions')
 
 # The keys of the settings block (design decision 5).
-$SettingsKeys = @('optionalRoles', 'platforms', 'clients', 'commits', 'roles', 'skills')
+$SettingsKeys = @('addons', 'review', 'platforms', 'clients', 'commits', 'roles', 'skills')
 $EntryKeys = @{
     platforms = @('name', 'checks')
     commits   = @('defaultBranch', 'ciCheck')
-    roles     = @('name', 'purpose', 'when', 'reviewTier', 'findingPrefix')
+    roles     = @('name', 'purpose', 'when', 'findingPrefix')
     skills    = @('name', 'when')
+    review    = @('groups', 'final', 'fixRounds')
 }
+# Keys of an older format, and the message that says what to use now.
+$OldKeys = @{
+    optionalRoles = "Use 'addons' (the names of the add-ons that are on) instead."
+    reviewTier    = "Use the 'review' setting (where roles review) instead."
+}
+# The front matter of an addon.md: flat `key: value` lines.
+$AddonRequired = @('name', 'description', 'readers')
+$AddonOptional = @('role', 'section')
+# Reviewers that need no add-on.
+$BaseReviewers = @('qa', 'code-analyzer')
 # ---------------------------------------------------------------------------------------------------------
 
 $problems = [System.Collections.Generic.List[object]]::new()
@@ -113,13 +128,15 @@ function Test-Shadow([string]$Kind, [string]$Name, [string]$File) {
 
 function Test-Keys($Object, [string[]]$Allowed, [string]$Where) {
     foreach ($key in $Object.Keys) {
-        if ($Allowed -cnotcontains $key) {
+        if ($OldKeys.Contains($key)) {
+            Add-Problem 'error' '.agents/profile.md' "$Where has the old key '$key'. $($OldKeys[$key])"
+        } elseif ($Allowed -cnotcontains $key) {
             Add-Problem 'error' '.agents/profile.md' "$Where has the key '$key', which Crew does not define. Remove it. Allowed: $($Allowed -join ', ')."
         }
     }
 }
 
-# Reads the profile. Returns the registered role names, or $null when the settings could not be read.
+# Reads the profile. Returns the registered role names, the settings and the headings, or $null when the settings could not be read.
 function Read-Profile {
     $file = '.agents/profile.md'
     $path = Join-Path $script:Repo $file
@@ -173,7 +190,10 @@ function Read-Profile {
     Test-Keys $settings $SettingsKeys 'The settings'
     foreach ($key in $EntryKeys.Keys) {
         if (-not $settings.Contains($key)) { continue }
-        foreach ($entry in @($settings[$key])) {
+        # review and commits hold one object: a list must not be unrolled into entries that pass the shape check.
+        $entries = @($settings[$key])
+        if ($key -in 'commits', 'review') { $entries = [object[]]::new(1); $entries[0] = $settings[$key] }
+        foreach ($entry in $entries) {
             if ($entry -is [System.Collections.IDictionary]) { Test-Keys $entry $EntryKeys[$key] "An entry of '$key'" }
             else { Add-Problem 'error' $file "An entry of '$key' must be an object. Fix the json." }
         }
@@ -184,7 +204,113 @@ function Read-Profile {
             if ($entry -is [System.Collections.IDictionary] -and $entry.Contains('name')) { $names.Add([string]$entry['name']) }
         }
     }
-    return , $names.ToArray()
+    return [pscustomobject]@{ Names = $names.ToArray(); Settings = $settings; Headings = $found }
+}
+
+# Reads the flat front matter of an addon.md. Returns the keys, or $null after it reports a problem.
+function Read-AddonMeta([string]$Path, [string]$Shown, [string]$Folder) {
+    $lines = (Get-Content -LiteralPath $Path -Raw) -split "`r?`n"
+    $end = if ($lines[0] -ceq '---') { [array]::IndexOf($lines, '---', 1) } else { -1 }
+    if ($end -lt 0) {
+        Add-Problem 'error' $Shown "The add-on has no front matter. Start the file with '---', the keys name, description and readers, and '---'."
+        return $null
+    }
+    $meta = @{}
+    $ok = $true
+    foreach ($line in @($lines | Select-Object -Skip 1 -First ($end - 1))) {
+        if ($line.Trim() -eq '') { continue }
+        if ($line -cnotmatch '^([a-z][a-z-]*):\s*(.+)$') {
+            Add-Problem 'error' $Shown "The front matter line '$line' is not a 'key: value' line. Fix it."; $ok = $false; continue
+        }
+        if (($AddonRequired + $AddonOptional) -cnotcontains $Matches[1]) {
+            Add-Problem 'error' $Shown "The front matter has the key '$($Matches[1])', which Crew does not define. Remove it. Allowed: $(($AddonRequired + $AddonOptional) -join ', ')."; $ok = $false; continue
+        }
+        $meta[$Matches[1]] = $Matches[2].Trim()
+    }
+    foreach ($key in $AddonRequired) {
+        if (-not $meta.ContainsKey($key)) { Add-Problem 'error' $Shown "The front matter lacks the required key '$key'. Add it."; $ok = $false }
+    }
+    if ($meta.ContainsKey('name') -and $meta['name'] -cne $Folder) {
+        Add-Problem 'error' $Shown "The front matter name '$($meta['name'])' is not the folder name '$Folder'. Make them equal."; $ok = $false
+    }
+    if ($ok) { return $meta } else { return $null }
+}
+
+# True when the value is a list of strings.
+function Test-StringList($Value) {
+    return $Value -is [System.Collections.IList] -and @($Value | Where-Object { $_ -isnot [string] }).Count -eq 0
+}
+
+# The add-on and review settings of the profile (design decision 5). $Profile is the result of Read-Profile.
+function Test-Addons([string]$Kit, $Profile) {
+    $file = '.agents/profile.md'
+    $settings = $Profile.Settings
+    $kitDir = Join-Path $Kit 'addons'
+    $kitNames = @($CrewNames['addon'])
+    $projectNames = @(Get-Folders '.agents/addons' | ForEach-Object Name)
+
+    # Find the file of an add-on: Crew's first, as the name rule keeps the two apart.
+    $locate = {
+        param($name)
+        if ($kitNames -ccontains $name) { return @{ Path = (Join-Path $kitDir "$name/addon.md"); Shown = "kit addons/$name/addon.md" } }
+        if ($projectNames -ccontains $name) { return @{ Path = (Join-Path $script:Repo ".agents/addons/$name/addon.md"); Shown = ".agents/addons/$name/addon.md" } }
+        return $null
+    }
+
+    $on = [System.Collections.Generic.List[string]]::new()
+    if ($settings.Contains('addons')) {
+        if (-not (Test-StringList $settings['addons'])) {
+            Add-Problem 'error' $file "The setting 'addons' must be a list of add-on names. Fix the json."
+        } else {
+            foreach ($name in @($settings['addons'])) {
+                if ($null -eq (& $locate $name)) {
+                    Add-Problem 'error' $file "The add-on '$name' is in 'addons', but neither the kit's addons/ folder nor .agents/addons/ holds it. Add the folder $name/addon.md, or remove the name."
+                } else { $on.Add($name) }
+            }
+        }
+    }
+
+    # Check each add-on of the kit and of the project. Keep the role that each add-on turns on.
+    $roleOf = @{}
+    foreach ($name in @($kitNames) + @($projectNames | Where-Object { $kitNames -cnotcontains $_ })) {
+        $where = & $locate $name
+        if ($null -eq $where) { continue }
+        if (-not (Test-Path -LiteralPath $where.Path -PathType Leaf)) {
+            Add-Problem 'error' $where.Shown "The add-on folder '$name' has no addon.md. Add it."; continue
+        }
+        $meta = Read-AddonMeta $where.Path $where.Shown $name
+        if ($null -eq $meta) { continue }
+        if ($meta.ContainsKey('role')) { $roleOf[$name] = $meta['role'] }
+        if ($on -ccontains $name -and $meta.ContainsKey('section') -and $Profile.Headings -cnotcontains $meta['section']) {
+            Add-Problem 'error' $file "The add-on '$name' needs the profile section '## $($meta['section'])'. Add the section, or remove '$name' from 'addons'."
+        }
+    }
+
+    if (-not $settings.Contains('review')) { return }
+    $review = $settings['review']
+    if ($review -isnot [System.Collections.IDictionary]) { return }
+    $allowed = @($BaseReviewers) + @($on | Where-Object { $roleOf.ContainsKey($_) } | ForEach-Object { $roleOf[$_] }) + @($Profile.Names)
+    foreach ($key in 'groups', 'final') {
+        if (-not $review.Contains($key)) { continue }
+        if (-not (Test-StringList $review[$key])) {
+            Add-Problem 'error' $file "The 'review.$key' entry must be a list of role names. Fix the json."; continue
+        }
+        foreach ($role in @($review[$key])) {
+            if ($allowed -ccontains $role) { continue }
+            $owner = @($roleOf.Keys | Where-Object { $roleOf[$_] -ceq $role })
+            $fix = if ($owner.Count -gt 0) { "Add '$($owner[0])' to 'addons', or remove the role." } else { "Use qa, code-analyzer, the role of an add-on that is on, or a role that the profile registers." }
+            Add-Problem 'error' $file "The role '$role' in 'review.$key' is not a reviewer that is on. $fix"
+        }
+    }
+    if ($review.Contains('final') -and $review['final'] -is [System.Collections.IList] -and @($review['final']) -cnotcontains 'qa') {
+        Add-Problem 'error' $file "The 'review.final' entry must name 'qa': every change gets one independent QA review. Add 'qa'."
+    }
+    if ($review.Contains('fixRounds')) {
+        $rounds = $review['fixRounds']
+        if (($rounds -isnot [int] -and $rounds -isnot [long]) -or $rounds -lt 1 -or $rounds -gt 5) {
+            Add-Problem 'error' $file "The 'review.fixRounds' entry must be a whole number from 1 to 5. Fix the number."
+        }
+    }
 }
 
 function Get-Version([string]$Text) {
@@ -551,7 +677,10 @@ function Invoke-Check {
     $pin = Get-Version (Get-Content -LiteralPath $pinFile -Raw)
     if (-not $pin) { throw "Crew's pin file '$pinFile' does not hold a version like 1.13.1." }
 
-    $registered = Read-Profile
+    $CrewNames['addon'] = @(Get-ChildItem -LiteralPath (Join-Path $kit 'addons') -Directory -ErrorAction SilentlyContinue | ForEach-Object Name | Sort-Object)
+    $profile = Read-Profile
+    $registered = if ($profile) { $profile.Names } else { $null }
+    if ($profile) { Test-Addons $kit $profile }
 
     # Project roles
     $roles = [System.Collections.Generic.List[object]]::new()
@@ -582,6 +711,7 @@ function Invoke-Check {
     foreach ($file in Get-Files '.agents/templates' '*.md') {
         Test-Shadow 'template' $file.BaseName (Get-Relative $file.FullName)
     }
+    foreach ($dir in Get-Folders '.agents/addons') { Test-Shadow 'addon' $dir.Name ".agents/addons/$($dir.Name)" }
 
     Test-Ledgers
     Test-Versions $pin

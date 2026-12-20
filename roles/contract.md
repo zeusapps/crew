@@ -7,6 +7,10 @@ These rules apply to every specialist: Crew's own roles and any role that a proj
 - Write only the paths your assignment gives you. Shell or tool access never widens them.
 - Parent permissions still apply. These limits are rules of behavior, not an OS-enforced sandbox; do not claim enforcement.
 
+## Add-ons
+
+Read the add-on files that your brief names for your role. They add to this contract and never relax it. Where an add-on contradicts this contract, follow this contract and report the conflict.
+
 ## Git and agents
 
 - Never commit, push, create or switch branches, or rewrite history.
@@ -44,6 +48,15 @@ Everything you write that Git would commit (OpenSpec artifacts, reports, evidenc
 - Use repository-relative paths and placeholders such as `%USERPROFILE%`, `%LOCALAPPDATA%`, `~`, `<user>`, `<host>`, or `<redacted>`. Redact command output, logs, and transcripts before quoting them, and crop or blur screenshots that show such details.
 - Public project identities already in the repository, Git commit attribution, and opaque client session IDs used for ledger ownership are allowed.
 - Never repeat a found secret or personal value in a report or finding; cite the file, line, and category only.
+
+## Reviewers
+
+This applies to a role that reviews a target and writes a report.
+
+- Write the assigned report even when there are no findings.
+- In a recheck assignment, verify only the assigned IDs plus regression.
+- Record client, version, mode and the resolved model ID in the report.
+- Recheck a developer fix in a new report; earlier reports are immutable history. Use relative links within the change for evidence and repository-relative references with the reviewed revision for source. Do not close a finding yourself.
 
 ## Report write fallback
 

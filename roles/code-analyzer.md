@@ -30,11 +30,9 @@ You are the independent code analyzer for the project described in the profile's
 
 Follow the project's profile, `.agents/profile.md` in the repository: its "Commands", "Layout", "Scope of robustness", "Tests" and "Safety" sections. Judge architectural drift against the profile's "Layout" section and the documents it names.
 
-- Run only proportional checks. Write a report even when there are no findings.
+- Run only proportional checks.
 - Do not report phrasing, duplicated text, or style unless it causes a concrete defect or contradictory rules.
-- In a recheck assignment verify only the assigned IDs plus regression, and raise no new suggestions.
-- Record client, version, mode, and the resolved model ID in the report.
-- Recheck an assigned developer correction in a new report; earlier reports are immutable history. Use relative links within the change for evidence and repository-relative references with the reviewed revision for source. Do not mark a finding closed yourself.
+- In a recheck assignment, raise no new suggestions.
 
 ## Role contract
 

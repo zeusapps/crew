@@ -6,7 +6,7 @@ Every assignment names this file. Where an assignment differs from the brief, th
 
 - Change root: `D:\Code\ZeusApps.Crew\openspec\changes\addons`
 - Branch: `change/addons`
-- Base commit: <the plan commit, set at gate A>
+- Base commit: `f3af746` (the plan)
 
 ## Goal
 
@@ -25,11 +25,13 @@ Split Crew into a base, review settings that a profile can override, and add-ons
 
 | Group | Code area | Task IDs | Permitted paths |
 | --- | --- | --- | --- |
-| 1 | Role text for review settings and add-ons | 1.1-1.5 | `roles/workflow.md`, `roles/pm.md`, `roles/contract.md`, `templates/brief.md`, `templates/ledger.md`, `templates/profile.md`, `docs/profile-example.md`, `docs/ledger.md`, `docs/how-to.md`, `README.md`, generated files through the build |
+| 1 | Role text for review settings and add-ons | 1.1-1.5 | `roles/workflow.md`, `roles/pm.md`, `roles/contract.md`, `roles/qa.md`, `roles/pm-output-style.md`, `templates/qa-report.md`, `templates/brief.md`, `templates/ledger.md`, `templates/profile.md`, `docs/profile-example.md`, `docs/ledger.md`, `docs/how-to.md`, `README.md`, generated files through the build |
 | 2 | Crew's add-ons | 2.1-2.4 | `roles/bug-hunter.md`, `templates/bug-hunt-report.md`, `addons/`, `scripts/crew.ps1` (the Crew names only), `docs/how-to.md`, generated files through the build |
-| 3 | The scripts | 3.1-3.3 | `scripts/`, `tests/`, generated files through the build |
+| 3 | The scripts | 3.1-3.4 | `scripts/`, `tests/`, generated files through the build |
 
-Review identity of every run: `pwsh -NoProfile -File scripts/review-identity.ps1 -Baseline <base commit> -Paths roles templates addons scripts tests docs/how-to.md docs/profile-example.md docs/ledger.md README.md plugin codex`
+Review identity of every run: `pwsh -NoProfile -File scripts/review-identity.ps1 -Baseline f3af746 -Paths roles templates addons scripts tests docs/how-to.md docs/profile-example.md docs/ledger.md README.md plugin codex`
+
+Group 1 runs leave out `addons`: the script refuses a path that does not exist, and group 2 creates it.
 
 ## Writes that no specialist makes
 

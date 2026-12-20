@@ -16,7 +16,8 @@ The kit is installed once per machine. Each repository keeps a short profile. On
   - Developer: builds the assigned tasks inside the assigned paths.
   - QA: tests a finished target and writes a report.
   - Code analyzer: reviews the code for duplication, complexity, architecture and speed, and writes a report.
-- **Templates** (`templates/`): the repository profile, the QA report, the analysis report and the ledger.
+- **Base, settings and add-ons:** the base holds the rules that every project follows. The profile can override the review defaults with its `review` setting, for example one review of the finished change for a small product. A project turns on add-ons for the rules that only some products need. A project can write its own add-ons in `.agents/addons/`. [How to run the workflow](docs/how-to.md) lists Crew's add-ons.
+- **Templates** (`templates/`): the repository profile, the report templates of the reviewers and the ledger.
 - **Scripts** (`scripts/`):
   - `build.ps1` makes the plugin and the Codex files from the sources.
   - `install.ps1` installs the Codex files for one user.

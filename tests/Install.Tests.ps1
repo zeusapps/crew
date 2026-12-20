@@ -54,6 +54,13 @@ Describe 'install.ps1' {
         Get-Content -LiteralPath (Join-Path $script:TestHome '.crew/bin/tool.ps1') -Raw | Should -BeExactly 'tool'
     }
 
+    It 'installs the add-ons of the build under .crew/addons' {
+        Copy-Item -LiteralPath (Join-Path $script:Repo 'codex/crew/addons') -Destination (Join-Path $script:Fixture 'codex/crew/addons') -Recurse
+        (Invoke-CrewInstall $script:TestHome $script:Fixture).Code | Should -Be 0
+        Join-Path $script:TestHome '.crew/addons/azure/addon.md' | Should -Exist
+        Join-Path $script:TestHome '.crew/addons/bug-hunter/addon.md' | Should -Exist
+    }
+
     It 'writes only under the given home and not into the repository' {
         $repoBefore = Get-TreeHash $script:Fixture
         $caseBefore = @(Get-ChildItem -LiteralPath $script:Case | Select-Object -ExpandProperty Name)
@@ -89,6 +96,15 @@ Describe 'install.ps1' {
         $before = Get-TreeHash $script:TestHome
         (Invoke-CrewInstall $script:TestHome $script:Fixture).Code | Should -Be 0
         Get-TreeHash $script:TestHome | Should -BeExactly $before
+    }
+
+    It 'refuses a parameter that it does not know, and writes nothing' {
+        $before = Get-TreeHash $script:Case
+        $text = & pwsh -NoProfile -File $script:Script -TargetHome $script:TestHome -Root $script:Fixture -TestHome $script:TestHome 2>&1 | Out-String
+        $LASTEXITCODE | Should -Not -Be 0
+        $text | Should -Match 'TestHome'
+        @(Get-ChildItem -LiteralPath $script:TestHome -Force).Count | Should -Be 0
+        Get-TreeHash $script:Case | Should -BeExactly $before
     }
 
     It 'fails with a message when codex/ is missing' {

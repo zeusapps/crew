@@ -2,7 +2,7 @@
 
 # Orchestrator workflow for delegated OpenSpec work
 
-This policy is for the orchestrator, the main agent in either Claude Code or Codex, acting as the PM (the PM role). The PM role owns what to work on, the loop and the user gates; this file owns how work is delegated. Specialists (developer, QA, code analyzer) do not read it: each follows its role instructions and the project's profile (`.agents/profile.md` in the repository), with the report template for reviewers. Each rule lives in one place; this file owns assignment, triage, completion, commits, model selection, and mixed-client operation.
+This policy is for the orchestrator, the main agent in either Claude Code or Codex, acting as the PM (the PM role). The PM role owns what to work on, the loop and the user gates; this file owns how work is delegated. Specialists do not read it: each follows its role instructions and the project's profile (`.agents/profile.md` in the repository), with the report template for reviewers. Each rule lives in one place; this file owns assignment, review settings, add-ons, triage, completion, commits, model selection, and mixed-client operation.
 
 ## Planning and authorization
 
@@ -20,7 +20,7 @@ Write the change brief, `brief.md` from `${CLAUDE_PLUGIN_ROOT}/templates/brief.m
 | Field | Required content |
 | --- | --- |
 | Brief | The absolute path of `brief.md` |
-| Role and objective | Developer, QA, or code-analyzer; bounded outcome |
+| Role and objective | A Crew role, the role of an add-on, or a registered role; bounded outcome. Name a light review here |
 | Scope | The task and requirement IDs of this run; any context path that the brief does not name |
 | Role contract | For a project's own role registered in the profile, the path of the role contract, `${CLAUDE_PLUGIN_ROOT}/roles/contract.md`, and the path of the kit's folder, `${CLAUDE_PLUGIN_ROOT}`, so that the role can find the scripts and templates that the contract names. Crew's own roles carry the contract in their instructions |
 | Acceptance | Expected behavior, dependencies, the applicable platform cases, and for AI features the client cases, as the profile's "Settings and extensions" section lists them |
@@ -35,13 +35,34 @@ Write the change brief, `brief.md` from `${CLAUDE_PLUGIN_ROOT}/templates/brief.m
 - Split each change into task groups by code area, where each area needs one mental model. Make each group one developer assignment, small enough to end well inside one usage window.
 - Use one developer writer per shared scope or checkout and one ledger owner per change. Run two developers at the same time only when their groups share no files and neither needs the other's result. The second one works in its own worktree, which you create. That worktree contains the assigned revision and the relevant user and untracked work. Do not assume a default-branch worktree holds the current implementation. Groups that touch the same file run one after the other.
 - Run at most four agents at the same time.
-- Review depth follows the target tier. Start reviews on a stable developer handoff; when both roles run, they may run concurrently on distinct reserved outputs.
-  - **Milestone** (a completed task group or groups, or the final completion target): both QA and code analysis.
-  - **Fix** (a gated finding's correction): one reviewer, which is QA for functional findings and the analyzer for structural ones. The reviewer reads the finding, the diff and the evidence, not the whole change history.
-  - **Harness or docs** (test fixtures, scripts, configuration, documentation, with no product source changed): one light QA review limited to correctness and safety. The next milestone review covers it again.
-  - **A registered role** gets finding IDs with its `findingPrefix`, reserved like the others, and you use it at the review tier that its `reviewTier` names.
+- Start each review on a stable developer handoff. Reviewers of one target may run at the same time on distinct reserved outputs. The review settings below say who reviews. A role that the profile registers gets finding IDs with its `findingPrefix`, reserved like the others.
 - Before a run starts, add its row to the Runs table with the outcome `running`. When the run returns, record the end time and its outcome. Add each user decision, gates included, to User decisions with its date.
 - Subagents cannot take over orchestration. Route their additional delegation needs through yourself, and never let a specialist's inspection select another main session's change.
+
+## Layers, review settings and add-ons
+
+Crew has three layers.
+
+- **Base:** the rules that no setting or add-on changes. Examples: the role contract, the user's gates, the ledger, the severity gate, the four-agent limit, and one independent review of each finished change before gate B.
+- **Settings:** a short list of base defaults that the profile may override. The one setting now is `review`.
+- **Add-ons:** rules that a project turns on. An add-on adds rules to the base. It never relaxes one and it never changes a setting.
+
+### The `review` setting
+
+The profile's settings may hold `"review": { "groups": [...], "final": [...], "fixRounds": <n> }`. Each entry is optional. A missing entry has the default that is written here.
+
+- `groups`: the roles that review each finished task group. Default: `qa` and `code-analyzer`. An empty list means no review of the groups: the final review covers them. A group that changes only tests, scripts, configuration or documentation gets one light QA review, limited to correctness and safety, when `groups` names `qa`. It gets no review when `groups` does not name `qa`.
+- `final`: the roles that review the finished change. This is the target that you accept. Default: `qa` and `code-analyzer`. The list always names `qa`, which gives the independent evidence for verify and the hygiene check for the commit. A profile that leaves `qa` out, or gives an empty list, conflicts with the base: add `qa` and tell the user.
+- `fixRounds`: a whole number from 1 to 5. Default: 2. See "Finding triage and fix routing" for the stop rule.
+
+A role in `groups` or `final` is `qa`, `code-analyzer`, the role of an add-on that is on, or a role that the profile registers. The developer is not a reviewer. You may still review small groups together with the final target.
+
+### Add-ons
+
+- The profile's `addons` setting lists the add-ons that are on. An add-on that it does not list is off: no agent reads it.
+- A Crew add-on is in `${CLAUDE_PLUGIN_ROOT}/addons/<name>/addon.md`. A project add-on is in `.agents/addons/<name>/addon.md`. The file's front matter gives the readers of its rules.
+- Put the review settings of the change, and the path and readers of each add-on that is on, in the brief.
+- Start the role that an add-on turns on only when that add-on is on, and only where the `review` setting names it.
 
 ## Review target identity
 
@@ -51,7 +72,7 @@ Exclude reports, screenshots, `tasks.md`, and other orchestrator tracking edits 
 
 ## Reports and evidence
 
-Reviewers use `${CLAUDE_PLUGIN_ROOT}/templates/qa-report.md` and `${CLAUDE_PLUGIN_ROOT}/templates/analysis-report.md`, and you use `${CLAUDE_PLUGIN_ROOT}/templates/ledger.md`. Review evidence lives in the resolved change:
+Each reviewer uses the report template that its role names, and you use `${CLAUDE_PLUGIN_ROOT}/templates/ledger.md`. Review evidence lives in the resolved change:
 
 ```text
 <change-root>/
@@ -76,11 +97,11 @@ Severities are `critical`, `warning`, `suggestion`; record blocking disposition 
 
 - Severity gate: only `critical` findings and `warning`s that break agreed acceptance or safety get a fix round. Record every `suggestion` as deferred, with no fix or recheck unless the user asks.
 - A gated finding with a clear fix has an expected result in agreed acceptance criteria, stays in scope, and needs no unresolved behavior or architecture choice. Assign it directly to the developer with the finding ID and recheck expectation; do not ask the user for routine approval.
-- A recheck assignment names only its finding IDs plus regression.
-- After two failed fix-and-recheck cycles on the same finding, stop. Escalate that finding to the user with evidence and a recommendation instead of starting a third cycle. Other findings continue.
+- A recheck assignment names only its finding IDs plus regression. The rechecker reads the finding, the diff and the evidence, not the whole change history.
+- After `fixRounds` failed fix rounds on the same finding, stop. Escalate that finding to the user with evidence and a recommendation instead of starting another round. Other findings continue.
 - For uncertainty, request bounded investigation. Escalate remaining decisions to the user with evidence, options, recommendation, and impact. Continue independent work meanwhile; silence is not approval.
 - Link duplicates to the canonical ID and preserve both reports. Record dismissal rationale. Optional deferrals need rationale and a follow-up destination or reconsideration condition. Deferring required behavior or coverage needs explicit user agreement and coherent OpenSpec updates.
-- Developer fixes enter `awaiting-verification`. QA rechecks correctness and functional findings; the analyzer rechecks its own. Cross-cutting fixes may need both. Only the orchestrator marks a finding `verified`, using independent report evidence; a developer cannot approve its own fix.
+- Developer fixes enter `awaiting-verification`. The role that reported a finding rechecks its fix, whatever the `review` setting says. A cross-cutting fix may need more than one role. Only the orchestrator marks a finding `verified`, using independent report evidence; a developer cannot approve its own fix.
 
 ## Model selection
 
@@ -102,4 +123,4 @@ Only you commit; the role contract sets the Git limits of specialists. Your own 
 
 ## Completion
 
-Before declaring implementation complete require both current role reports on the current target, every finding triaged, the change's required acceptance satisfied with evidence of the kind it names, and no unresolved blocking finding or unapproved scope deferral. Update task checkboxes only when behavior and required evidence satisfy the controlling OpenSpec workflow; report existence and developer assertions prove nothing. Missing manual or other-platform trials remain unverified, not passed. Automated test success does not replace them where acceptance names them. Client restrictions follow the evidence rule in Reports and evidence. Before archiving, give each deferred finding a row in Follow-ups with where it went. Report remaining gaps honestly. Archival and publication follow their own user authorization.
+Before declaring implementation complete require a current report on the finished change from each role of `final`, and the reports that the `review` setting requires for the groups, every finding triaged, the change's required acceptance satisfied with evidence of the kind it names, and no unresolved blocking finding or unapproved scope deferral. Update task checkboxes only when behavior and required evidence satisfy the controlling OpenSpec workflow; report existence and developer assertions prove nothing. Missing manual or other-platform trials remain unverified, not passed. Automated test success does not replace them where acceptance names them. Client restrictions follow the evidence rule in Reports and evidence. Before archiving, give each deferred finding a row in Follow-ups with where it went. Report remaining gaps honestly. Archival and publication follow their own user authorization.

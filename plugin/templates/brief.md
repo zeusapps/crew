@@ -18,6 +18,8 @@ Every assignment names this file. Where an assignment differs from the brief, th
 - Skill: <name and path of the skill that started the work, or none>
 - Planning files: `proposal.md`, `design.md`, `specs/`, `tasks.md` in the change root
 - Ledger: `reports/ledger.md` in the change root
+- Review settings: <the `groups` and `final` roles and `fixRounds`, or "defaults">
+- Add-ons on: <for each: name, absolute path of `addon.md`, readers; or "none">
 
 ## Task groups
 
