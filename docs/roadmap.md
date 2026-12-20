@@ -183,6 +183,17 @@ Found by a dry run on 2026-12-20 (nothing written; `crew migrate` ran on copies)
 - `crew migrate` converted the 5 open changes without loss of text, but read some values wrongly: free-text run states became "running" (18 of 42 runs in WorkLog's `extract-dashboard-shell`), and a status with added words, such as "duplicate of ANALYSIS-040" or "deferred (known limitation in design.md)", counted as open (Bell Tower).
 - Bell Tower, the pilot, is on `main` with a clean tree and three open changes; their ledgers are the ones `crew migrate` misreads. Switchyard (`ZeusApps.Git`) is on `change/working-tree-follow-ups` with uncommitted work; WorkLog is on a change branch.
 
+Learned in the pilot (Bell Tower, change `adopt-crew` there, merged on 2026-12-20). Its archived change is the model for the next adoptions: its plan, brief, comparison report and ledger.
+
+- **Order.** Install Crew on the machine before the build ends, merge the adoption, and only then start a new change. A change begun before the merge branches from a default branch with no profile, and its specialists run without the project's facts and Safety rules. In the pilot, the new change was rebased onto `main` after the merge.
+- **Files the plan must name**, besides the agent files: `.claude/settings.json` with `"outputStyle": "crew:PM"` (without it, Claude Code does not start as the PM); the Codex line in `AGENTS.md`: "In Codex, the main agent is the PM and uses the `crew-pm` skill before the first repository work"; the local how-to of the old workflow and any link to it; and the main spec of the old workflow, which the change retires with a delta and `retire_capabilities: true`.
+- **The comparison** also covers files outside the agent files that describe the old workflow, and lists rules that move to the profile unchanged apart from the rows to decide. Rules for specialists go in Commands, Layout, Scope of robustness, Tests or Safety, because specialists do not read Product rules. The hygiene rules are already in the role contract; do not copy them.
+- **Settings** are decided with the comparison: `review` and `models` for that project. The adoption change itself runs on Crew's defaults.
+- **Old ledgers:** `crew migrate`, then the PM fills each Now block and the User decisions from the "Before format 1" text, and checks it against the old notes for decisions in free text.
+- **Review identity:** when it covers `openspec`, it includes the PM's own files. The PM measures it after its own last write and writes nothing in the change until the hand-back.
+- **Checks after the install:** ask a new session in the repository "who are you?" and "which subagents can you start?" in Claude Code and in Codex (`/agents` is gone in Claude Code 2.1.353). Codex answers as Codex until the first repository work, then as the PM.
+- **Cost:** in the pilot, 5 developer runs, 1 QA run, 4 analyzer runs (one blocked by the PM's identity mistake) and 4 user decisions; no product code changed.
+
 ### Platforms
 
 - Windows is the daily platform. Scripts are PowerShell 7, which also runs on macOS. A check that ran on only one system says which one.
