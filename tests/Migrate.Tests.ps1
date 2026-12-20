@@ -134,7 +134,7 @@ Describe 'crew migrate' {
         It 'maps the runs by heading and marks what it cannot rebuild' {
             $rows = @((Get-Section $script:New 'Runs') -split "`n" | Where-Object { $_ -match '^\| (Build|QA|Analysis) ' })
             $rows.Count | Should -Be 4
-            $rows[0] | Should -Be '| Build 1 | developer | Claude Code / sonnet | none | 1.1 | not recorded | not recorded | not recorded | not recorded | inline handoff | none |'
+            $rows[0] | Should -Be '| Build 1 | developer | Claude Code / sonnet | none | 1.1 | not recorded | not recorded | not recorded | handed off | inline handoff | none |'
             $rows[1] | Should -Be '| QA 1 | qa | Claude Code / sonnet | none | 1.1 | not recorded | not recorded | not recorded | running | `qa-001.md` | QA-001-020 |'
             $rows[2] | Should -Match '\| not recorded \| `analysis-001\.md` \|'
             $rows[3] | Should -Match '\| running \| inline handoff \|'
@@ -187,6 +187,98 @@ Describe 'crew migrate' {
         $ids | Should -Be @('F-05', 'F-06', 'F-07', 'F-08', 'F-09', 'F-04', 'F-01', 'F-02', 'F-03')
         $r.Text | Should -Match 'finding status\(es\) counted as open: resolved'
         $r.Text | Should -Match '9 finding\(s\): open 5, deferred 1, verified 1, dismissed 1, duplicate 1'
+    }
+
+    It 'reads older run states by their words, with the real values of the design' {
+        $states = @(
+            @('reserved', 'running'), @('reserved; wait for the build', 'running'), @('assigned', 'running'),
+            @('assigned; DEV013 source handoff complete', 'running'), @('Running', 'running'),
+            @('assigned; first returned, handed off earlier', 'running'),
+            @('returned (done: build passed, full suite 2010 of 2010)', 'handed off'), @('returned (done, no defects)', 'handed off'),
+            @('returned; report ready', 'handed off'), @('accepted; evidence checked', 'handed off'),
+            @('accepted report; no findings', 'handed off'), @('accepted evidence; screenshots', 'handed off'),
+            @('stable correction handed off; QA next', 'handed off'),
+            @('returned (partial: tasks 1.1 only)', 'partial'), @('returned (partial)', 'partial'),
+            @('partial returned; map/pin ready', 'partial'), @('returned partial; two tasks left', 'partial'),
+            @('returned (blocked: the 1.1 test fails)', 'partial'),
+            @('cancelled: never started, replaced by Build 9', 'stopped: PM'),
+            @('returned; assigned to QA next', 'handed off'), @('cancelled before it was handed off', 'stopped: PM'),
+            @('canceled', 'stopped: PM'),
+            @('implementation released', 'not recorded')
+        )
+        $c = New-Change
+        $i = 0
+        $lines = @('# Findings: demo', '', '## Assignments and reservations', '',
+            '| Assignment | Role / owner | Client / model | Model override rationale | Task IDs / target | Report / evidence paths | Reserved new finding IDs | State | Notes |',
+            '| --- | --- | --- | --- | --- | --- | --- | --- | --- |')
+        foreach ($s in $states) { $i++; $lines += "| Run $i | developer | Claude Code / sonnet | none | 1.1 | inline | none | $($s[0]) | |" }
+        Write-File $c.Reports 'findings.md' (($lines + '') -join "`n")
+        $r = Invoke-Migrate $c.Change
+        $r.Code | Should -Be 0
+        $rows = @((Get-Section ([System.IO.File]::ReadAllText((Join-Path $c.Reports 'ledger.md'))) 'Runs') -split "`n" | Where-Object { $_ -match '^\| Run \d' })
+        $rows.Count | Should -Be $states.Count
+        for ($k = 0; $k -lt $states.Count; $k++) {
+            ($rows[$k] -split ' \| ')[8] | Should -BeExactly $states[$k][1] -Because $states[$k][0]
+        }
+        $r.Text | Should -Match "1 run state\(s\) taken as .not recorded., 1 different, for example: implementation released"
+        $r.Text | Should -Match 'Runs: 23 run\(s\), 6 running, 8 handed off, 1 not recorded, 5 partial, 3 stopped: PM\.'
+    }
+
+    It 'reads a finding status by its first word and lists the shortened statuses' {
+        $c = New-Change
+        $statuses = @('duplicate of ANALYSIS-040', 'duplicate of ANALYSIS-001', 'deferred (known limitation in design.md)', 'verified', 'weird thing', 'awaiting-verification (QA-002)')
+        $rows = @(); $n = 0
+        foreach ($st in $statuses) { $n++; $rows += "| F-0$n | [QA 1](qa-001.md) | 1.1 | warning | No | $st | Build 1 | pending |" }
+        $text = @('# Findings: demo', '', '## Summary', '',
+            '| ID | Source report(s) | Task / requirement | Severity | Blocking decision | Status | Owner | Latest verification |',
+            '| --- | --- | --- | --- | --- | --- | --- | --- |') + $rows + @('')
+        Write-File $c.Reports 'findings.md' ($text -join "`n")
+        $r = Invoke-Migrate $c.Change
+        $r.Code | Should -Be 0
+        $new = [System.IO.File]::ReadAllText((Join-Path $c.Reports 'ledger.md'))
+        $section = Get-Section $new 'Findings'
+        $section | Should -Match 'Open 2 · deferred 1 · verified 1 · dismissed 0 · duplicate 2'
+        $section | Should -Match '\| F-06 \| .* \| awaiting-verification \| Build 1 \|'
+        $section | Should -Match '\| F-01 \| .* \| duplicate \| Build 1 \|'
+        $section | Should -Match '\| F-03 \| .* \| deferred \| Build 1 \|'
+        $r.Text | Should -Match 'finding status\(es\) shortened to their first word: duplicate of ANALYSIS-040, duplicate of ANALYSIS-001, deferred \(known limitation in design\.md\), awaiting-verification \(QA-002\)'
+        $r.Text | Should -Match 'counted as open: weird thing'
+        $new | Should -Match '(?m)^\| F-01 .*duplicate of ANALYSIS-040' -Because 'the full old text stays in Before format'
+    }
+
+    It 'lists the missing sections in the same order on every run' {
+        $texts = foreach ($k in 1..2) {
+            $c = New-Change
+            Write-File $c.Reports 'findings.md' "# Findings: demo`n`n## Gates`n`nGate A.`n"
+            (Invoke-Migrate $c.Change).Text
+        }
+        $line = { param($t) @($t -split "`n" | Where-Object { $_ -like 'Not read*' })[0] }
+        (& $line $texts[0]) | Should -BeExactly (& $line $texts[1])
+        (& $line $texts[0]) | Should -Match "section 'Current orchestrator' was not found; section 'Assignments and reservations' was not found; section 'Summary' was not found"
+        (& $line $texts[0]) | Should -Not -Match 'no known field'
+        ((& $line $texts[0]) -split "section 'Current orchestrator'").Count | Should -Be 2
+    }
+
+    It 'reads the older headings Source and Blocking and prefers the newer ones' {
+        $c = New-Change
+        $text = @('# Findings: demo', '', '## Summary', '',
+            '| ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Latest verification |',
+            '| --- | --- | --- | --- | --- | --- | --- | --- |',
+            '| F-01 | [QA 1](qa-001.md) | 1.1 | warning | Yes | verified | Build 1 | pending |', '')
+        Write-File $c.Reports 'findings.md' ($text -join "`n")
+        $r = Invoke-Migrate $c.Change
+        $r.Code | Should -Be 0
+        $section = Get-Section ([System.IO.File]::ReadAllText((Join-Path $c.Reports 'ledger.md'))) 'Findings'
+        $section | Should -Match '\| F-01 \| \[QA 1\]\(qa-001\.md\) \| 1\.1 \| warning \| Yes \| verified \| Build 1 \| pending \|'
+        $r.Text | Should -Not -Match "Summary column"
+        $both = @('# Findings: demo', '', '## Summary', '',
+            '| ID | Source | Source report(s) | Task / requirement | Severity | Blocking | Blocking decision | Status | Owner | Latest verification |',
+            '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+            '| F-01 | older | newer | 1.1 | warning | no | yes | verified | Build 1 | pending |', '')
+        $c2 = New-Change
+        Write-File $c2.Reports 'findings.md' ($both -join "`n")
+        (Invoke-Migrate $c2.Change).Code | Should -Be 0
+        (Get-Section ([System.IO.File]::ReadAllText((Join-Path $c2.Reports 'ledger.md'))) 'Findings') | Should -Match '\| F-01 \| newer \| 1\.1 \| warning \| yes \| verified '
     }
 
     It 'adds the handoff word for word and removes it' {

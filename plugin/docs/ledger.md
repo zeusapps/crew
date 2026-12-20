@@ -129,3 +129,17 @@ The reports for the current target, acceptance with evidence, counts of findings
 ## Migration
 
 A ledger that is missing or is not current is converted once with `crew migrate <change folder>`, before any other work in the change. The script keeps the older text word for word in a section "Before format 1" after Completion. It fills the Current orchestrator, Runs and Findings sections where it can read the older ledger. It marks each Runs value that it cannot rebuild as `not recorded`. It runs no Git command. The PM then fills the Now block and the User decisions from the older text and adds a History entry for the migration.
+
+### How a migration reads older states and statuses
+
+A run state is lowercased and split into words (letters only). The first rule that matches gives the outcome:
+
+1. The first word is `reserved`, `assigned` or `running`: `running`. This rule comes first, so `assigned; ... handed off ...` stays `running`. An older ledger wrote the latest state first.
+2. A word is `partial` or `blocked`: `partial`.
+3. A word is `cancelled` or `canceled`: `stopped: PM`.
+4. The first word is `returned` or `accepted`, or the words hold `handed off`: `handed off`.
+5. Otherwise: `not recorded`. The state is listed in "Not read".
+
+The Summary table may name its columns `Source report(s)` or `Source`, and `Blocking decision` or `Blocking`. The first heading that the older table has wins.
+
+A finding status that is not known as a whole is read by its first word (letters and hyphens), for example `duplicate of ANALYSIS-040` gives `duplicate`. The "Not read" line lists the shortened statuses. The full old text stays in "Before format 1". A status with an unknown first word is counted as open and listed. The items of "Not read" come in the same order on every run; a missing section is listed in the order of the older format: Current orchestrator, Assignments and reservations, Summary.

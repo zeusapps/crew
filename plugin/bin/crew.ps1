@@ -59,20 +59,33 @@ $WorkflowSkills = @('openspec-explore', 'openspec-propose', 'openspec-apply-chan
 
 # Format 0, the older ledger (the step 1 template). These names live only here, never in role text.
 $Format0 = @{ Ledger = 'findings.md'; Handoff = 'handoff.md' }
-$Format0Sections = @{ Orchestrator = 'Current orchestrator'; Runs = 'Assignments and reservations'; Findings = 'Summary' }
+# The sections of the older ledger, in the order of the older format. "Not read" lists a missing section in this order.
+$Format0Sections = [ordered]@{ Orchestrator = 'Current orchestrator'; Runs = 'Assignments and reservations'; Findings = 'Summary' }
 $OrchestratorFields = @('Client / version', 'Session identity', 'Since \(UTC\)', 'Previous owner')
-# New column of the ledger -> older column. A new column that is not here is `not recorded`.
+# New column of the ledger -> older column, or a list of older headings (the first one that the older table has wins).
+# A new column that is not here is `not recorded`.
 $Format0RunColumns = @{
     'Run' = 'Assignment'; 'Role' = 'Role / owner'; 'Client / model' = 'Client / model'
     'Override reason' = 'Model override rationale'; 'Scope' = 'Task IDs / target'
     'Outputs' = 'Report / evidence paths'; 'Reserved IDs' = 'Reserved new finding IDs'; 'Outcome' = 'State'
 }
 $Format0FindingColumns = @{
-    'ID' = 'ID'; 'Source' = 'Source report(s)'; 'Task / requirement' = 'Task / requirement'; 'Severity' = 'Severity'
-    'Blocking' = 'Blocking decision'; 'Status' = 'Status'; 'Owner' = 'Owner'; 'Verified by' = 'Latest verification'
+    'ID' = 'ID'; 'Source' = @('Source report(s)', 'Source'); 'Task / requirement' = 'Task / requirement'; 'Severity' = 'Severity'
+    'Blocking' = @('Blocking decision', 'Blocking'); 'Status' = 'Status'; 'Owner' = 'Owner'; 'Verified by' = 'Latest verification'
 }
-# Older run state -> outcome. Any other state becomes `not recorded` and is listed.
-$Format0States = @{ reserved = 'running'; assigned = 'running'; running = 'running'; returned = 'not recorded' }
+# Older run state -> outcome, by words. The first rule that matches wins. Any other state becomes `not recorded` and is listed.
+$Format0StateRules = @(
+    @{ Outcome = 'running'; Test = { param($w) @('reserved', 'assigned', 'running') -contains $w[0] } }
+    @{ Outcome = 'partial'; Test = { param($w) $w -contains 'partial' -or $w -contains 'blocked' } }
+    @{ Outcome = 'stopped: PM'; Test = { param($w) $w -contains 'cancelled' -or $w -contains 'canceled' } }
+    @{ Outcome = 'handed off'; Test = { param($w) @('returned', 'accepted') -contains $w[0] -or ($w -join ' ') -match '(^| )handed off( |$)' } }
+)
+function Get-Format0Outcome([string]$State) {
+    $words = @($State.ToLowerInvariant() -split '[^a-z]+' | Where-Object { $_ -ne '' })
+    if ($words.Count -eq 0) { return $null }
+    foreach ($rule in $Format0StateRules) { if (& $rule.Test $words) { return $rule.Outcome } }
+    return $null
+}
 # Finding status -> slot: 0 open, 1 deferred, 2 verified, 3 dismissed, 4 duplicate. The count line uses the slot; the
 # sort group is min(slot, 2). An unknown status gets slot 0 (counted as open) and is listed.
 $FindingSlots = @{
@@ -571,11 +584,15 @@ function Get-ColumnIndex([string[]]$Header, [string]$Name) {
 function ConvertTo-NewRows($Table, [string[]]$NewHeader, [hashtable]$Map, [scriptblock]$Convert, [string]$Where, $Notes) {
     $index = @{}
     foreach ($name in $NewHeader) {
-        $old = $Map[$name]
-        $index[$name] = if ($old) { Get-ColumnIndex $Table.Header $old } else { -1 }
+        $index[$name] = -1
+        foreach ($old in @($Map[$name])) {
+            if (-not $old) { continue }
+            $found = Get-ColumnIndex $Table.Header $old
+            if ($found -ge 0) { $index[$name] = $found; break }
+        }
     }
     foreach ($name in $Table.Header) {
-        if (@($Map.Values) -inotcontains $name) { $Notes.Add("$Where column '$name'") }
+        if (@($Map.Values | ForEach-Object { $_ }) -inotcontains $name) { $Notes.Add("$Where column '$name'") }
     }
     $rows = [System.Collections.Generic.List[object]]::new()
     $skipped = 0
@@ -684,7 +701,7 @@ function Invoke-Migrate([string]$Folder, [string]$Shown) {
             'Current orchestrator' {
                 $src = & $find $Format0Sections.Orchestrator
                 $kept = if ($src) { @($src.Lines | Where-Object { $_ -match "^\s*-\s+($($OrchestratorFields -join '|')):" } | ForEach-Object { $_.TrimEnd() }) } else { @() }
-                if ($kept.Count -gt 0) { $body = $kept } else { $notRead.Add("section '$($Format0Sections.Orchestrator)': no known field") }
+                if ($kept.Count -gt 0) { $body = $kept } elseif ($src) { $notRead.Add("section '$($Format0Sections.Orchestrator)': no known field") }
             }
             'Runs' {
                 $src = & $find $Format0Sections.Runs
@@ -695,7 +712,7 @@ function Invoke-Migrate([string]$Folder, [string]$Shown) {
                     $convert = {
                         param($name, $value, $mapped)
                         if ($name -eq 'Outcome') {
-                            $state = $Format0States[($value.ToLowerInvariant() -split '[^a-z]+')[0]]
+                            $state = Get-Format0Outcome $value
                             if (-not $state) { if ($mapped -and $value -ne '') { $odd.Add($value) }; return 'not recorded' }
                             return $state
                         }
@@ -705,7 +722,8 @@ function Invoke-Migrate([string]$Folder, [string]$Shown) {
                     $rows = ConvertTo-NewRows $oldTable $table.Header $Format0RunColumns $convert 'Assignments' $notRead
                     $body = @(Format-Rows $table.Header $rows)
                     $running = @($rows | Where-Object Outcome -eq 'running').Count
-                    $summary['Runs'] = "$($rows.Count) run(s), $running running, $($rows.Count - $running) not recorded"
+                    $others = @($rows | Group-Object Outcome | Where-Object Name -ne 'running' | ForEach-Object { "$($_.Count) $($_.Name)" })
+                    $summary['Runs'] = "$($rows.Count) run(s), $running running" + $(if ($others.Count -gt 0) { ", $($others -join ', ')" } else { '' })
                     if ($odd.Count -gt 0) {
                         $kinds = @($odd | Select-Object -Unique)
                         $examples = @($kinds | Select-Object -First 5 | ForEach-Object { if ($_.Length -gt 30) { $_.Substring(0, 30) + '...' } else { $_ } })
@@ -724,15 +742,21 @@ function Invoke-Migrate([string]$Folder, [string]$Shown) {
                 $counts = @(0, 0, 0, 0, 0)   # open, deferred, verified, dismissed, duplicate
                 if ($oldTable -and (Get-ColumnIndex $oldTable.Header 'ID') -ge 0) {
                     $unknown = [System.Collections.Generic.List[string]]::new()
+                    $shortened = [System.Collections.Generic.List[string]]::new()
                     $convert = { param($name, $value, $mapped) if (-not $mapped -or $value -eq '') { 'not recorded' } else { $value } }
                     $list = ConvertTo-NewRows $oldTable $table.Header $Format0FindingColumns $convert 'Summary' $notRead
                     $position = 0
                     $rows = @($list | ForEach-Object {
                         $slot = $FindingSlots[$_.Status.ToLowerInvariant()]
+                        if ($null -eq $slot -and $_.Status -match '^([A-Za-z-]+)') {
+                            $slot = $FindingSlots[$Matches[1].ToLowerInvariant()]
+                            if ($null -ne $slot) { $shortened.Add($_.Status); $_.Status = $Matches[1].ToLowerInvariant() }
+                        }
                         if ($null -eq $slot) { $slot = 0; $unknown.Add($_.Status) }
                         $counts[$slot]++
                         [pscustomobject]@{ Group = [Math]::Min($slot, 2); Position = $position++; Row = $_ }
                     } | Sort-Object Group, Position | ForEach-Object Row)
+                    if ($shortened.Count -gt 0) { $notRead.Add("finding status(es) shortened to their first word: $((@($shortened | Select-Object -Unique)) -join ', ')") }
                     if ($unknown.Count -gt 0) { $notRead.Add("finding status(es) counted as open: $((@($unknown | Select-Object -Unique)) -join ', ')") }
                 } elseif ($oldTable) {
                     $notRead.Add("section '$($Format0Sections.Findings)': the table has no ID column")

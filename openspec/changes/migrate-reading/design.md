@@ -38,6 +38,10 @@ When the whole status is not a known status, the first word (letters and hyphens
 
 The "was not found" items follow a fixed list in the order of the older format's sections (Current orchestrator, Assignments and reservations, Summary) instead of the order of a hash table.
 
+### 4. Other column headings of the same format
+
+Bell Tower's Summary tables name two columns `Source` and `Blocking`, where the older template has `Source report(s)` and `Blocking decision` (ANALYSIS-004 of this change). The column table accepts each of these headings for its new column, so that the 14 Bell Tower findings keep their source and blocking value. Each new column may have more than one older heading; the first one that the older table has wins.
+
 ## Risks / Trade-offs
 
 - [A state like `returned; blocked on review` reads as `partial`] → That is what it says; the PM checks the migrated rows against the old text, as today.
