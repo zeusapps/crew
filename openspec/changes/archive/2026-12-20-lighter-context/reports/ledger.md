@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-19 23:32
-- Stage: 6. Close: merging into `main`
-- Target: branch `change/lighter-context`, merged into `main`
+- Updated (UTC): 2026-12-20 07:42
+- Stage: 6. Close done: merged and archived
+- Target: branch `change/lighter-context`, `a989cc0` + `files=6 diff=57e983808b9e untracked=0/e3b0c44298fc`
 - Waiting for the user: nothing
-- Next: ask the user to approve the archive
+- Next: plan the next roadmap step and stop at gate A
 
 ## Current orchestrator
 
@@ -31,6 +31,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-19 22:21 | Agents "sometimes can't write the reports for no reason"; the PM writes the report as fallback | No probe; the fallback covers every failed write |
 | 2026-12-19 22:23 | Gate A: "yes, go ahead" on the revised plan | The plan is committed and Build 1 starts |
 | 2026-12-19 23:14 | Gate B: "yes do the fixes now", to the question that asked to fold F-1 into this change, then push the branch and fast-forward `main` | Build 6 fixes F-1; after its review, push and merge |
+| 2026-12-20 07:41 | "yes", to the question that asked to archive the change and push the archive commit to `main` | The change is archived; its spec deltas go into `roles` and the new `local-extras` spec |
 
 ## Runs
 
@@ -181,6 +182,10 @@ Open 0 · deferred 0 · verified 18 · dismissed 0 · duplicate 0
 - PM checks on the final tree: identity `a989cc0` + `files=6 diff=57e983808b9e untracked=0/e3b0c44298fc`, the same as Analysis 6 before and after; `openspec validate --all --strict` passed; the hygiene search over the diff from `a989cc0` found nothing.
 - Task 4.1 is done: the roadmap shows step 3 done. Its three open questions were answered at planning.
 - The user approved the push and the fast-forward of `main` at gate B, together with the F-1 fix. Archiving waits for the user's answer.
+
+### 2026-12-20 07:42 · Archive
+
+- The user approved the archive. `openspec archive lighter-context --yes` moves the change to the archive and writes its spec deltas into `openspec/specs/roles` and a new `openspec/specs/local-extras`.
 
 ## Follow-ups
 
