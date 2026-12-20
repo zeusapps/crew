@@ -14,7 +14,7 @@ Background and measurements: the analysis document "One agent kit for every proj
 | 1. Core kit | Roles, workflow, templates, role contract and profile template extracted from Switchyard, with WorkLog's QA heuristics; build into a Claude Code plugin and Codex user files; `crew check`; OpenSpec version pin | Done: merged on 2026-12-18 with the user's approval, change archived |
 | 2. Ledger | The ledger format as a template and workflow rules; `crew migrate` for older ledgers | Done: merged on 2026-12-19 with the user's approval, change archived |
 | 3. Lighter context | Short hand-backs in plain words, change brief, skill named in assignments, splitting by code area, git safety, screenshots as the profile says; turn limits for roles; the PM's voice and the role names as local extras. The stop at a usage limit is left out (see "Usage limits") | Done: merged on 2026-12-19 with the user's approval, change archived |
-| 4. Bug hunter and cloud access | Optional roles, tools for each role in the profile, Azure through `az` | Not started |
+| 4. Add-ons and review settings | A small base that every project gets; review settings in the profile that override the base's defaults (who reviews, when, and how many fix rounds); add-ons that a project turns on, Crew's first two being the bug hunter and Azure through `az`; a project's own add-ons. Planned again by the user's decision of 2026-12-20 (see "Base, settings and add-ons") | Not started |
 | 4a. OpenSpec 2 | Crew moves from OpenSpec 1.13.1 to the current 2.x release first, then gives the pilot the same version | Not started |
 | 5. Pilot in Switchyard | Switchyard uses the kit instead of its own copy; one change from start to finish; session figures compared | Not started |
 | 6. Overlay mode | Change state in `~/agent-work/<repo>`, team commit rules; trial on the work machine | Not started |
@@ -42,14 +42,24 @@ These apply to every step.
 
 A project never changes Crew's rules. It extends them. To change a rule, change Crew: every project then gets the change in the next version, and no project drifts away from the others.
 
+#### Base, settings and add-ons
+
+*Decided by the user on 2026-12-20, when step 4 was planned: "Not every product needs azure connection. Not every product needs countless reviews and reworks. Not every product should have extra subagents." Crew is a base package with a set of extra rules that the user configures and extends. "There should be a way to override the default core rules", in particular who reviews what, when and how often. Azure is an add-on.*
+
+- **Base.** Every project gets it: the PM loop and the user's gates, the developer, the role contract, the ledger, OpenSpec changes, and at least one independent review of each change before gate B. Nothing turns these off.
+- **Settings.** The base has defaults that the profile can override, each by a setting that Crew defines: who reviews a task group, who reviews the finished change, and how many fix rounds a finding gets. Without a setting, the default applies.
+- **Add-ons.** A set of rules that a project turns on in its profile. An add-on can bring a role or a tool. Crew ships some add-ons; a project can write its own. An add-on adds rules and never relaxes a rule of the base. When an add-on is off, no agent reads its rules.
+- **Tools for each role** come with an add-on: the add-on names its tool and the profile names the roles that may use it. There is no separate setting.
+
 What a project may add:
 
 | Extension | Where | Condition |
 | --- | --- | --- |
-| Its own roles (subagents) | The project's `.claude/agents/` and `.codex/agents/`, or local extras | Registered in the profile with a purpose, when the PM uses it, its review tier and its finding prefix. It follows the role contract |
+| Its own roles (subagents) | The project's `.claude/agents/` and `.codex/agents/`, or local extras | Registered in the profile with a purpose, when the PM uses it and its finding prefix. The review settings say when it reviews. It follows the role contract |
 | Its own skills | The project's `.claude/skills/` and `.agents/skills/` | The PM may use them and name them in assignments. They do not replace a Crew skill |
 | Project rules | The profile | They add requirements, for example the Windows and macOS cases. They never relax a Crew rule |
-| Settings | The profile | Only the settings Crew defines: optional roles on or off, tools for each role, commit rules, platforms, client parity |
+| Add-ons | Crew's add-ons in the kit; the project's own in `.agents/addons/` | Turned on by name in the profile. They add rules and never relax one |
+| Settings | The profile | Only the settings Crew defines: add-ons on, review settings, commit rules, platforms, client parity |
 | Extra checks | The profile | Added to the checks of a role, for example the project's build and test commands |
 | Hooks and tools | The project's own configuration | They do not change what Crew's roles may do |
 
@@ -65,7 +75,7 @@ The rules for extensions:
 | Layer | Contents | Location |
 | --- | --- | --- |
 | Kit | Roles, workflow, templates, skills, scripts | This repository, installed per machine |
-| Profile | Product name, commands, layout, platforms, client parity, scope of robustness, safety, roles in use, tools for each role, commit rules | `.agents/profile.md` in a personal repository; `~/agent-work/<repo>/profile.md` in overlay mode |
+| Profile | Product name, commands, layout, platforms, client parity, scope of robustness, safety, add-ons on, review settings, commit rules | `.agents/profile.md` in a personal repository; `~/agent-work/<repo>/profile.md` in overlay mode |
 | Change state | OpenSpec change, brief, reports, ledger | The change folder in a personal repository; `~/agent-work/<repo>/` in overlay mode |
 | Local extras | Extensions that must not leave one machine, under the same rules as a project's extensions | `~/crew-extras/`, built into the user-level agent folders by the install script |
 
@@ -77,9 +87,9 @@ The kit contains nothing about an employer, a customer or a user's machine.
 | --- | --- | --- |
 | PM | Main session | Plans, assigns, triages, keeps the ledger, commits, stops at the user's gates |
 | Developer | On | Builds one code area per assignment |
-| QA | On | Checks the agreed behavior and its evidence |
-| Code analyzer | On | Looks for duplication, complexity, architecture drift and what can be removed |
-| Bug hunter | Off; the profile turns it on | Looks for how the code can break outside the agreed scenarios, and suggests how to prevent it |
+| QA | On by default; the review settings decide | Checks the agreed behavior and its evidence |
+| Code analyzer | On by default; the review settings decide | Looks for duplication, complexity, architecture drift and what can be removed |
+| Bug hunter | Off; the `bug-hunter` add-on turns it on | Looks for how the code can break outside the agreed scenarios, and suggests how to prevent it |
 
 - Only the PM starts agents. Specialists never commit, push, switch branches or start other agents.
 - Every assignment names the skill that started the work (for example `/opsx:apply`) and the path of its instructions, the profile, and the change brief. The specialist reads them; the PM does not paste them.
@@ -117,6 +127,8 @@ Two layers. The plain-language rule is Crew's and is closed. The voice and the n
 - This replaces the "Codex usage budget" rule in the user's global Codex instructions, so that both clients follow the same rule. *(Requested by the user on 2026-12-18.)*
 
 ### Cloud access
+
+*An add-on, `azure`, by the user's decision of 2026-12-20: not every product needs a cloud.*
 
 - The profile names the cloud, the tool (for Azure, the `az` CLI), the subscriptions and resource groups in scope, and which roles may use it.
 - Reading is routine: logs, metrics, resource state and configuration without secrets. Any command that changes a resource needs the user's approval, the same as a push.
