@@ -16,9 +16,9 @@ Background and measurements: the analysis document "One agent kit for every proj
 | 3. Lighter context | Short hand-backs in plain words, change brief, skill named in assignments, splitting by code area, git safety, screenshots as the profile says; turn limits for roles; the PM's voice and the role names as local extras. The stop at a usage limit is left out (see "Usage limits") | Done: merged on 2026-12-19 with the user's approval, change archived |
 | 4. Add-ons and review settings | A small base that every project gets; review settings in the profile that override the base's defaults (who reviews, when, and how many fix rounds); add-ons that a project turns on, Crew's first two being the bug hunter and Azure through `az`; a project's own add-ons. Planned again by the user's decision of 2026-12-20 (see "Base, settings and add-ons") | Done: merged on 2026-12-20 with the user's approval, change archived |
 | 4a. OpenSpec 2 | Crew moves from OpenSpec 1.13.1 to 2.4.1 first, then gives the pilot the same version. The `/opsx:` commands stay in Claude Code through a small `opsx` plugin, as the user asked on 2026-12-20 | Done: merged on 2026-12-20 with the user's approval. Switchyard, WorkLog and Bell Tower keep 1.13.1 skills until each is updated; `crew check` warns there |
-| 5. Pilot in Switchyard | Switchyard uses the kit instead of its own copy; one change from start to finish; session figures compared | Not started |
+| 5. Pilot in Bell Tower | Bell Tower uses the kit instead of its own copy (the user chose Bell Tower over Switchyard on 2026-12-20), as "Adoption in a repository" says: its agent files compared with Crew's and the differences turned into rules, the replaced files kept; one change from start to finish; session figures compared | Not started |
 | 6. Overlay mode | Change state in `~/agent-work/<repo>`, team commit rules; trial on the work machine | Not started |
-| 7. Roll-out | Bell Tower, then WorkLog | Not started |
+| 7. Roll-out | Switchyard and WorkLog; the order is decided after the pilot | Not started |
 
 Later, after the pilot: OpenSpec presets (2.4) as a way to share one OpenSpec setup across the user's projects; a ledger script for routine edits, reading rare rules only when needed, and a trial of the analyzer at the final target only.
 
@@ -30,6 +30,7 @@ Small changes, from the reviews of step 2:
 - Keep Pester result files out of the repository: a test run can leave `testResults.xml` at the root, with the computer and account names, and nothing ignores it (F-2 of `addons`). Not started.
 - Drop the `generatedBy` comparison in `crew check` once no repository has OpenSpec 1.x skills; the dry run of `openspec update` already finds them. Needs a spec change (F-1 of `openspec-2`). Not started.
 - Make `Get-Help scripts/crew.ps1` show the help: `#Requires -Version 7.0` comes before the `<#` block, so PowerShell does not read it (F-2 of `openspec-2`). Not started.
+- `crew migrate` reads a run state in free text as a known state where it can, and a finding status with added words ("duplicate of ANALYSIS-040", "deferred (known limitation …)") by its first word, with a test for each (dry run of 2026-12-20). Before the pilot: Bell Tower's open changes have these values. Not started.
 
 ## Shared decisions
 
@@ -148,6 +149,26 @@ Two layers. The plain-language rule is Crew's and is closed. The voice and the n
 - Crew pins the OpenSpec version it is tested with. `crew check` compares the installed CLI, the pin and the version that generated a repository's OpenSpec skills, and warns when they differ.
 - A new OpenSpec version comes to Crew first, as its own change: read the release notes, update, look at the changed skills and commands, adjust Crew's rules and move the pin. Then it goes to each repository, one commit for each repository.
 - *(Requested by the user on 2026-12-18.)*
+
+### Adoption in a repository
+
+How a repository moves to Crew, in the pilot (step 5) and in the roll-out (step 7). It runs as an OpenSpec change in that repository.
+
+- **No loss of the user's flow.** Before any file is replaced, each local agent file is compared with its Crew counterpart: the roles and agents in `.agents/roles/`, `.claude/agents/` and `.codex/agents/`, the templates, the PM role and output style, `project-facts.md`, `AGENTS.md` and `CLAUDE.local.md`. Each difference that matters becomes one of these, and the user decides each one:
+  - already in Crew: nothing to do;
+  - specific to the project: a rule in the profile or in a project add-on in `.agents/addons/`;
+  - good for every project: a proposal to change Crew itself, as its own change in Crew;
+  - out of date: dropped.
+  The comparison is a report in the change, with one row for each difference and its decision.
+- **Replaced files are kept.** Every file that Crew replaces or deletes is copied first into the change folder, under `before-crew/`, with its original path and a list that gives each file's path and hash and the commit it came from. The folder is archived with the change, so it stays as a reference when a gap shows up later. A Git tag on the commit before the adoption makes a full rollback one command.
+- *(Requested by the user on 2026-12-20.)*
+
+Found by a dry run on 2026-12-20 (nothing written; `crew migrate` ran on copies):
+
+- OpenSpec: in each of the three repositories, the update changes 25 skill files, adds the 8 files of the `openspec` router and removes the 12 `/opsx` command files. It removes no workflow skill. Each needs `skillsScope: project`.
+- `crew check`: 9 errors in each. The local `developer`, `qa` and `code-analyzer` (in `.agents/roles/`, `.claude/agents/` and `.codex/agents/`) and the `qa-report` and `analysis-report` templates use Crew's names, and there is no profile. `project-facts.md` holds most of a profile. Switchyard also has its own PM role and output style. The project skill `install-dev-build` (WorkLog, Bell Tower) stays.
+- `crew migrate` converted the 5 open changes without loss of text, but read some values wrongly: free-text run states became "running" (18 of 42 runs in WorkLog's `extract-dashboard-shell`), and a status with added words, such as "duplicate of ANALYSIS-040" or "deferred (known limitation in design.md)", counted as open (Bell Tower).
+- Bell Tower, the pilot, is on `main` with a clean tree and three open changes; their ledgers are the ones `crew migrate` misreads. Switchyard (`ZeusApps.Git`) is on `change/working-tree-follow-ups` with uncommitted work; WorkLog is on a change branch.
 
 ### Platforms
 
