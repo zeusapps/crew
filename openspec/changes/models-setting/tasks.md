@@ -12,4 +12,4 @@ Two developer assignments, one after the other. QA and the code analyzer review 
 
 ## 3. Close
 
-- [ ] 3.1 Update `docs/roadmap.md`: mark the `models` small change done with the date and the user's approval. Verify: the item says done.
+- [x] 3.1 Update `docs/roadmap.md`: mark the `models` small change done with the date and the user's approval. Verify: the item says done.

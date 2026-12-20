@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-20 19:00
-- Stage: 5. Build commit made; waiting at gate B
-- Target: `214261f` + `files=20 diff=a9f65987992b untracked=0/e3b0c44298fc`
-- Waiting for the user: approval to push `change/models-setting`, fast-forward `main` and push it (gate B)
-- Next: on approval, push and merge, then task 3.1 (roadmap) in a close commit; the archive needs its own approval
+- Updated (UTC): 2026-12-20 19:13
+- Stage: 6. Merged; waiting for approval to archive
+- Target: `main` at the close commit
+- Waiting for the user: approval to archive the change
+- Next: on approval, archive; then plan step 5, the Bell Tower pilot
 
 ## Current orchestrator
 
@@ -29,6 +29,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-20 17:13 | "yes, archive and go ahead" | Plan this change |
 | 2026-12-20 17:54 | "haiku - that's to much of a thrift :) Approved - go ahead" (gate A) | Examples use `sonnet` for every role, not `haiku`; plan committed as `214261f`; Build 1 starts |
 | 2026-12-20 18:43 | ANALYSIS-001: "what do you recommend?", then "okay" to `ask` (default) and `never` only | `allowed` is removed; the PM never overrides on its own judgment, for every role. The PM changed the proposal, design decisions 1 and 2, and both spec deltas |
+| 2026-12-20 19:13 | "yes" (gate B) | Branch pushed, `main` fast-forwarded to `6c7ccd4` and pushed; close commit for task 3.1 |
 
 ## Runs
 
@@ -91,6 +92,10 @@ Open 0 · deferred 0 · verified 6 · dismissed 1 · duplicate 0
 - ANALYSIS-021: the PM fixed the stale `allowed` text in design decision 3 and in the roadmap (the roadmap line goes into the close commit).
 - Build commit made. QA did not rerun after the fix round; the analyzer's recheck covered the changed lines.
 
+### 2026-12-20 19:13 · Gate B and close
+
+- Pushed `change/models-setting`; `main` fast-forwarded to `6c7ccd4` and pushed. Task 3.1: the roadmap marks the `models` setting done. Close commit on the branch, fast-forwarded to `main`.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -102,5 +107,5 @@ Open 0 · deferred 0 · verified 6 · dismissed 1 · duplicate 0
 - Acceptance: QA 1 on the first target, Analysis 2 on the final target; all `crew check` scenarios passed
 - Findings: 6 verified, 1 dismissed; none open
 - Gaps not verified: the PM's behavior in a live session (the first real check is the Bell Tower pilot); other operating systems; QA did not rerun after the fix round
-- Commit: the build commit on `change/models-setting`, and its CI run: none, the repository has no CI workflow
-- OpenSpec tasks: 1.1 and 2.1 done; 3.1 after gate B
+- Commit: `6c7ccd4` (build), merged to `main` on 2026-12-20, then the close commit, and its CI run: none, the repository has no CI workflow
+- OpenSpec tasks: all done
