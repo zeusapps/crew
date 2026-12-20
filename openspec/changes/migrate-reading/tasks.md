@@ -9,4 +9,4 @@ One developer assignment. QA and the code analyzer review the finished change.
 
 ## 2. Close
 
-- [ ] 2.1 Update `docs/roadmap.md`: mark the two `crew migrate` small changes done with the date and the user's approval. Verify: both items say done.
+- [x] 2.1 Update `docs/roadmap.md`: mark the two `crew migrate` small changes done with the date and the user's approval. Verify: both items say done.

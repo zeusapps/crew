@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-20 16:47
-- Stage: 5. Build commit made; waiting at gate B
-- Target: `c91f0c4` + `files=7 diff=cfba79f52073 untracked=0/e3b0c44298fc`
-- Waiting for the user: approval to push `change/migrate-reading`, fast-forward `main` and push it (gate B); when the `models` setting comes, before or after the pilot
-- Next: on approval, push and merge, then task 2.1 (roadmap) in a close commit; the archive needs its own approval
+- Updated (UTC): 2026-12-20 17:12
+- Stage: 6. Merged; waiting for approval to archive
+- Target: `main` at the close commit
+- Waiting for the user: approval to archive the change
+- Next: on approval, archive; then plan the `models` setting, before the pilot
 
 ## Current orchestrator
 
@@ -27,6 +27,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-20 15:47 | "let's use BellTower as for the first test" | Step 5 is the pilot in Bell Tower; Switchyard and WorkLog move to step 7 |
 | 2026-12-20 15:48 | "yes, go ahead" to plan step 5, starting with the `crew migrate` fix | This change, then step 5 |
 | 2026-12-20 15:53 | "approve, go" (gate A) | Plan committed as `c91f0c4`; Build 1 starts |
+| 2026-12-20 17:12 | "before the pilot. push" | Gate B approved: branch pushed, `main` fast-forwarded to `0e86c60` and pushed; the `models` setting comes before the pilot |
 
 ## Runs
 
@@ -73,6 +74,10 @@ Open 0 · deferred 0 · verified 5 · dismissed 0 · duplicate 0
 
 - Analysis 2: ANALYSIS-001 to ANALYSIS-005 verified; 15 mutation trials all fail a test; Bell Tower copies: 0 of 14 findings `not recorded` in Source or Blocking. Pester 117/117; `-Verify` up to date. Build commit made; the roadmap edit stays for the close commit.
 
+### 2026-12-20 17:12 · Gate B and close
+
+- Pushed `change/migrate-reading`; `main` fast-forwarded to `0e86c60` and pushed. Task 2.1: the roadmap marks both `crew migrate` items done and puts the `models` setting before the pilot. Close commit on the branch, fast-forwarded to `main`.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -84,5 +89,5 @@ Open 0 · deferred 0 · verified 5 · dismissed 0 · duplicate 0
 - Acceptance: QA 1 on the first target, Analysis 2 on the final target; all scenarios passed
 - Findings: 5 verified; none open
 - Gaps not verified: other operating systems; QA did not rerun after the fix round (the analyzer's recheck covered it, with the real ledgers)
-- Commit: the build commit on `change/migrate-reading`, and its CI run: none, the repository has no CI workflow
-- OpenSpec tasks: 1.1-1.2 done; 2.1 after gate B
+- Commit: `0e86c60` (build), merged to `main` on 2026-12-20, then the close commit, and its CI run: none, the repository has no CI workflow
+- OpenSpec tasks: all done
