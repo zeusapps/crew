@@ -66,6 +66,10 @@ You may add `role` (a role that the add-on turns on) and `section` (a heading th
 
 ## Start and activate
 
+Keep the OpenSpec skills in the project: `openspec/config.yaml` says `skillsScope: project`, and `.claude/skills/` and `.agents/skills/` hold the skills. Crew's workflow uses the skills explore, propose, apply, verify, archive and update, so the OpenSpec profile must include them (`openspec config profile`, then `openspec update`). `crew check` warns when one is missing or when the scope line is missing. OpenSpec 2 writes no version in a skill, so `crew check` runs `openspec update --dry-run --json` once, and warns when an update would change a file in the repository (a planned change in the home folder does not count). If the dry run fails, the warning gives the CLI's message. If the update would delete a workflow skill, the warning names the profile setting to fix first. On Windows, `.claude/skills/` may hold copies and not links; both work.
+
+OpenSpec 2 no longer writes `/opsx:` commands. Crew's second plugin, `opsx`, brings them back for Claude Code: one command for each of the 12 OpenSpec workflow skills, such as `/opsx:propose add search`, which runs the `openspec-propose` skill with your words. Enable it from the same marketplace with `claude plugin install opsx@crew`, or for one session with `claude --plugin-dir <path to this repository>/opsx`. If the skill is not installed in the repository, the command says so and stops. Codex has no such command form: type `$openspec-propose add search`, or `$openspec` to let the router skill choose. A repository that still has edited files in `.claude/commands/opsx/` from OpenSpec 1.x shows both commands; delete those files.
+
 Use the OpenSpec skills: explore or propose for planning, apply for authorized implementation, verify for evidence, and archive only when you ask. Planning never starts apply. For example: `Apply <change> using the developer, QA, and code-analyzer roles.`
 
 The kit puts the specialists in each client by name. The build puts the role text and the role contract into each agent, so an agent does not need to open other kit files to know its role.

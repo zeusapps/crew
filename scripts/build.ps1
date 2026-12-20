@@ -5,7 +5,7 @@ Makes the Claude Code plugin files and the Codex files from the sources.
 
 .DESCRIPTION
 Sources: roles/*.md, roles/pm-output-style.md, skills/, templates/*.md, addons/*/addon.md and scripts/.
-Generated: plugin/ (except plugin/.claude-plugin/) and codex/. Generated files are committed.
+Generated: plugin/ (except plugin/.claude-plugin/), opsx/commands/ and codex/. Generated files are committed.
 Without -Verify the build writes the files and removes generated files that no source makes any more.
 With -Verify it writes nothing, names each file that differs, is missing or should not exist,
 and exits with 1 when there is one.
@@ -47,12 +47,29 @@ $SkillTable = @(
 )
 $SkillShared = 'skills/pm.shared.md'
 
+# The opsx plugin: one command for each OpenSpec workflow skill. /opsx:<Name> runs the skill.
+# Hint: shown after the command name. Description: one line for the command list.
+$OpsxTable = @(
+    @{ Name = 'propose'; Skill = 'openspec-propose'; Hint = '[what to build]'; Description = 'Propose a change with all its planning files in one step' }
+    @{ Name = 'explore'; Skill = 'openspec-explore'; Hint = '[topic]'; Description = 'Think an idea through before or during a change' }
+    @{ Name = 'new'; Skill = 'openspec-new-change'; Hint = '[change name]'; Description = 'Start a new change' }
+    @{ Name = 'continue'; Skill = 'openspec-continue-change'; Hint = '[change name]'; Description = 'Make the next planning file of a change' }
+    @{ Name = 'apply'; Skill = 'openspec-apply-change'; Hint = '[change name]'; Description = 'Work through the tasks of a change' }
+    @{ Name = 'update'; Skill = 'openspec-update-change'; Hint = '[change name]'; Description = 'Revise the planning files of a change' }
+    @{ Name = 'ff'; Skill = 'openspec-ff-change'; Hint = '[change name]'; Description = 'Make all planning files of a change at once' }
+    @{ Name = 'sync'; Skill = 'openspec-sync-specs'; Hint = '[change name]'; Description = 'Sync the delta specs of a change into the main specs' }
+    @{ Name = 'archive'; Skill = 'openspec-archive-change'; Hint = '[change name]'; Description = 'Archive a finished change' }
+    @{ Name = 'bulk-archive'; Skill = 'openspec-bulk-archive-change'; Hint = '[change names]'; Description = 'Archive several finished changes at once' }
+    @{ Name = 'verify'; Skill = 'openspec-verify-change'; Hint = '[change name]'; Description = 'Check that the work matches the change files' }
+    @{ Name = 'onboard'; Skill = 'openspec-onboard'; Hint = ''; Description = 'Walk through one full OpenSpec cycle' }
+)
+
 # Files in roles/ that are not specialist roles.
 $NotRoles = @('contract', 'pm', 'workflow', 'pm-output-style')
 
 # Folders that the build owns. Everything in them is generated.
 $GeneratedFolders = @('plugin/agents', 'plugin/output-styles', 'plugin/skills', 'plugin/roles',
-    'plugin/templates', 'plugin/addons', 'plugin/bin', 'plugin/docs', 'codex')
+    'plugin/templates', 'plugin/addons', 'plugin/bin', 'plugin/docs', 'opsx/commands', 'codex')
 
 $CrewVariable = @{ claude = '${CLAUDE_PLUGIN_ROOT}'; codex = '~/.crew' }
 $KitFolder = @{ claude = 'plugin'; codex = 'codex/crew' }
@@ -175,6 +192,14 @@ function Invoke-Build {
         $doc = Read-Document $skill.Body @('description') @()
         $front = Format-FrontMatter ([ordered]@{ name = $skill.Name; description = $doc.Meta['description'] })
         Add-Output $skill.Out (Format-Markdown $front (Get-Mark @($skill.Body, $SkillShared) 'html') "$($doc.Body)`n`n$shared") $skill.Client
+    }
+
+    # The opsx commands
+    foreach ($row in $OpsxTable) {
+        $front = [ordered]@{ description = $row.Description; 'disable-model-invocation' = 'true' }
+        if ($row.Hint) { $front['argument-hint'] = $row.Hint }
+        $body = "Run the ``$($row.Skill)`` skill with the user's words: `$ARGUMENTS`n`nIf that skill is not installed in this repository, say so and stop. Do not do the work another way."
+        Add-Output "opsx/commands/$($row.Name).md" (Format-Markdown (Format-FrontMatter $front) (Get-Mark @('scripts/build.ps1') 'html') $body) 'claude'
     }
 
     # Copies

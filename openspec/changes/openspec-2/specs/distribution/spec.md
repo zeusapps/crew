@@ -10,11 +10,15 @@ The PM output style SHALL contain the PM role text, generated from the same sour
 
 ### Requirement: The opsx plugin
 
-The marketplace SHALL hold a second plugin, `opsx`, with one command for each of the 12 OpenSpec workflow skills: propose, explore, new, continue, apply, update, ff, sync, archive, bulk-archive, verify and onboard. Each command SHALL tell the session to run the matching `openspec-*` skill with the user's words. The build SHALL make the commands from one list. The plugin is for Claude Code only.
+The marketplace SHALL hold a second plugin, `opsx`, with one command for each of the 12 OpenSpec workflow skills: propose, explore, new, continue, apply, update, ff, sync, archive, bulk-archive, verify and onboard. Each command SHALL tell the session to run the matching `openspec-*` skill with the user's words. The build SHALL make the commands from one list. Only the user SHALL start a command. The plugin is for Claude Code only.
 
 #### Scenario: The old command name
 - **WHEN** a Claude Code session has the `opsx` plugin enabled and the user types `/opsx:propose add search`
 - **THEN** the session runs the `openspec-propose` skill with the words "add search"
+
+#### Scenario: The session does not start a command itself
+- **WHEN** the build makes the `opsx` commands
+- **THEN** each command's front matter has `disable-model-invocation: true`
 
 #### Scenario: A skill that is not installed
 - **WHEN** the user types `/opsx:onboard` in a repository whose OpenSpec skills do not include `openspec-onboard`

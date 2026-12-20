@@ -36,25 +36,63 @@ BeforeAll {
         Write-File $Root '.agents/profile.md' $text
     }
 
-    function Write-OpenSpecSkills([string]$Root, [string]$Version = $script:Pin) {
+    $script:Workflow = 'openspec-explore', 'openspec-propose', 'openspec-apply-change', 'openspec-verify-change', 'openspec-archive-change', 'openspec-update-change'
+    $script:NoChange = '{"changes":[],"notes":[],"failures":[],"asks":[]}'
+
+    # The six workflow skills in both client folders. With an empty Version, no skill has a generatedBy line (OpenSpec 2).
+    function Write-OpenSpecSkills([string]$Root, [string]$Version = $script:Pin, [string[]]$Names = $script:Workflow) {
+        $line = if ($Version) { "  generatedBy: `"$Version`"`n" } else { '' }
         foreach ($folder in '.claude/skills', '.agents/skills') {
-            Write-File $Root "$folder/openspec-propose/SKILL.md" "---`nname: openspec-propose`nmetadata:`n  author: openspec`n  generatedBy: `"$Version`"`n---`n`nBody.`n"
+            foreach ($name in $Names) {
+                Write-File $Root "$folder/$name/SKILL.md" "---`nname: $name`nmetadata:`n  author: openspec`n$line---`n`nBody.`n"
+            }
         }
     }
 
     # A clean repository: a valid profile, one registered role, skills at the pinned version.
-    function New-Fixture {
-        $root = Join-Path $script:Work ([guid]::NewGuid().ToString('N'))
+    function New-Fixture([switch]$Spaced) {
+        $root = Join-Path $script:Work ([guid]::NewGuid().ToString('N') + $(if ($Spaced) { ' with space' } else { '' }))
         New-Item -ItemType Directory -Path $root | Out-Null
         Write-Profile $root
         Write-File $root '.claude/agents/importer.md' "---`nname: importer`n---`n`nRole.`n"
         Write-OpenSpecSkills $root
+        Write-File $root 'openspec/config.yaml' "skillsScope: project`nschema: spec-driven`n"
         return $root
     }
 
-    function Invoke-Check([string]$Root, [string]$CliVersion = $script:Pin) {
-        $text = & pwsh -NoProfile -File $script:Script check $Root -OpenSpecVersion $CliVersion 2>&1 | Out-String
+    function Invoke-Check([string]$Root, [string]$CliVersion = $script:Pin, [string]$DryRun = $script:NoChange) {
+        $text = & pwsh -NoProfile -File $script:Script check $Root -OpenSpecVersion $CliVersion -OpenSpecDryRun $DryRun 2>&1 | Out-String
         return @{ Code = $LASTEXITCODE; Text = $text }
+    }
+
+    # Runs `crew check` with a fake `openspec` first on PATH (no -OpenSpecDryRun). The fake writes its arguments and the
+    # value of OPENSPEC_TELEMETRY to a record file, prints $Output and exits with $ExitCode.
+    function Invoke-FakeCliCheck([string]$Root, [string]$Output, [int]$ExitCode = 0) {
+        $bin = Join-Path $script:Work ([guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $bin | Out-Null
+        $record = Join-Path $bin 'calls.txt'
+        if ($IsWindows) {
+            $lines = '@echo off', "echo ARGS %* >>`"$record`"", "echo TELEMETRY=%OPENSPEC_TELEMETRY% >>`"$record`"", "echo $Output", "exit /b $ExitCode"
+            [System.IO.File]::WriteAllText((Join-Path $bin 'openspec.cmd'), ($lines -join "`r`n") + "`r`n")
+        } else {
+            $file = Join-Path $bin 'openspec'
+            $lines = '#!/bin/sh', "echo `"ARGS `$*`" >> '$record'", "echo `"TELEMETRY=`$OPENSPEC_TELEMETRY`" >> '$record'", "echo '$Output'", "exit $ExitCode"
+            [System.IO.File]::WriteAllText($file, ($lines -join "`n") + "`n")
+            & chmod +x $file
+        }
+        $old = $env:PATH
+        $oldTelemetry = $env:OPENSPEC_TELEMETRY
+        try {
+            $env:PATH = "$bin$([System.IO.Path]::PathSeparator)$old"
+            $env:OPENSPEC_TELEMETRY = '1'
+            $text = & pwsh -NoProfile -File $script:Script check $Root -OpenSpecVersion $script:Pin 2>&1 | Out-String
+            $code = $LASTEXITCODE
+        } finally {
+            $env:PATH = $old
+            if ($null -eq $oldTelemetry) { Remove-Item Env:OPENSPEC_TELEMETRY -ErrorAction SilentlyContinue } else { $env:OPENSPEC_TELEMETRY = $oldTelemetry }
+        }
+        $calls = if (Test-Path -LiteralPath $record) { @(Get-Content -LiteralPath $record) } else { @() }
+        return @{ Code = $code; Text = $text; Calls = $calls }
     }
 
     function Get-TreeHash([string]$Root) {
@@ -220,7 +258,7 @@ Describe 'crew check' {
         Copy-Item -LiteralPath (Join-Path $script:Repo 'templates') -Destination $kit -Recurse
         Write-File $kit 'addons/brand-new/addon.md' "---`nname: brand-new`ndescription: d`nreaders: pm`n---`n"
         Write-File $script:Fixture '.agents/addons/brand-new/addon.md' "---`nname: brand-new`ndescription: d`nreaders: pm`n---`n"
-        $text = & pwsh -NoProfile -File (Join-Path $kit 'scripts/crew.ps1') check $script:Fixture -OpenSpecVersion $script:Pin 2>&1 | Out-String
+        $text = & pwsh -NoProfile -File (Join-Path $kit 'scripts/crew.ps1') check $script:Fixture -OpenSpecVersion $script:Pin -OpenSpecDryRun $script:NoChange 2>&1 | Out-String
         $text | Should -Match 'error: \.agents/addons/brand-new: .*name of a Crew addon'
     }
 
@@ -314,14 +352,232 @@ Describe 'crew check' {
         $result.Text | Should -Match 'warning: .*no OpenSpec skills'
     }
 
-    It 'warns that the version is unknown for an OpenSpec skill without generatedBy' {
-        Write-File $script:Fixture '.claude/skills/openspec-propose/SKILL.md' "---`nname: openspec-propose`n---`n`nBody.`n"
-        Write-File $script:Fixture '.agents/skills/openspec-propose/SKILL.md' "---`nname: openspec-propose`n  generatedBy: `"beta`"`n---`n"
+    It 'reads a skill without generatedBy through the dry run: no change, no warning' {
+        Write-OpenSpecSkills $script:Fixture ''
         $result = Invoke-Check $script:Fixture
         $result.Code | Should -Be 0
-        $result.Text | Should -Match 'warning: \.claude/skills/openspec-propose/SKILL\.md: .*version is unknown'
-        $result.Text | Should -Match 'warning: \.agents/skills/openspec-propose/SKILL\.md: .*version is unknown'
-        $result.Text | Should -Not -Match 'no OpenSpec skills'
+        $result.Text | Should -Match 'no problems'
+    }
+
+    It 'warns when the dry run lists changes, and names the first paths' {
+        Write-OpenSpecSkills $script:Fixture ''
+        $dry = '{"changes":[{"path":".claude/skills/openspec-explore/SKILL.md","action":"update","tool":"claude"},{"path":"a.md"},{"path":"b.md"},{"path":"c.md"}],"notes":[],"failures":[],"asks":[]}'
+        $result = Invoke-Check $script:Fixture $script:Pin $dry
+        $result.Code | Should -Be 0
+        $result.Text | Should -Match 'warning: \.claude/skills/openspec-[a-z-]+/SKILL\.md: .*behind the CLI.*4 file.*openspec-explore/SKILL\.md, a\.md, b\.md.*Run openspec update'
+        $result.Text | Should -Not -Match 'c\.md'
+    }
+
+    It 'reports the version as unknown when the dry run gives no result' {
+        Write-OpenSpecSkills $script:Fixture ''
+        foreach ($dry in 'not json', '{"notes":[]}') {
+            $result = Invoke-Check $script:Fixture $script:Pin $dry
+            $result.Code | Should -Be 0
+            $result.Text | Should -Match 'version is unknown' -Because $dry
+        }
+    }
+
+    It 'treats a generatedBy value that is not a version like a missing line' {
+        Write-OpenSpecSkills $script:Fixture 'beta'
+        (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
+        (Invoke-Check $script:Fixture $script:Pin 'not json').Text | Should -Match 'version is unknown'
+    }
+
+    It 'runs no dry run for skills that have generatedBy' {
+        $dry = (Invoke-Check $script:Fixture $script:Pin 'not json').Text
+        $dry | Should -Match 'no problems'
+    }
+
+    It 'runs the OpenSpec CLI at most once for the dry run' {
+        Write-OpenSpecSkills $script:Fixture ''
+        $bin = Join-Path $script:Work ([guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $bin | Out-Null
+        $counter = Join-Path $bin 'calls.txt'
+        if ($IsWindows) {
+            [System.IO.File]::WriteAllText((Join-Path $bin 'openspec.cmd'), "@echo off`r`necho x>>`"$counter`"`r`necho {`"changes`":[]}`r`n")
+        } else {
+            $file = Join-Path $bin 'openspec'
+            [System.IO.File]::WriteAllText($file, "#!/bin/sh`necho x >> '$counter'`necho '{`"changes`":[]}'`n")
+            & chmod +x $file
+        }
+        $old = $env:PATH
+        try {
+            $env:PATH = "$bin$([System.IO.Path]::PathSeparator)$old"
+            $text = & pwsh -NoProfile -File $script:Script check $script:Fixture -OpenSpecVersion $script:Pin 2>&1 | Out-String
+        } finally { $env:PATH = $old }
+        $text | Should -Match 'no problems'
+        @(Get-Content -LiteralPath $counter).Count | Should -Be 1
+    }
+
+    It 'runs the CLI as update --dry-run --json with the repository path (a path with a space), and with telemetry off' {
+        $root = New-Fixture -Spaced
+        Write-OpenSpecSkills $root ''
+        $result = Invoke-FakeCliCheck $root '{"changes":[],"notes":[],"failures":[],"asks":false}'
+        $result.Text | Should -Match 'no problems'
+        $result.Calls | Should -HaveCount 2
+        $result.Calls[0] | Should -Match '^ARGS update --dry-run --json "?[^"]*with space"?\s*$'
+        $result.Calls[1] | Should -Match '^TELEMETRY=0\s*$'
+    }
+
+    It 'reports the version as unknown, with the CLI message, when the CLI exits non-zero' {
+        Write-OpenSpecSkills $script:Fixture ''
+        $doc = '{"changes":[],"notes":[],"failures":[],"asks":false,"status":[{"code":"update_error","message":"No OpenSpec directory found. Run openspec init first."}]}'
+        $result = Invoke-FakeCliCheck $script:Fixture $doc 1
+        $result.Code | Should -Be 0
+        $result.Text | Should -Match 'version is unknown'
+        $result.Text | Should -Match 'The CLI said: No OpenSpec directory found'
+        $result.Text | Should -Not -Match 'Install OpenSpec'
+    }
+
+    It 'gives the failures of a dry run in the warning' {
+        Write-OpenSpecSkills $script:Fixture ''
+        $dry = '{"changes":[],"notes":[],"failures":[{"tool":"claude","error":"EACCES: permission denied"}],"asks":false}'
+        $result = Invoke-Check $script:Fixture $script:Pin $dry
+        $result.Text | Should -Match 'warning: .*1 failure.*claude: EACCES: permission denied'
+        $result.Text | Should -Not -Match 'Install OpenSpec'
+    }
+
+    It 'says the OpenSpec profile lacks the workflow when the dry run would delete a workflow skill' {
+        Write-OpenSpecSkills $script:Fixture ''
+        $dry = '{"changes":[{"path":".claude/skills/openspec-verify-change/SKILL.md","action":"delete","tool":"claude"},{"path":".agents/skills/openspec-verify-change","action":"delete","tool":"codex"}],"notes":[],"failures":[],"asks":false}'
+        $result = Invoke-Check $script:Fixture $script:Pin $dry
+        $result.Text | Should -Match "profile lacks the workflow for 'openspec-verify-change'.*openspec config profile.*before you run openspec update"
+        $result.Text | Should -Not -Match "'openspec-explore'"
+        $dry = '{"changes":[{"path":".claude/skills/openspec-onboard/SKILL.md","action":"delete","tool":"claude"}],"notes":[],"failures":[],"asks":false}'
+        (Invoke-Check $script:Fixture $script:Pin $dry).Text | Should -Not -Match 'profile lacks'
+    }
+
+    It 'counts no dry-run change in the home folder: an add alone gives no warning' {
+        Write-OpenSpecSkills $script:Fixture ''
+        $dry = '{"changes":[{"path":"~/.config/openspec/config.json","action":"add","tool":"global"}],"notes":[],"failures":[],"asks":false}'
+        $result = Invoke-Check $script:Fixture $script:Pin $dry
+        $result.Text | Should -Match 'no problems'
+        $outside = Join-Path ([System.IO.Path]::GetTempPath()) 'elsewhere/config.json'
+        $dry = '{"changes":[{"path":' + (ConvertTo-Json $outside) + ',"action":"add"}],"notes":[],"failures":[],"asks":false}'
+        (Invoke-Check $script:Fixture $script:Pin $dry).Text | Should -Match 'no problems'
+    }
+
+    It 'names only the repository path when a home-folder add comes with a repository change' {
+        Write-OpenSpecSkills $script:Fixture ''
+        $dry = '{"changes":[{"path":"~/.config/openspec/config.json","action":"add"},{"path":".claude/skills/openspec-explore/SKILL.md","action":"update"}],"notes":[],"failures":[],"asks":false}'
+        $result = Invoke-Check $script:Fixture $script:Pin $dry
+        $result.Text | Should -Match 'behind the CLI.*1 file.*openspec-explore/SKILL\.md'
+        $result.Text | Should -Not -Match 'config\.json'
+    }
+
+    It 'counts an absolute path inside the repository' {
+        Write-OpenSpecSkills $script:Fixture ''
+        $inside = Join-Path $script:Fixture '.claude/skills/openspec-explore/SKILL.md'
+        $dry = '{"changes":[{"path":' + (ConvertTo-Json $inside) + ',"action":"update"}],"notes":[],"failures":[],"asks":false}'
+        (Invoke-Check $script:Fixture $script:Pin $dry).Text | Should -Match 'behind the CLI.*1 file'
+    }
+
+    It 'puts OPENSPEC_TELEMETRY back after the dry run, set or not set' {
+        Write-OpenSpecSkills $script:Fixture ''
+        $bin = Join-Path $script:Work ([guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $bin | Out-Null
+        if ($IsWindows) { [System.IO.File]::WriteAllText((Join-Path $bin 'openspec.cmd'), "@echo off`r`necho {`"changes`":[]}`r`n") }
+        else { $file = Join-Path $bin 'openspec'; [System.IO.File]::WriteAllText($file, "#!/bin/sh`necho '{`"changes`":[]}'`n"); & chmod +x $file }
+        $runner = Join-Path $bin 'run.ps1'
+        [System.IO.File]::WriteAllText($runner, '$env:PATH = $args[0] + [System.IO.Path]::PathSeparator + $env:PATH; & $args[1] check $args[2] -OpenSpecVersion $args[3] *> $null; "[" + $env:OPENSPEC_TELEMETRY + "]"')
+        $old = $env:OPENSPEC_TELEMETRY
+        try {
+            $env:OPENSPEC_TELEMETRY = '1'
+            (& pwsh -NoProfile -File $runner $bin $script:Script $script:Fixture $script:Pin | Select-Object -Last 1) | Should -BeExactly '[1]'
+            Remove-Item Env:OPENSPEC_TELEMETRY
+            (& pwsh -NoProfile -File $runner $bin $script:Script $script:Fixture $script:Pin | Select-Object -Last 1) | Should -BeExactly '[]'
+        } finally {
+            if ($null -eq $old) { Remove-Item Env:OPENSPEC_TELEMETRY -ErrorAction SilentlyContinue } else { $env:OPENSPEC_TELEMETRY = $old }
+        }
+    }
+
+    It 'gives one warning, and no version-unknown warning, when no openspec command is on PATH' {
+        Write-OpenSpecSkills $script:Fixture ''
+        $empty = Join-Path $script:Work ([guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $empty | Out-Null
+        $pwsh = (Get-Command pwsh).Source
+        $old = $env:PATH
+        try {
+            $env:PATH = $empty
+            $text = & $pwsh -NoProfile -File $script:Script check $script:Fixture 2>&1 | Out-String
+        } finally { $env:PATH = $old }
+        @([regex]::Matches($text, 'warning:')).Count | Should -Be 1
+        $text | Should -Match 'openspec command is not installed'
+        $text | Should -Not -Match "skill's OpenSpec version is unknown"
+    }
+
+    It 'reads skills through a linked skill folder' {
+        $target = Join-Path $script:Work ([guid]::NewGuid().ToString('N'))
+        Write-OpenSpecSkills $target ''
+        foreach ($folder in '.claude/skills', '.agents/skills') { Remove-Item -LiteralPath (Join-Path $script:Fixture $folder) -Recurse -Force }
+        try {
+            foreach ($name in $script:Workflow) {
+                New-Item -ItemType Directory -Force -Path (Join-Path $script:Fixture '.claude/skills') | Out-Null
+                New-Item -ItemType SymbolicLink -Path (Join-Path $script:Fixture ".claude/skills/$name") -Target (Join-Path $target ".agents/skills/$name") -ErrorAction Stop | Out-Null
+            }
+        } catch {
+            Set-ItResult -Skipped -Because "this system does not allow a link: $($_.Exception.Message)"
+            return
+        }
+        $dry = '{"changes":[{"path":"x.md"}]}'
+        $result = Invoke-Check $script:Fixture $script:Pin $dry
+        $result.Text | Should -Not -Match 'is missing'
+        $result.Text | Should -Match 'warning: \.claude/skills/openspec-[a-z-]+/SKILL\.md: .*behind the CLI'
+        (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
+    }
+
+    It 'warns for each missing workflow skill and names the profile setting' {
+        foreach ($folder in '.claude/skills', '.agents/skills') { Remove-Item -LiteralPath (Join-Path $script:Fixture $folder) -Recurse -Force }
+        Write-OpenSpecSkills $script:Fixture '' ($script:Workflow | Where-Object { $_ -ne 'openspec-verify-change' })
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 0
+        $result.Text | Should -Match "warning: \.claude/skills: The OpenSpec skill 'openspec-verify-change' is missing.*openspec config profile"
+        $result.Text | Should -Match "warning: \.agents/skills: The OpenSpec skill 'openspec-verify-change' is missing"
+        $result.Text | Should -Not -Match "'openspec-explore' is missing"
+    }
+
+    It 'warns for a missing workflow skill in one client folder only' {
+        Remove-Item -LiteralPath (Join-Path $script:Fixture '.agents/skills/openspec-apply-change') -Recurse -Force
+        $text = (Invoke-Check $script:Fixture).Text
+        $text | Should -Match "warning: \.agents/skills: The OpenSpec skill 'openspec-apply-change' is missing"
+        $text | Should -Not -Match "warning: \.claude/skills: The OpenSpec skill"
+    }
+
+    It 'does not count the router skill as a project skill, and does not warn for it' {
+        Write-File $script:Fixture '.claude/skills/openspec/SKILL.md' "---`nname: openspec`nreferences: abc`n---`n`nRouter.`n"
+        Write-File $script:Fixture '.agents/skills/openspec/SKILL.md' "---`nname: openspec`nreferences: abc`n---`n`nRouter.`n"
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 0
+        $result.Text | Should -Match 'warning: .*behind the CLI|no problems'
+        $result.Text | Should -Not -Match 'is missing'
+        $result.Text | Should -Not -Match 'name of a Crew'
+    }
+
+    It 'warns when only the router skill is present, and names every missing workflow skill' {
+        foreach ($folder in '.claude/skills', '.agents/skills') { Remove-Item -LiteralPath (Join-Path $script:Fixture $folder) -Recurse -Force }
+        Write-File $script:Fixture '.agents/skills/openspec/SKILL.md' "---`nname: openspec`n---`n"
+        $text = (Invoke-Check $script:Fixture).Text
+        foreach ($name in $script:Workflow) { $text | Should -Match "warning: \.agents/skills: The OpenSpec skill '$name' is missing" }
+        $text | Should -Not -Match 'no OpenSpec skills'
+    }
+
+    It 'warns when openspec/config.yaml has no skillsScope: project' {
+        Write-File $script:Fixture 'openspec/config.yaml' "schema: spec-driven`n"
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 0
+        $result.Text | Should -Match "warning: openspec/config\.yaml: .*skillsScope: project"
+        Remove-Item -LiteralPath (Join-Path $script:Fixture 'openspec/config.yaml')
+        (Invoke-Check $script:Fixture).Text | Should -Match "warning: openspec/config\.yaml: .*skillsScope: project"
+        Write-File $script:Fixture 'openspec/config.yaml' "skillsScope: global`n"
+        (Invoke-Check $script:Fixture).Text | Should -Match "warning: openspec/config\.yaml: .*skillsScope: project"
+    }
+
+    It 'does not ask for skillsScope when the repository has no OpenSpec skills' {
+        foreach ($folder in '.claude/skills', '.agents/skills') { Remove-Item -LiteralPath (Join-Path $script:Fixture $folder) -Recurse -Force }
+        Remove-Item -LiteralPath (Join-Path $script:Fixture 'openspec') -Recurse -Force
+        $text = (Invoke-Check $script:Fixture).Text
+        $text | Should -Match 'no OpenSpec skills'
+        $text | Should -Not -Match 'skillsScope'
     }
 
     It 'does not report the order of the profile sections' {

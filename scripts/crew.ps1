@@ -10,7 +10,10 @@ or add-ons that use a Crew name or the `crew` prefix, roles that the profile doe
 Crew does not define (the old keys optionalRoles and reviewTier get a message with the key to use), add-ons
 that the profile turns on but no folder holds, an addon.md with wrong front matter, an add-on whose profile
 section is missing, a review setting with a role that is not a reviewer that is on, a review.final without qa,
-a review.fixRounds outside 1 to 5, and OpenSpec versions that differ. It reads and never writes.
+a review.fixRounds outside 1 to 5, OpenSpec versions that differ, a missing OpenSpec workflow skill, and a
+missing `skillsScope: project` in openspec/config.yaml. For OpenSpec skills without a generatedBy line (OpenSpec 2),
+it runs `openspec update --dry-run --json <repository>` once, and warns when the result lists a change to a file in the repository (a change to a file in the home folder does not count). When the dry run fails, the warning gives the CLI's message.
+It reads and never writes.
 Crew's add-ons are the folders of <kit>/addons/. A project's add-ons are in .agents/addons/<name>/addon.md.
 Each problem is one line: "<error|warning>: <file>: <what to do>". File paths are relative to the repository.
 Exit code: 0 for no problem or warnings only, 1 for at least one error, 2 for a usage error.
@@ -29,11 +32,15 @@ the repository root for scripts/crew.ps1, and the kit folder for <kit>/bin/crew.
 
 .PARAMETER OpenSpecVersion
 For tests only. Used as the installed OpenSpec CLI version instead of running `openspec --version`.
+
+.PARAMETER OpenSpecDryRun
+For tests only. Used as the output of `openspec update --dry-run --json` instead of running the command.
 #>
 param(
     [Parameter(Position = 0)][string]$Command,
     [Parameter(Position = 1)][string]$Target,
-    [string]$OpenSpecVersion
+    [string]$OpenSpecVersion,
+    [string]$OpenSpecDryRun
 )
 
 $ErrorActionPreference = 'Stop'
@@ -45,6 +52,9 @@ $CrewNames = @{
     skill    = @('pm')
     template = @('qa-report', 'analysis-report', 'bug-hunt-report', 'ledger', 'profile', 'brief')
 }
+
+# The OpenSpec skills that Crew's workflow uses. `crew check` warns for each one that a repository lacks.
+$WorkflowSkills = @('openspec-explore', 'openspec-propose', 'openspec-apply-change', 'openspec-verify-change', 'openspec-archive-change', 'openspec-update-change')
 
 # Format 0, the older ledger (the step 1 template). These names live only here, never in role text.
 $Format0 = @{ Ledger = 'findings.md'; Handoff = 'handoff.md' }
@@ -321,36 +331,140 @@ function Compare-Version([string]$A, [string]$B) {
     return ([version]$A).CompareTo([version]$B)
 }
 
+function Test-OpenSpecName([string]$Name) {
+    return ($Name -ieq 'openspec' -or $Name -like 'openspec-*')
+}
+
+# The parsed output of `openspec update --dry-run --json`, or $null when it cannot be read. Runs the CLI once.
+# `$script:DryRunMessage` holds the CLI's own message when the run failed. Telemetry is off for this one call.
+function Get-DryRun {
+    $script:DryRunMessage = ''
+    $text = $null
+    if ($OpenSpecDryRun) { $text = $OpenSpecDryRun }
+    elseif (Get-Command openspec -ErrorAction SilentlyContinue) {
+        $oldTelemetry = $env:OPENSPEC_TELEMETRY
+        $failed = $false
+        try {
+            $env:OPENSPEC_TELEMETRY = '0'
+            $text = (& openspec update --dry-run --json $script:Repo 2>$null) -join "`n"
+            $failed = ($LASTEXITCODE -ne 0)
+        } catch { return $null } finally {
+            if ($null -eq $oldTelemetry) { Remove-Item Env:OPENSPEC_TELEMETRY -ErrorAction SilentlyContinue } else { $env:OPENSPEC_TELEMETRY = $oldTelemetry }
+        }
+        if ($failed) {
+            $script:DryRunMessage = Get-DryRunMessage $text
+            return $null
+        }
+    } else { return $null }
+    $json = ConvertFrom-DryRun $text
+    if ($null -eq $json -or -not $json.PSObject.Properties['changes']) { return $null }
+    return $json
+}
+
+# True when a change of the dry run is a file in the repository: a relative path, or an absolute path below the repository.
+function Test-InsideRepository($Change) {
+    $path = if ($Change -is [string]) { $Change } elseif ($Change.PSObject.Properties['path']) { "$($Change.path)" } else { '' }
+    if ($path -eq '') { return $true }
+    if ($path -match '^~') { return $false }
+    if ([System.IO.Path]::IsPathRooted($path) -or $path -match '^[A-Za-z]:') {
+        $full = [System.IO.Path]::GetFullPath($path).TrimEnd('\', '/')
+        $repo = [System.IO.Path]::GetFullPath($script:Repo).TrimEnd('\', '/')
+        return $full.StartsWith($repo + [System.IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase) -or $full.StartsWith($repo + '/', [System.StringComparison]::OrdinalIgnoreCase)
+    }
+    return $true
+}
+
+function ConvertFrom-DryRun([string]$Text) {
+    $start = $Text.IndexOf('{')
+    if ($start -lt 0) { return $null }
+    try { return ($Text.Substring($start) | ConvertFrom-Json -ErrorAction Stop) } catch { return $null }
+}
+
+# The CLI's own message from a failed dry run: status[0].message of its JSON, or else its first line of text.
+function Get-DryRunMessage([string]$Text) {
+    $json = ConvertFrom-DryRun $Text
+    if ($json -and $json.PSObject.Properties['status']) {
+        $first = @($json.status) | Where-Object { $_ -and $_.message } | Select-Object -First 1
+        if ($first) { return "$($first.message)".Trim() }
+    }
+    return (($Text -split "`n" | Where-Object { $_.Trim() } | Select-Object -First 1) | ForEach-Object { "$_".Trim() })
+}
+
 function Test-Versions([string]$Pin) {
     $cli = $null
+    $cliMissing = $false
     if ($OpenSpecVersion -or (Get-Command openspec -ErrorAction SilentlyContinue)) {
         $text = if ($OpenSpecVersion) { $OpenSpecVersion } else { (& openspec --version) -join ' ' }
         $cli = Get-Version $text
         if (-not $cli) { Add-Problem 'warning' 'openspec' "The OpenSpec CLI version '$text' is not a version like 1.13.1, so it is not compared." }
     } else {
+        $cliMissing = $true
         Add-Problem 'warning' 'openspec' 'The openspec command is not installed, so its version is unknown. Install OpenSpec.'
     }
 
     $skills = [System.Collections.Generic.List[object]]::new()
-    $unknown = 0
-    foreach ($client in @(@('claude', '.claude/skills'), @('codex', '.agents/skills'))) {
-        foreach ($folder in Get-Folders $client[1]) {
-            if ($folder.Name -notlike 'openspec-*') { continue }
+    $unversioned = [System.Collections.Generic.List[string]]::new()
+    $present = @{ claude = [System.Collections.Generic.List[string]]::new(); codex = [System.Collections.Generic.List[string]]::new() }
+    $folders = @{ claude = '.claude/skills'; codex = '.agents/skills' }
+    foreach ($client in 'claude', 'codex') {
+        foreach ($folder in Get-Folders $folders[$client]) {
+            if (-not (Test-OpenSpecName $folder.Name)) { continue }
             $skillFile = Join-Path $folder.FullName 'SKILL.md'
             if (-not (Test-Path -LiteralPath $skillFile -PathType Leaf)) { continue }
+            $present[$client].Add($folder.Name)
             $head = (Get-Content -LiteralPath $skillFile -TotalCount 30) -join "`n"
             $relative = Get-Relative $skillFile
             $version = if ($head -match '(?m)^\s*generatedBy:\s*"?([^"\s]+)"?') { Get-Version $Matches[1] } else { $null }
-            if ($version) {
-                $skills.Add([pscustomobject]@{ Client = $client[0]; File = $relative; Version = $version })
-            } else {
-                $unknown++
-                Add-Problem 'warning' $relative "The skill's OpenSpec version is unknown: its 'generatedBy' value is missing or is not a version like 1.13.1. Run openspec update in the repository."
+            if ($version) { $skills.Add([pscustomobject]@{ Client = $client; File = $relative; Version = $version }) }
+            else { $unversioned.Add($relative) }
+        }
+    }
+    if ($skills.Count -eq 0 -and $unversioned.Count -eq 0) {
+        Add-Problem 'warning' '.claude/skills' 'The repository has no OpenSpec skills. Run `openspec init` in it if it should use OpenSpec.'
+        return
+    }
+
+    # Skills without a version line (OpenSpec 2): one dry run for the whole repository.
+    if ($unversioned.Count -gt 0) {
+        $dry = Get-DryRun
+        if ($null -eq $dry) {
+            # With no CLI, the warning above already says what to do.
+            if (-not $cliMissing) {
+                $why = if ($script:DryRunMessage) { " The CLI said: $($script:DryRunMessage)" } else { '' }
+                Add-Problem 'warning' $unversioned[0] "The skill's OpenSpec version is unknown: it has no 'generatedBy' value, and 'openspec update --dry-run --json' did not give a result.$why"
+            }
+        } else {
+            $failures = @($dry.failures | Where-Object { $_ })
+            if ($failures.Count -gt 0) {
+                $said = @($failures | ForEach-Object { if ($_.error) { "$($_.tool): $($_.error)" } else { "$_" } }) -join '; '
+                Add-Problem 'warning' $unversioned[0] "'openspec update --dry-run --json' lists $($failures.Count) failure(s). The CLI said: $said"
+            }
+            # Only a change inside the repository counts. A path that starts with ~ or is absolute outside it is the machine's own.
+            $changes = @($dry.changes | Where-Object { Test-InsideRepository $_ })
+            $lacking = @($WorkflowSkills | Where-Object {
+                $name = $_
+                @($changes | Where-Object { $_.action -eq 'delete' -and "$($_.path)" -match "(^|[\\/])$([regex]::Escape($name))([\\/]|$)" }).Count -gt 0
+            })
+            if ($lacking.Count -gt 0) {
+                Add-Problem 'warning' $unversioned[0] "This machine's OpenSpec profile lacks the workflow for $(($lacking | ForEach-Object { "'$_'" }) -join ', '), so openspec update would delete it, and Crew's workflow uses it. Fix the profile with 'openspec config profile' before you run openspec update."
+            } elseif ($changes.Count -gt 0) {
+                $named = @($changes | Select-Object -First 3 | ForEach-Object { if ($_.path) { $_.path } else { "$_" } }) -join ', '
+                Add-Problem 'warning' $unversioned[0] "The repository's OpenSpec files are behind the CLI: openspec update would change $($changes.Count) file(s), for example $named. Run openspec update in the repository."
             }
         }
     }
-    if ($skills.Count -eq 0 -and $unknown -eq 0) {
-        Add-Problem 'warning' '.claude/skills' 'The repository has no OpenSpec skills. Run `openspec init` in it if it should use OpenSpec.'
+
+    foreach ($client in 'claude', 'codex') {
+        if ($present[$client].Count -eq 0) { continue }
+        foreach ($name in $WorkflowSkills) {
+            if ($present[$client] -contains $name) { continue }
+            Add-Problem 'warning' $folders[$client] "The OpenSpec skill '$name' is missing, and Crew's workflow uses it. Add its workflow with 'openspec config profile', then run openspec update in the repository."
+        }
+    }
+    $config = Join-Path $script:Repo 'openspec/config.yaml'
+    $text = if (Test-Path -LiteralPath $config -PathType Leaf) { Get-Content -LiteralPath $config -Raw } else { '' }
+    if ($text -notmatch '(?m)^skillsScope:\s*"?project"?\s*(#.*)?$') {
+        Add-Problem 'warning' 'openspec/config.yaml' "The file does not say 'skillsScope: project', so OpenSpec may offer to move the skills out of the project. Add the line skillsScope: project."
     }
 
     $advice = [System.Collections.Generic.List[string]]::new()
@@ -703,7 +817,7 @@ function Invoke-Check {
     # Project skills and templates
     foreach ($folder in '.claude/skills', '.agents/skills') {
         foreach ($dir in Get-Folders $folder) {
-            if ($dir.Name -like 'openspec-*') { continue }
+            if (Test-OpenSpecName $dir.Name) { continue }
             Test-Shadow 'skill' $dir.Name "$folder/$($dir.Name)"
         }
     }

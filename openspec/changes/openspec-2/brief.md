@@ -6,7 +6,7 @@ Every assignment names this file. Where an assignment differs from the brief, th
 
 - Change root: `D:\Code\ZeusApps.Crew\openspec\changes\openspec-2`
 - Branch: `change/openspec-2`
-- Base commit: <the plan commit, set at gate A>
+- Base commit: `4f71ccc`
 
 ## Goal
 
@@ -27,7 +27,7 @@ Move Crew from OpenSpec 1.13.1 to 2.4.1, keep `/opsx:` commands through a small 
 | --- | --- | --- | --- |
 | 1 | OpenSpec update in Crew | 1.1-1.2 | `.agents/skills/`, `.claude/skills/`, `.claude/commands/opsx/`, `openspec/config.yaml`, other files that `openspec update` writes in the repository |
 | 2 | Pin, check and documents | 2.1-2.3 | `openspec-version.txt`, `scripts/crew.ps1`, `tests/Check.Tests.ps1`, `docs/openspec-upgrade.md`, `docs/how-to.md`, `roles/`, `skills/`, `templates/`, generated files through the build |
-| 3 | The opsx plugin | 3.1-3.2 | `scripts/build.ps1`, `tests/Build.Tests.ps1`, `opsx/`, `.claude-plugin/marketplace.json`, `docs/how-to.md`, `README.md`, generated files through the build |
+| 3 | The opsx plugin, and ANALYSIS-021 | 3.1-3.2 | `scripts/build.ps1`, `tests/Build.Tests.ps1`, `scripts/crew.ps1` and `tests/Check.Tests.ps1` (ANALYSIS-021 only), `opsx/`, `.claude-plugin/marketplace.json`, `docs/how-to.md`, `README.md`, generated files through the build |
 
 Review identity of every run: `pwsh -NoProfile -File scripts/review-identity.ps1 -Baseline <base commit> -Paths .agents .claude/skills .claude/commands openspec/config.yaml openspec-version.txt roles skills templates scripts tests docs/how-to.md docs/openspec-upgrade.md README.md .claude-plugin plugin codex`
 

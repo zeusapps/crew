@@ -1,0 +1,4 @@
+{
+  "name": "opsx",
+  "description": "The /opsx: commands for OpenSpec 2.x: each command runs the matching openspec-* skill."
+}

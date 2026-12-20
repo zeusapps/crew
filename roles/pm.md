@@ -28,6 +28,8 @@ Find the current state from files, not from memory: the roadmap's status column,
 | **Gate B** | **User** | **The user has tried the result or chosen not to, and approves push and merge** |
 | 6. Close | PM | CI passed, the change is merged and archived, and the roadmap status is updated |
 
+At the archive step, archive the change with the OpenSpec archive skill. When the change removes the last requirement of a capability, put `retire_capabilities: true` in the change's `.openspec.yaml` first. Without it, the archive does not delete that capability's spec.
+
 Repeat stages 2-4 for each task group. After closing, plan the next step and stop at gate A.
 
 Between gates, keep going without asking for routine confirmation. Decide routine matters yourself and mention them briefly. "Continue", "next" or "go on" means: run the loop until the next gate. Approval at one gate covers only that change and that gate. A request to continue authorizes planning the next step and finishing an approved change; it does not approve a new plan, a push, a merge or a release.

@@ -32,6 +32,8 @@ BeforeAll {
     Copy-Item -LiteralPath (Join-Path $script:Repo 'docs/ledger.md') -Destination (Join-Path $script:Pristine 'docs')
     New-Item -ItemType Directory -Path (Join-Path $script:Pristine 'plugin/.claude-plugin') | Out-Null
     Copy-Item -LiteralPath (Join-Path $script:Repo 'plugin/.claude-plugin/plugin.json') -Destination (Join-Path $script:Pristine 'plugin/.claude-plugin')
+    New-Item -ItemType Directory -Path (Join-Path $script:Pristine 'opsx/.claude-plugin') | Out-Null
+    Copy-Item -LiteralPath (Join-Path $script:Repo 'opsx/.claude-plugin/plugin.json') -Destination (Join-Path $script:Pristine 'opsx/.claude-plugin')
     $first = Invoke-CrewBuild $script:Pristine
     if ($first.Code -ne 0) { throw "The first build failed: $($first.Text)" }
 }
@@ -44,6 +46,31 @@ Describe 'build.ps1' {
     BeforeEach {
         $script:Tree = Join-Path $script:Work ([guid]::NewGuid().ToString('N'))
         Copy-Item -LiteralPath $script:Pristine -Destination $script:Tree -Recurse
+    }
+
+    It 'makes one opsx command for each of the 12 workflow skills, with its skill name and the arguments' {
+        $expected = [ordered]@{
+            'propose' = 'openspec-propose'; 'explore' = 'openspec-explore'; 'new' = 'openspec-new-change'
+            'continue' = 'openspec-continue-change'; 'apply' = 'openspec-apply-change'; 'update' = 'openspec-update-change'
+            'ff' = 'openspec-ff-change'; 'sync' = 'openspec-sync-specs'; 'archive' = 'openspec-archive-change'
+            'bulk-archive' = 'openspec-bulk-archive-change'; 'verify' = 'openspec-verify-change'; 'onboard' = 'openspec-onboard'
+        }
+        @(Get-ChildItem -LiteralPath (Join-Path $script:Tree 'opsx/commands') -File).Count | Should -Be 12
+        foreach ($name in $expected.Keys) {
+            $text = Get-Content -LiteralPath (Join-Path $script:Tree "opsx/commands/$name.md") -Raw
+            $text | Should -Match '(?m)^description: .+' -Because $name
+            $text | Should -Match ('`' + [regex]::Escape($expected[$name]) + '` skill') -Because $name
+            $text | Should -Match '\$ARGUMENTS' -Because $name
+            $text | Should -Match 'not installed' -Because $name
+            $text | Should -Match '(?m)^disable-model-invocation: true\r?$' -Because $name
+        }
+    }
+
+    It 'fails verify after an opsx command file is edited by hand' {
+        Add-Content -LiteralPath (Join-Path $script:Tree 'opsx/commands/propose.md') -Value 'Edited by hand.'
+        $result = Invoke-CrewBuild $script:Tree -Verify
+        $result.Code | Should -Be 1
+        $result.Text | Should -Match 'opsx/commands/propose\.md'
     }
 
     It 'changes no file on a second run' {
@@ -100,7 +127,7 @@ Describe 'build.ps1' {
     }
 
     It 'marks each generated file and names sources that exist' {
-        $files = Get-ChildItem -LiteralPath (Join-Path $script:Tree 'plugin'), (Join-Path $script:Tree 'codex') -Recurse -File |
+        $files = Get-ChildItem -LiteralPath (Join-Path $script:Tree 'plugin'), (Join-Path $script:Tree 'codex'), (Join-Path $script:Tree 'opsx') -Recurse -File |
             Where-Object { $_.Name -notin 'plugin.json', 'openspec-version.txt' } |   # the pin holds only the version
             Where-Object { $_.Directory.Name -ne 'templates' -and $_.Name -ne 'addon.md' }   # templates and add-ons are copied with no mark
         $files.Count | Should -BeGreaterThan 10

@@ -8,6 +8,11 @@
       "name": "crew",
       "source": "./plugin",
       "description": "A delegated way of working: a PM session that leads developer, QA and code-analyzer agents."
+    },
+    {
+      "name": "opsx",
+      "source": "./opsx",
+      "description": "The /opsx: commands for OpenSpec 2.x: each command runs the matching openspec-* skill."
     }
   ]
 }

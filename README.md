@@ -41,6 +41,17 @@ Choose one way. In both, `<path to this repository>` is a local copy of this rep
    claude --plugin-dir <path to this repository>/plugin
    ```
 
+### The `opsx` plugin (optional)
+
+The marketplace holds a second plugin, `opsx`. OpenSpec 2 no longer writes `/opsx:` commands, and this plugin gives Claude Code one command for each of the 12 OpenSpec workflow skills. For example, `/opsx:propose add search` runs the `openspec-propose` skill with "add search". Install it from the same marketplace, or use it for one session:
+
+```
+claude plugin install opsx@crew
+claude --plugin-dir <path to this repository>/opsx
+```
+
+Codex has no command form like this. Codex users type `$openspec-propose add search`, or `$openspec` to let the router skill choose.
+
 ## Install for Codex
 
 ```
