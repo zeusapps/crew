@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-20 17:12
-- Stage: 6. Merged; waiting for approval to archive
-- Target: `main` at the close commit
-- Waiting for the user: approval to archive the change
-- Next: on approval, archive; then plan the `models` setting, before the pilot
+- Updated (UTC): 2026-12-20 17:13
+- Stage: 7. Archived
+- Target: `main` at the archive commit
+- Waiting for the user: nothing
+- Next: none in this change
 
 ## Current orchestrator
 
@@ -28,6 +28,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-20 15:48 | "yes, go ahead" to plan step 5, starting with the `crew migrate` fix | This change, then step 5 |
 | 2026-12-20 15:53 | "approve, go" (gate A) | Plan committed as `c91f0c4`; Build 1 starts |
 | 2026-12-20 17:12 | "before the pilot. push" | Gate B approved: branch pushed, `main` fast-forwarded to `0e86c60` and pushed; the `models` setting comes before the pilot |
+| 2026-12-20 17:13 | "yes, archive and go ahead" | Archive; then plan the `models` setting |
 
 ## Runs
 
@@ -77,6 +78,10 @@ Open 0 · deferred 0 · verified 5 · dismissed 0 · duplicate 0
 ### 2026-12-20 17:12 · Gate B and close
 
 - Pushed `change/migrate-reading`; `main` fast-forwarded to `0e86c60` and pushed. Task 2.1: the roadmap marks both `crew migrate` items done and puts the `models` setting before the pilot. Close commit on the branch, fast-forwarded to `main`.
+
+### 2026-12-20 17:13 · Archive
+
+- `openspec archive migrate-reading --yes` updated the `ledger` main spec; `openspec validate --all --strict` passed.
 
 ## Follow-ups
 
