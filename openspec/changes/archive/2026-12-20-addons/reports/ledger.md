@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-20 11:35
-- Stage: 6. Close: merging into `main`
+- Updated (UTC): 2026-12-20 11:39
+- Stage: 6. Close done: merged and archived
 - Target: `f3af746` + `files=55 diff=44ec9ed6d40f untracked=12/906e5f9bb143`
 - Waiting for the user: nothing
-- Next: ask the user to approve the archive
+- Next: plan the next roadmap step and stop at gate A
 
 ## Current orchestrator
 
@@ -28,6 +28,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-20 09:19 | The split into base and add-ons is right; the default rules of who reviews what, when and how often need "a way to override"; Azure is an add-on | The `review` setting and the `azure` add-on are in this change |
 | 2026-12-20 09:44 | Gate A: "yes, let's give this a try" | The plan is committed and Build 1 starts |
 | 2026-12-20 11:35 | Gate B: "yes", to the question that asked to push `change/addons`, fast-forward `main` and push `main` | Push and merge; archiving waits for its own approval |
+| 2026-12-20 11:39 | "yes", to the question that asked to archive the change and push the archive commit to `main` | The change is archived; its deltas go into the main specs |
 
 ## Runs
 
@@ -175,6 +176,10 @@ Open 0 · deferred 0 · verified 23 · dismissed 1 · duplicate 1
 ### 2026-12-20 11:35 · Closing
 
 - The user approved the push and the fast-forward of `main` at gate B. Task 4.1 is done: the roadmap shows step 4 done and lists F-2 as a small change. Archiving waits for the user's answer.
+
+### 2026-12-20 11:39 · Archive
+
+- The user approved the archive. `openspec archive addons --yes` moves the change to the archive and writes its deltas: new specs `addons` and `review-settings`; changes to `profile`, `crew-check`, `roles` and `distribution`.
 
 ## Follow-ups
 

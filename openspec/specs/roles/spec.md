@@ -7,11 +7,11 @@ Defines Crew's roles and the rules every role follows, so that one set of instru
 
 ### Requirement: Crew ships four roles
 
-Crew SHALL provide a PM role for the main session and three specialist roles: developer, QA and code analyzer. The specialist roles SHALL keep the responsibilities, ownership limits, checks and return block of Switchyard's roles as of commit `07aa7ec`, except where another requirement of this spec changes them.
+Crew SHALL provide a PM role for the main session and three specialist roles: developer, QA and code analyzer. Crew SHALL also provide the bug hunter, an optional specialist role that only its add-on turns on. The specialist roles SHALL keep the responsibilities, ownership limits, checks and return block of Switchyard's roles as of commit `07aa7ec`, except where another requirement of this spec changes them.
 
 #### Scenario: Role set in a session
 - **WHEN** a user starts a session with Crew installed
-- **THEN** the developer, QA and code-analyzer roles are available as subagents, and the PM role is available to the main session
+- **THEN** the developer, QA, code-analyzer and bug-hunter roles are available as subagents, and the PM role is available to the main session
 
 #### Scenario: Behavior kept from Switchyard
 - **WHEN** a reviewer compares a Crew role with the Switchyard role it came from
@@ -51,7 +51,7 @@ Crew's QA role SHALL check, for user-facing or persisted behavior in its target,
 
 ### Requirement: Roles name the active skill and the profile
 
-The PM SHALL write a change brief for each change before the first assignment. The brief SHALL give the change root, the branch and base, the path of the project's profile, the name and path of the skill that started the work when there is one, the planning files to read, and the code area and permitted paths of each task group. Every specialist assignment SHALL name the brief and SHALL give only what the brief does not: the task or finding IDs, the review target, the reserved IDs and report paths, and any limits of that run. Crew's own roles carry the role contract in their instructions. An assignment to a project's role SHALL also give the path of the role contract.
+The PM SHALL write a change brief for each change before the first assignment. The brief SHALL give the change root, the branch and base, the path of the project's profile, the name and path of the skill that started the work when there is one, the planning files to read, the review settings of the change, each add-on that is on with its path and readers, and the code area and permitted paths of each task group. Every specialist assignment SHALL name the brief and SHALL give only what the brief does not: the task or finding IDs, the review target, the reserved IDs and report paths, and any limits of that run. Crew's own roles carry the role contract in their instructions. An assignment to a project's role SHALL also give the path of the role contract.
 
 #### Scenario: Apply started the work
 - **WHEN** the user starts implementation with the OpenSpec apply skill and the PM assigns a developer
@@ -112,3 +112,11 @@ Each Crew specialist role SHALL declare a turn limit in its source. The build SH
 #### Scenario: Claude Code agent file
 - **WHEN** the build makes the Claude Code agent files
 - **THEN** each agent file has `maxTurns` with the value from its role source
+
+### Requirement: The bug hunter proves each break
+
+The bug hunter SHALL look for how its target can break outside the agreed scenarios. Each finding SHALL give a concrete trigger: the input, state or failure, and the path through the code that reaches the break. A risk with no trigger SHALL be a note in the report, not a finding. Each finding SHALL suggest a prevention within the profile's "Scope of robustness". The bug hunter SHALL write its report with the bug hunt report template and SHALL use `BUG-` finding IDs. It MAY run disposable trials in a temporary folder outside the repository.
+
+#### Scenario: A risk with no path
+- **WHEN** the bug hunter suspects that a file could be locked by another program, and finds no path in the target that opens the file in a way that can fail
+- **THEN** it records a note, not a finding
