@@ -20,16 +20,11 @@ Defines `crew check`, which reports where a repository breaks Crew's open-closed
 ### Requirement: Kinds of problems
 
 The check SHALL report these problems:
-
 - an error for a project role, skill, template or add-on whose name a Crew one already uses, or that uses the `crew` prefix;
-- an error for a role in the project's Claude Code or Codex agent folders that the profile does not register;
-- an error for a profile setting that Crew does not define, with the key to use instead for `optionalRoles` and `reviewTier`;
+- an error for a role in the project's agent folders that the profile does not register;
+- an error for a profile setting that Crew does not define;
 - an error for a missing profile, or a profile without a required section;
-- an error for an add-on in the `addons` setting that neither the kit nor `.agents/addons/` holds, for an `addon.md` whose front matter is missing a key, has an unknown key or a `name` that is not its folder name, and for an add-on that is on whose `section` is not a heading of the profile;
-- an error for a role in `review.groups` or `review.final` that is not QA, the code analyzer, the role of an add-on that is on, or a registered role; for a `review.final` that does not name `qa`; and for a `review.fixRounds` that is not a whole number from 1 to 5;
-- a warning when OpenSpec versions differ (see the `openspec-versions` capability).
-
-The check SHALL take the names of Crew's add-ons from the kit's `addons/` folder.
+- a warning when OpenSpec versions differ or skills are missing (see `openspec-versions`).
 
 #### Scenario: Shadowed name
 - **WHEN** a project has `.claude/agents/developer.md` or `.codex/agents/crew-qa.toml`
@@ -66,3 +61,19 @@ The check SHALL take the names of Crew's add-ons from the kit's `addons/` folder
 #### Scenario: Archived changes
 - **WHEN** a change under `openspec/changes/archive/` has only `reports/findings.md`
 - **THEN** the check reports nothing for it
+
+### Requirement: Add-on problems
+
+The check SHALL report an error for an add-on in the `addons` setting that neither the kit nor `.agents/addons/` holds; for an `addon.md` whose front matter is missing a key, has an unknown key or has a `name` that is not its folder name; and for an add-on that is on whose `section` is not a heading of the profile. It SHALL take the names of Crew's add-ons from the kit's `addons/` folder.
+
+#### Scenario: An add-on without its name key
+- **WHEN** a project's `.agents/addons/notes/addon.md` has no `name` in its front matter
+- **THEN** the check reports an error that names the missing key
+
+### Requirement: Review setting problems
+
+The check SHALL report an error for a role in `review.groups` or `review.final` that is not QA, the code analyzer, the role of an add-on that is on, or a registered role; for a `review.final` that does not name `qa`; for a `review.fixRounds` that is not a whole number from 1 to 5; and for a `review` or `commits` value that is not one object.
+
+#### Scenario: Fix rounds out of range
+- **WHEN** a profile sets `review.fixRounds` to 6
+- **THEN** the check reports an error that gives the allowed range

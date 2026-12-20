@@ -31,7 +31,7 @@ Crew SHALL generate the Claude Code agent files and the Codex role files from th
 
 ### Requirement: Claude Code plugin
 
-The repository SHALL be a Claude Code plugin marketplace with one plugin named `crew`. The plugin SHALL contain the agents `developer`, `qa`, `code-analyzer` and `bug-hunter`, each with its model and with its effort where the role sets one, the PM output style without forcing it, a `pm` skill, the review identity script, and Crew's add-ons in `addons/`. The PM output style SHALL contain the PM role text, generated from the same source file as the Codex PM skill, so that a session with the style selected acts as the PM without running a skill. The `pm` skill SHALL load the workflow and give the paths of the kit's files.
+The repository SHALL be a Claude Code plugin marketplace. Its plugin `crew` SHALL contain the agents `developer`, `qa`, `code-analyzer` and `bug-hunter`, each with its model and with its effort where the role sets one, the PM output style without forcing it, a `pm` skill, the review identity script, and Crew's add-ons in `addons/`. The `pm` skill SHALL load the workflow and give the paths of the kit's files.
 
 #### Scenario: Agents in a session
 - **WHEN** Claude Code starts with the plugin folder loaded
@@ -80,3 +80,27 @@ Crew's scripts SHALL run in PowerShell 7 on Windows and macOS, and SHALL use no 
 #### Scenario: Script tests on Windows
 - **WHEN** the script tests run in PowerShell 7 on Windows
 - **THEN** they pass, and the report says which system ran them
+
+### Requirement: The PM output style holds the PM role
+
+The PM output style SHALL contain the PM role text, generated from the same source file as the Codex PM skill, so that a session with the style selected acts as the PM without running a skill.
+
+#### Scenario: One PM text for both clients
+- **WHEN** the build runs
+- **THEN** the PM output style and the Codex PM skill carry the same PM role text from `roles/pm.md`
+
+### Requirement: The opsx plugin
+
+The marketplace SHALL hold a second plugin, `opsx`, with one command for each of the 12 OpenSpec workflow skills: propose, explore, new, continue, apply, update, ff, sync, archive, bulk-archive, verify and onboard. Each command SHALL tell the session to run the matching `openspec-*` skill with the user's words. The build SHALL make the commands from one list. Only the user SHALL start a command. The plugin is for Claude Code only.
+
+#### Scenario: The old command name
+- **WHEN** a Claude Code session has the `opsx` plugin enabled and the user types `/opsx:propose add search`
+- **THEN** the session runs the `openspec-propose` skill with the words "add search"
+
+#### Scenario: The session does not start a command itself
+- **WHEN** the build makes the `opsx` commands
+- **THEN** each command's front matter has `disable-model-invocation: true`
+
+#### Scenario: A skill that is not installed
+- **WHEN** the user types `/opsx:onboard` in a repository whose OpenSpec skills do not include `openspec-onboard`
+- **THEN** the session says that the skill is not installed, and does not do the work another way

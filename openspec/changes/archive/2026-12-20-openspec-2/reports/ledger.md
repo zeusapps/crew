@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-20 15:13
-- Stage: 6. Merged; waiting for approval to archive
-- Target: `main` at the close commit
-- Waiting for the user: approval to archive the change
-- Next: on approval, `openspec archive openspec-2 --yes`, fill the Purpose of any new main spec, validate, commit, push
+- Updated (UTC): 2026-12-20 15:15
+- Stage: 7. Archived
+- Target: `main` at the archive commit
+- Waiting for the user: nothing
+- Next: none in this change
 
 ## Current orchestrator
 
@@ -29,6 +29,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-20 11:53 | Project or global skills: "I don't know, it's hard to maintain. Each approach have pros and cons" | No choice in this change: every repository keeps project skills; the roadmap records the open question for step 6 |
 | 2026-12-20 12:00 | "okay, let's put skills on the project level", to the plan at gate A | Gate A approved with the decision: skills stay in each project, `skillsScope: project`, and `crew check` warns without it. The plan, the roadmap and the brief say so; Build 1 starts |
 | 2026-12-20 15:12 | "yes" to gate B | Push the branch, fast-forward `main`, push; close commit for task 4.1 |
+| 2026-12-20 15:15 | "archive it" | `openspec archive openspec-2 --yes`; archive commit pushed |
 
 ## Runs
 
@@ -137,6 +138,10 @@ Open 0 · deferred 1 · verified 9 · dismissed 1 · duplicate 0
 
 - The user approved gate B ("yes", 15:12). The PM pushed `change/openspec-2`, fast-forwarded `main` to `0badddc` and pushed it.
 - Task 4.1: the roadmap marks step 4a done and lists F-1 and F-2 as small changes. Close commit on the branch, fast-forwarded to `main`.
+
+### 2026-12-20 15:15 · Archive
+
+- The user approved the archive. `openspec archive openspec-2 --yes` applied 14 added and 11 modified requirements to 6 main specs and moved the change to `archive/2026-12-20-openspec-2/`. No new main spec, so no Purpose to fill. `openspec validate --all --strict`: 9 passed, 0 failed, under 2.4.1.
 
 ## Follow-ups
 

@@ -79,17 +79,7 @@ Before a change is archived, the Follow-ups section SHALL have one row for each 
 
 ### Requirement: Older ledgers are migrated once
 
-When a change's `reports/ledger.md` is missing or is not current, the PM SHALL run `crew migrate <change folder>` before it does any other work in that change. `crew migrate` SHALL:
-
-- do nothing and say so when the ledger is current;
-- say that there is nothing to migrate when the change has no older ledger, after which the PM creates the ledger from the template;
-- otherwise write a current ledger that holds the older ledger's text word for word in a section "Before format <n>" after Completion, where `<n>` is the current version;
-- fill the Current orchestrator, Runs and Findings sections from the older ledger where it can read them, mark each Runs value it cannot rebuild as `not recorded`, and leave the Now block and the User decisions for the PM;
-- add the text of a `reports/handoff.md`, when there is one, word for word to the same section, and remove that file;
-- move and remove the older files with plain file operations and run no Git command, so that it works the same in a sandbox that blocks writes to `.git` and in a folder that Git does not track;
-- touch no file outside the change's `reports/` folder.
-
-After `crew migrate`, the PM SHALL fill the Now block and the User decisions from the old text before it assigns work, and add a History entry that names the migration.
+When a change's `reports/ledger.md` is missing or is not current, the PM SHALL run `crew migrate <change folder>` before any other work in that change. When the ledger is current, `crew migrate` SHALL do nothing and say so. When the change has no older ledger, it SHALL say so, and the PM SHALL create the ledger from the template. After a migration, the PM SHALL fill the Now block and the User decisions from the old text before it assigns work, and add a History entry that names the migration.
 
 #### Scenario: A change in progress with the old ledger
 - **WHEN** an open change has `reports/findings.md` in the template that step 1 copied, and no `reports/ledger.md`
@@ -110,3 +100,27 @@ After `crew migrate`, the PM SHALL fill the Now block and the User decisions fro
 #### Scenario: Archived changes
 - **WHEN** `crew migrate` is given a folder under `openspec/changes/archive/`
 - **THEN** it changes nothing and exits with an error that says archived changes keep their ledgers
+
+### Requirement: A migration keeps the older text
+
+When it migrates, `crew migrate` SHALL write a current ledger that holds the older ledger's text word for word in a section "Before format <n>" after Completion, where `<n>` is the current version. It SHALL add the text of a `reports/handoff.md`, when there is one, word for word to the same section, and remove that file.
+
+#### Scenario: A handoff file
+- **WHEN** a change to migrate has `reports/handoff.md`
+- **THEN** its text is in the "Before format" section of the new ledger, and the file is gone
+
+### Requirement: A migration fills what it can read
+
+`crew migrate` SHALL fill the Current orchestrator, Runs and Findings sections from the older ledger where it can read them, mark each Runs value that it cannot rebuild as `not recorded`, and leave the Now block and the User decisions for the PM.
+
+#### Scenario: An older table with no end time
+- **WHEN** the older ledger's run table has no column for the end time
+- **THEN** each new Runs row has `not recorded` in its Ended cell
+
+### Requirement: A migration stays in the reports folder
+
+`crew migrate` SHALL move and remove the older files with plain file operations and run no Git command, so that it works the same in a sandbox that blocks writes to `.git` and in a folder that Git does not track. It SHALL touch no file outside the change's `reports/` folder.
+
+#### Scenario: A folder that Git does not track
+- **WHEN** `crew migrate` runs on a change folder outside any Git repository
+- **THEN** it migrates the ledger the same way, and no file outside the change's `reports/` folder changes
