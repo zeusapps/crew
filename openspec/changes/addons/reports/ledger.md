@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-20 10:58
-- Stage: 5. Accepted and committed on the branch; waiting at gate B
+- Updated (UTC): 2026-12-20 11:35
+- Stage: 6. Close: merging into `main`
 - Target: `f3af746` + `files=55 diff=44ec9ed6d40f untracked=12/906e5f9bb143`
-- Waiting for the user: approval of push and merge (gate B)
-- Next: on approval, push the branch, fast-forward `main`, mark step 4 done in the roadmap with F-2 as a small change
+- Waiting for the user: nothing
+- Next: ask the user to approve the archive
 
 ## Current orchestrator
 
@@ -27,6 +27,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-20 09:15 | Step 4 as planned is not the right thing: Crew is "open for extensions and closed for modifications"; not every product needs Azure, "countless reviews and reworks" or extra subagents; Crew is "a set of extra rules the user can configure and extend the base package" | Step 4 becomes a base, settings and add-ons. The roadmap records it |
 | 2026-12-20 09:19 | The split into base and add-ons is right; the default rules of who reviews what, when and how often need "a way to override"; Azure is an add-on | The `review` setting and the `azure` add-on are in this change |
 | 2026-12-20 09:44 | Gate A: "yes, let's give this a try" | The plan is committed and Build 1 starts |
+| 2026-12-20 11:35 | Gate B: "yes", to the question that asked to push `change/addons`, fast-forward `main` and push `main` | Push and merge; archiving waits for its own approval |
 
 ## Runs
 
@@ -171,12 +172,16 @@ Open 0 · deferred 0 · verified 23 · dismissed 1 · duplicate 1
 - PM checks on the final tree: identity `f3af746` + `files=55 diff=44ec9ed6d40f untracked=12/906e5f9bb143`, the same as QA 3 and Analysis 5; `-Verify` passed; `openspec validate --all --strict` passed; the hygiene search over the change, `roles/`, `templates/`, `addons/`, `docs/` and `README.md` found only the contract's own list of secret kinds; `~/.crew`, `~/.codex/agents` and `~/.agents/skills/crew-pm` are still absent.
 - `crew check` is the running app of this change: QA 2 and QA 3 ran it in 105 disposable repositories. Tasks 1.1 to 3.4 are ticked. Task 4.1 is done at closing.
 
+### 2026-12-20 11:35 · Closing
+
+- The user approved the push and the fast-forward of `main` at gate B. Task 4.1 is done: the roadmap shows step 4 done and lists F-2 as a small change. Archiving waits for the user's answer.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
 | F-1 | `install.ps1` ignores an unknown parameter and installs into the real home folder (QA 2's accident). It should reject the call | this change, task 3.4, Build 5 |
-| F-2 | A Pester run can leave `testResults.xml` at the repository root, with the computer and account names; nothing ignores it | `docs/roadmap.md`, small changes |
+| F-2 | A Pester run can leave `testResults.xml` at the repository root, with the computer and account names; nothing ignores it | `docs/roadmap.md`, small changes (added at closing) |
 
 ## Completion
 
@@ -184,5 +189,5 @@ Open 0 · deferred 0 · verified 23 · dismissed 1 · duplicate 1
 - Acceptance: passed on Windows (see History)
 - Findings: 23 verified, 1 dismissed, 1 duplicate; none open, none deferred
 - Gaps not verified: macOS; a live `az` trial (left out by the proposal); no Codex or Claude Code session ran with the new bug hunter agent or the add-ons
-- Commit: the acceptance commit on branch `change/addons`, and its CI run: not run (this repository has no CI workflow)
-- OpenSpec tasks: 1.1 to 3.4 done; 4.1 at closing
+- Commit: acceptance `58be931` and the closing commit on branch `change/addons`, merged into `main` by fast-forward on 2026-12-20, and its CI run: not run (this repository has no CI workflow)
+- OpenSpec tasks: 1.1 to 4.1 done

@@ -14,7 +14,7 @@ Background and measurements: the analysis document "One agent kit for every proj
 | 1. Core kit | Roles, workflow, templates, role contract and profile template extracted from Switchyard, with WorkLog's QA heuristics; build into a Claude Code plugin and Codex user files; `crew check`; OpenSpec version pin | Done: merged on 2026-12-18 with the user's approval, change archived |
 | 2. Ledger | The ledger format as a template and workflow rules; `crew migrate` for older ledgers | Done: merged on 2026-12-19 with the user's approval, change archived |
 | 3. Lighter context | Short hand-backs in plain words, change brief, skill named in assignments, splitting by code area, git safety, screenshots as the profile says; turn limits for roles; the PM's voice and the role names as local extras. The stop at a usage limit is left out (see "Usage limits") | Done: merged on 2026-12-19 with the user's approval, change archived |
-| 4. Add-ons and review settings | A small base that every project gets; review settings in the profile that override the base's defaults (who reviews, when, and how many fix rounds); add-ons that a project turns on, Crew's first two being the bug hunter and Azure through `az`; a project's own add-ons. Planned again by the user's decision of 2026-12-20 (see "Base, settings and add-ons") | Not started |
+| 4. Add-ons and review settings | A small base that every project gets; review settings in the profile that override the base's defaults (who reviews, when, and how many fix rounds); add-ons that a project turns on, Crew's first two being the bug hunter and Azure through `az`; a project's own add-ons. Planned again by the user's decision of 2026-12-20 (see "Base, settings and add-ons") | Done: merged on 2026-12-20 with the user's approval |
 | 4a. OpenSpec 2 | Crew moves from OpenSpec 1.13.1 to the current 2.x release first, then gives the pilot the same version | Not started |
 | 5. Pilot in Switchyard | Switchyard uses the kit instead of its own copy; one change from start to finish; session figures compared | Not started |
 | 6. Overlay mode | Change state in `~/agent-work/<repo>`, team commit rules; trial on the work machine | Not started |
@@ -27,6 +27,7 @@ Small changes, from the reviews of step 2:
 - Templates copied with no "Do not edit" mark, so a file made from a template needs no edit before use (ANALYSIS-004, approved by the user on 2026-12-19). Done: change `templates-without-mark`, merged on 2026-12-19 with the user's approval and archived. It removed the ledger's special case in the build, so ANALYSIS-005 is moot. The rule for the version line is in [the ledger format](ledger.md).
 - A cleanup of `crew.ps1` and its tests before any ledger format 2: one table of finding statuses, one check for "is the ledger current", no repeated test (ANALYSIS-023, 024, 025). Done: change `crew-ps1-cleanup`, merged on 2026-12-19 with the user's approval and archived.
 - A fixed order for the "Not read" items of `crew migrate`, with a test. Today the order of the "was not found" items changes between runs (QA-001 of `crew-ps1-cleanup`). Not started.
+- Keep Pester result files out of the repository: a test run can leave `testResults.xml` at the root, with the computer and account names, and nothing ignores it (F-2 of `addons`). Not started.
 
 ## Shared decisions
 
