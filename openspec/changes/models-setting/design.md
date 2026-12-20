@@ -24,20 +24,21 @@
 - A role's value is a model name, or an object with `model` and an optional `effort`.
 - A role is the developer, QA, the code analyzer, the role of an add-on that is on, or a role that the profile registers. The developer can be named here, unlike in `review`.
 - Models: `haiku`, `sonnet`, `opus`, `fable`. Efforts: `low`, `medium`, `high`, `xhigh`, `max`. These are the values that Claude Code's subagent start accepts.
-- `overrides`: `ask`, `allowed` or `never`. Default `allowed`, which is today's rule.
+- `overrides`: `ask` or `never`. Default `ask`.
 
-Earlier the PM called this key `upgrades`. `overrides` replaces it: "stronger" needs an order of models that Crew does not have, and a cheaper model for a small task is also a change that a thrifty user may want to see.
+The plan first had a third value, `allowed`, which let the PM override on its own judgment with a reason in the ledger, as "Model selection" allowed until now. The code analyzer found that this conflicts with the start tool's rule (ANALYSIS-001), and the user chose `ask` and `never` only (2026-12-20). Earlier the PM called this key `upgrades`. `overrides` replaces it: "stronger" needs an order of models that Crew does not have, and a cheaper model for a small task is also a change that a thrifty user may want to see.
 
 ### 2. How the PM applies it
 
 - On each Claude Code run of a role that the setting names, the PM passes the setting's model, and its effort when it gives one. A role that the setting does not name, or an effort that it does not give, keeps the role default.
-- Any other model or effort for a run is an override. `allowed`: the PM may make it and records the reason in the Override reason cell, as today. `ask`: the PM asks the user first and records the answer. `never`: the PM makes none; when it thinks a run needs one, it tells the user and uses the setting.
+- Any other model or effort for a run is an override. The PM never makes one on its own judgment: Claude Code's subagent start tool says to pass an effort, or a model costlier than the orchestrator's, only when the user or instructions ask. `ask`: the PM asks the user before the run and records the answer in the User decisions. `never`: the PM makes none; when it thinks a run needs one, it tells the user and uses the setting. The rule holds for every role, also when the profile has no `models` setting, and replaces the override of "Model selection".
+- A generous project names its strong models in the setting; the setting is the instruction that lets the PM pass them.
 - The brief records the models of the change: "defaults", or the roles and their models, and `overrides`.
 - In Codex, the setting has no effect. The PM records once in the ledger's History that the setting was not applied, and why.
 
 ### 3. The checks
 
-`crew check` reports an error for: a `models` value that is not one object; a key that is not `overrides` and not a role of decision 1; a role value that is not a model name or an object with `model` and an optional `effort`; an unknown model or effort; an `overrides` value other than the three. The lists of models, efforts and `overrides` values are tables in `crew.ps1`.
+`crew check` reports an error for: a `models` value that is not one object; a key that is not `overrides` and not a role of decision 1; a role value that is not a model name or an object with `model` and an optional `effort`; an unknown model or effort; an `overrides` value other than `ask` and `never`. The lists of models, efforts and `overrides` values are tables in `crew.ps1`.
 
 ### 4. Where the text goes
 

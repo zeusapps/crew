@@ -2,7 +2,7 @@
 
 This is an example for Crew's tests and for the pilot. It is made from Switchyard's facts at commit `07aa7ec`, and it is not installed anywhere.
 
-A profile adds to Crew's rules. It never removes or relaxes a rule of Crew. Where it contradicts Crew, the PM follows Crew and tells the user. Settings such as `review` are the exception: they override a default of the workflow.
+A profile adds to Crew's rules. It never removes or relaxes a rule of Crew. Where it contradicts Crew, the PM follows Crew and tells the user. Settings such as `review` and `models` are the exception: they override a default of the workflow.
 
 ## Product
 
@@ -91,6 +91,12 @@ Screenshots: of the changed screens of the interface, in light and dark mode. Fo
     { "name": "macOS", "checks": ["restore", "build", "dotnet tests", "interface tests"] }
   ],
   "clients": ["claude-code", "codex"],
+  "models": {
+    "developer": "sonnet",
+    "qa": "sonnet",
+    "code-analyzer": { "model": "sonnet", "effort": "medium" },
+    "overrides": "ask"
+  },
   "commits": { "defaultBranch": "main", "ciCheck": "Validate" },
   "roles": [],
   "skills": []

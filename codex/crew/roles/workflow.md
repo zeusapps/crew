@@ -44,7 +44,7 @@ Write the change brief, `brief.md` from `~/.crew/templates/brief.md`, in the cha
 Crew has three layers.
 
 - **Base:** the rules that no setting or add-on changes. Examples: the role contract, the user's gates, the ledger, the severity gate, the four-agent limit, and one independent review of each finished change before gate B.
-- **Settings:** a short list of base defaults that the profile may override. The one setting now is `review`.
+- **Settings:** a short list of base defaults that the profile may override. The settings now are `review` and `models`.
 - **Add-ons:** rules that a project turns on. An add-on adds rules to the base. It never relaxes one and it never changes a setting.
 
 ### The `review` setting
@@ -57,11 +57,21 @@ The profile's settings may hold `"review": { "groups": [...], "final": [...], "f
 
 A role in `groups` or `final` is `qa`, `code-analyzer`, the role of an add-on that is on, or a role that the profile registers. The developer is not a reviewer. You may still review small groups together with the final target.
 
+### The `models` setting
+
+The profile's settings may hold `"models": { "<role>": <model or { "model": <model>, "effort": <effort> }>, "overrides": "ask" | "never" }`. Each entry is optional. A key is a role or `overrides`. A role is the developer, QA, the code analyzer, the role of an add-on that is on, or a role that the profile registers. The models are `haiku`, `sonnet`, `opus` and `fable`. The efforts are `low`, `medium`, `high`, `xhigh` and `max`.
+
+- Role defaults in Claude Code (the `claude-model` and `claude-effort` of the role files): developer and QA run on `sonnet`. The code analyzer and the bug hunter run on `opus` with effort `high`. A role that the setting does not name, or an effort that it does not give, keeps its default.
+- Each Claude Code run of a role that the setting names: pass the setting's model, and its effort when it gives one. The start tool takes an effort, or a model costlier than yours, only when the user or the instructions ask for it. The setting is such an instruction, and only for its own values.
+- Any other model or effort for a run is an override. You never make one on your own judgment, for any role, also when the profile has no `models` setting. With `ask` (the default), ask the user before the run and record the answer in the User decisions and the Override reason cell. With `never`, make none: when a run seems to need one, tell the user and use the setting.
+- Record the models of the change in the brief: "defaults", or the roles with their models, and `overrides`.
+- Codex does not apply the setting, because its role files pin the model and the effort. Record once in the ledger's History that you did not apply it, and why.
+
 ### Add-ons
 
 - The profile's `addons` setting lists the add-ons that are on. An add-on that it does not list is off: no agent reads it.
 - A Crew add-on is in `~/.crew/addons/<name>/addon.md`. A project add-on is in `.agents/addons/<name>/addon.md`. The file's front matter gives the readers of its rules.
-- Put the review settings of the change, and the path and readers of each add-on that is on, in the brief.
+- Put the review settings, and the path and readers of each add-on that is on, in the brief (the models go there too, see "The `models` setting").
 - Start the role that an add-on turns on only when that add-on is on, and only where the `review` setting names it.
 
 ## Review target identity
@@ -105,7 +115,7 @@ Severities are `critical`, `warning`, `suggestion`; record blocking disposition 
 
 ## Model selection
 
-Concrete model values and reasoning effort are declared only in the role definitions that Crew installs for each client: developer and QA use a cost-efficient model, and the code analyzer uses the strongest reasoning model with high effort. A specialist runs on its role default unless the assignment records an override. To override one assignment where the client honors it, pass the per-invocation model setting and record the model and rationale in the Override reason cell of that run's row; Codex pinned roles do not honor it (see "Known client restrictions" in `~/.crew/docs/how-to.md`), so record that no override was applied. Do not change `CLAUDE_CODE_SUBAGENT_MODEL` or other personal settings. Reports record the resolved model ID, not only the alias. If a client lacks per-role model configuration, its roles inherit the parent model and the gap is recorded under the restriction rule in Reports and evidence.
+Concrete model values and reasoning effort are declared in the role definitions that Crew installs for each client. The profile's `models` setting changes them for Claude Code; "The `models` setting" above gives the defaults and the rules. A specialist runs on its role default, or on the model of the setting, unless the assignment records an override. An override follows `overrides` in "The `models` setting"; Codex pinned roles do not honor it (see "Known client restrictions" in `~/.crew/docs/how-to.md`), so record that no override was applied. Do not change `CLAUDE_CODE_SUBAGENT_MODEL` or other personal settings. Reports record the resolved model ID, not only the alias. If a client lacks per-role model configuration, its roles inherit the parent model and the gap is recorded under the restriction rule in Reports and evidence.
 
 ## Mixed-client operation
 

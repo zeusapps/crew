@@ -8,8 +8,9 @@ Claude Code is the user's main client; Codex runs only locally (2026-12-20). The
 
 ## What Changes
 
-- A new profile setting `models`: for each role, a model, or a model and an effort; and `overrides`, which says whether the PM may run a role on anything else: `ask`, `allowed` or `never`.
+- A new profile setting `models`: for each role, a model, or a model and an effort; and `overrides`, which says whether the PM may ask the user to run a role on anything else: `ask` (the default) or `never`. The PM never picks another model or effort on its own judgment (the user's decision of 2026-12-20, ANALYSIS-001).
 - The PM passes the setting's model and effort on every Claude Code run of a role that the setting names. A role that it does not name keeps its role default.
+- The same rule replaces today's "Model selection" override for every role: an override needs the user's answer.
 - `crew check` reports a `models` setting with an unknown role, model, effort or `overrides` value.
 - The workflow, the PM role, the brief and profile templates and the how-to describe the setting.
 

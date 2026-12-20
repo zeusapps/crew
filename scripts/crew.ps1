@@ -10,7 +10,8 @@ or add-ons that use a Crew name or the `crew` prefix, roles that the profile doe
 Crew does not define (the old keys optionalRoles and reviewTier get a message with the key to use), add-ons
 that the profile turns on but no folder holds, an addon.md with wrong front matter, an add-on whose profile
 section is missing, a review setting with a role that is not a reviewer that is on, a review.final without qa,
-a review.fixRounds outside 1 to 5, OpenSpec versions that differ, a missing OpenSpec workflow skill, and a
+a review.fixRounds outside 1 to 5, a models setting that is not one object, names a role that is not on, or holds an
+unknown model, effort or overrides value, OpenSpec versions that differ, a missing OpenSpec workflow skill, and a
 missing `skillsScope: project` in openspec/config.yaml. For OpenSpec skills without a generatedBy line (OpenSpec 2),
 it runs `openspec update --dry-run --json <repository>` once, and warns when the result lists a change to a file in the repository (a change to a file in the home folder does not count). When the dry run fails, the warning gives the CLI's message.
 It reads and never writes.
@@ -97,7 +98,7 @@ $Headings = @('Product', 'Commands', 'Layout', 'Product rules', 'Scope of robust
     'Settings and extensions')
 
 # The keys of the settings block (design decision 5).
-$SettingsKeys = @('addons', 'review', 'platforms', 'clients', 'commits', 'roles', 'skills')
+$SettingsKeys = @('addons', 'review', 'models', 'platforms', 'clients', 'commits', 'roles', 'skills')
 $EntryKeys = @{
     platforms = @('name', 'checks')
     commits   = @('defaultBranch', 'ciCheck')
@@ -115,6 +116,10 @@ $AddonRequired = @('name', 'description', 'readers')
 $AddonOptional = @('role', 'section')
 # Reviewers that need no add-on.
 $BaseReviewers = @('qa', 'code-analyzer')
+# The values of the `models` setting: what Claude Code's subagent start accepts, and the `overrides` values.
+$ModelNames = @('haiku', 'sonnet', 'opus', 'fable')
+$EffortNames = @('low', 'medium', 'high', 'xhigh', 'max')
+$OverrideValues = @('ask', 'never')
 # ---------------------------------------------------------------------------------------------------------
 
 $problems = [System.Collections.Generic.List[object]]::new()
@@ -308,10 +313,55 @@ function Test-Addons([string]$Kit, $Profile) {
         }
     }
 
+    $allowed = @($BaseReviewers) + @($on | Where-Object { $roleOf.ContainsKey($_) } | ForEach-Object { $roleOf[$_] }) + @($Profile.Names)
+
+    # The models setting (design decision 3): one object. The developer may be named here, unlike in `review`.
+    # It is read as one value, so a list is not unrolled into entries that pass.
+    if ($settings.Contains('models')) {
+        $models = $settings['models']
+        if ($models -isnot [System.Collections.IDictionary]) {
+            Add-Problem 'error' $file "The setting 'models' must be one object. Fix the json."
+        } else {
+            $modelRoles = @('developer') + $allowed
+            $modelList = $ModelNames -join ', '
+            $effortList = $EffortNames -join ', '
+            foreach ($key in $models.Keys) {
+                $value = $models[$key]
+                if ($key -ceq 'overrides') {
+                    if ($value -isnot [string] -or $OverrideValues -cnotcontains $value) {
+                        Add-Problem 'error' $file "The 'models.overrides' entry must be one of: $($OverrideValues -join ', '). Fix the value."
+                    }
+                    continue
+                }
+                if ($modelRoles -cnotcontains $key) {
+                    $owner = @($roleOf.Keys | Where-Object { $roleOf[$_] -ceq $key })
+                    $fix = if ($owner.Count -gt 0) { "The role is not on. Add '$($owner[0])' to 'addons', or remove the key." } else { "Use developer, qa, code-analyzer, the role of an add-on that is on, a role that the profile registers, or overrides." }
+                    Add-Problem 'error' $file "The key '$key' in 'models' is not a role that is on. $fix"
+                    continue
+                }
+                if ($value -is [string]) { $value = [ordered]@{ model = $value } }
+                if ($value -isnot [System.Collections.IDictionary]) {
+                    Add-Problem 'error' $file "The value of '$key' in 'models' must be a model name or an object with 'model' and an optional 'effort'. Fix the json."
+                    continue
+                }
+                Test-Keys $value @('model', 'effort') "The value of '$key' in 'models'"
+                if (-not $value.Contains('model')) {
+                    Add-Problem 'error' $file "The value of '$key' in 'models' has no 'model'. Add one of: $modelList."
+                } elseif ($value['model'] -isnot [string] -or $ModelNames -cnotcontains $value['model']) {
+                    $what = if ($value['model'] -is [string]) { "The model '$($value['model'])' of '$key' in 'models' is not known. Use one of: $modelList." } else { "The model of '$key' in 'models' must be a text, one of: $modelList." }
+                    Add-Problem 'error' $file $what
+                }
+                if ($value.Contains('effort') -and ($value['effort'] -isnot [string] -or $EffortNames -cnotcontains $value['effort'])) {
+                    $what = if ($value['effort'] -is [string]) { "The effort '$($value['effort'])' of '$key' in 'models' is not known. Use one of: $effortList." } else { "The effort of '$key' in 'models' must be a text, one of: $effortList." }
+                    Add-Problem 'error' $file $what
+                }
+            }
+        }
+    }
+
     if (-not $settings.Contains('review')) { return }
     $review = $settings['review']
     if ($review -isnot [System.Collections.IDictionary]) { return }
-    $allowed = @($BaseReviewers) + @($on | Where-Object { $roleOf.ContainsKey($_) } | ForEach-Object { $roleOf[$_] }) + @($Profile.Names)
     foreach ($key in 'groups', 'final') {
         if (-not $review.Contains($key)) { continue }
         if (-not (Test-StringList $review[$key])) {

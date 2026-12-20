@@ -6,7 +6,7 @@ Every assignment names this file. Where an assignment differs from the brief, th
 
 - Change root: `D:\Code\ZeusApps.Crew\openspec\changes\models-setting`
 - Branch: `change/models-setting`
-- Base commit: <the plan commit, set at gate A>
+- Base commit: `214261f`
 
 ## Goal
 

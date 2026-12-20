@@ -300,6 +300,93 @@ Describe 'crew check' {
         (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
     }
 
+    It 'accepts a thrifty models setting, with the developer and an effort' {
+        $models = '"models": { "developer": "sonnet", "qa": "sonnet", "code-analyzer": { "model": "sonnet", "effort": "medium" }, "importer": "opus", "overrides": "ask" }'
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', "`"addons`": [], $models")
+        $result = Invoke-Check $script:Fixture
+        $result.Text | Should -Match 'no problems'
+        $result.Code | Should -Be 0
+        foreach ($good in '{}', '{ "overrides": "never", "qa": { "model": "fable" }, "developer": { "model": "haiku", "effort": "max" } }') {
+            Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', "`"models`": $good")
+            (Invoke-Check $script:Fixture).Text | Should -Match 'no problems' -Because $good
+        }
+    }
+
+    It 'reports an unknown model, naming the value and the allowed models' {
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', '"models": { "qa": "gpt-6" }')
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 1
+        $result.Text | Should -Match "error: \.agents/profile\.md: The model 'gpt-6' of 'qa' in 'models' is not known\. Use one of: haiku, sonnet, opus, fable"
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', '"models": { "qa": { "model": "gpt-6" }, "developer": { "effort": "low" } }')
+        $text = (Invoke-Check $script:Fixture).Text
+        $text | Should -Match "The model 'gpt-6' of 'qa' in 'models' is not known"
+        $text | Should -Match "The value of 'developer' in 'models' has no 'model'"
+    }
+
+    It 'compares keys and values with the case, and reports a model or effort that is not text' {
+        $bad = '"models": { "QA": "sonnet", "Overrides": "ask", "developer": "Sonnet", "qa": { "Model": "sonnet" }, "code-analyzer": { "model": ["sonnet"], "effort": "High" }, "importer": { "model": "opus", "effort": ["high"] } }'
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', $bad)
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 1
+        $text = $result.Text
+        $text | Should -Match "The key 'QA' in 'models' is not a role that is on"
+        $text | Should -Match "The key 'Overrides' in 'models' is not a role that is on"
+        $text | Should -Match "The model 'Sonnet' of 'developer' in 'models' is not known"
+        $text | Should -Match "The value of 'qa' in 'models' has the key 'Model'"
+        $text | Should -Match "The value of 'qa' in 'models' has no 'model'"
+        $text | Should -Match "The model of 'code-analyzer' in 'models' must be a text, one of: haiku"
+        $text | Should -Not -Match "The model 'sonnet' of 'code-analyzer'"
+        $text | Should -Match "The effort 'High' of 'code-analyzer' in 'models' is not known"
+        $text | Should -Match "The effort of 'importer' in 'models' must be a text, one of: low"
+    }
+
+    It 'reports an unknown effort and an unknown key in a role value' {
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', '"models": { "qa": { "model": "sonnet", "effort": "extreme", "color": 1 } }')
+        $text = (Invoke-Check $script:Fixture).Text
+        $text | Should -Match "The effort 'extreme' of 'qa' in 'models' is not known\. Use one of: low, medium, high, xhigh, max"
+        $text | Should -Match "The value of 'qa' in 'models' has the key 'color'"
+    }
+
+    It 'reports a role that is not on, with the add-on to turn on' {
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', '"models": { "bug-hunter": "sonnet" }')
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 1
+        $result.Text | Should -Match "error: \.agents/profile\.md: The key 'bug-hunter' in 'models' is not a role that is on\. The role is not on\. Add 'bug-hunter' to 'addons'"
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', '"addons": ["bug-hunter"], "models": { "bug-hunter": "opus" }')
+        (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', '"models": { "pm": "opus", "nobody": "opus" }')
+        $text = (Invoke-Check $script:Fixture).Text
+        $text | Should -Match "The key 'pm' in 'models' is not a role that is on"
+        $text | Should -Match "The key 'nobody' in 'models' is not a role that is on"
+    }
+
+    It 'reports an overrides value other than ask and never, also the removed value allowed' {
+        foreach ($bad in '"allowed"', '1', '"Ask"') {
+            Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', "`"models`": { `"overrides`": $bad }")
+            $result = Invoke-Check $script:Fixture
+            $result.Code | Should -Be 1 -Because $bad
+            $result.Text | Should -Match "'models\.overrides' entry must be one of: ask, never" -Because $bad
+        }
+    }
+
+    It 'reports a role value that is not a model name or an object' {
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', '"models": { "qa": 1, "developer": true, "code-analyzer": ["sonnet"], "importer": null }')
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 1
+        foreach ($role in 'qa', 'developer', 'code-analyzer', 'importer') {
+            $result.Text | Should -Match "The value of '$role' in 'models' must be a model name or an object"
+        }
+    }
+
+    It 'reports a models setting that is not one object, and does not unroll a list' {
+        foreach ($bad in '[{ "qa": "sonnet" }]', '"sonnet"', '[]', '1') {
+            Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', "`"models`": $bad")
+            $result = Invoke-Check $script:Fixture
+            $result.Code | Should -Be 1 -Because $bad
+            $result.Text | Should -Match "The setting 'models' must be one object" -Because $bad
+        }
+    }
+
     It 'reports a missing profile' {
         Remove-Item -LiteralPath (Join-Path $script:Fixture '.agents/profile.md')
         $result = Invoke-Check $script:Fixture

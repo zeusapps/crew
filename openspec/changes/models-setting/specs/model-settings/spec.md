@@ -2,7 +2,7 @@
 
 ### Requirement: The models setting
 
-The profile's settings MAY hold a `models` object. Each key SHALL be `overrides` or a role: the developer, QA, the code analyzer, the role of an add-on that is on, or a registered role. A role's value SHALL be a model name, or an object with `model` and an optional `effort`. The models SHALL be `haiku`, `sonnet`, `opus` and `fable`; the efforts `low`, `medium`, `high`, `xhigh` and `max`. `overrides` SHALL be `ask`, `allowed` or `never`, with the default `allowed`.
+The profile's settings MAY hold a `models` object. Each key SHALL be `overrides` or a role: the developer, QA, the code analyzer, the role of an add-on that is on, or a registered role. A role's value SHALL be a model name, or an object with `model` and an optional `effort`. The models SHALL be `haiku`, `sonnet`, `opus` and `fable`; the efforts `low`, `medium`, `high`, `xhigh` and `max`. `overrides` SHALL be `ask` or `never`, with the default `ask`.
 
 #### Scenario: A thrifty pet project
 - **WHEN** a profile sets `"models": { "developer": "sonnet", "code-analyzer": { "model": "sonnet", "effort": "medium" }, "overrides": "ask" }`
@@ -10,7 +10,7 @@ The profile's settings MAY hold a `models` object. Each key SHALL be `overrides`
 
 ### Requirement: The PM applies the models setting in Claude Code
 
-On each Claude Code run of a role that the setting names, the PM SHALL pass the setting's model, and its effort when the setting gives one. A role or an effort that the setting does not name SHALL keep the role default. Any other model or effort is an override: with `allowed` the PM records its reason; with `ask` it asks the user first; with `never` it makes none. The brief SHALL record the models of the change.
+On each Claude Code run of a role that the setting names, the PM SHALL pass the setting's model, and its effort when the setting gives one. A role or an effort that the setting does not name SHALL keep the role default. Any other model or effort is an override, which the PM SHALL NOT make on its own judgment: with `ask` it asks the user first; with `never` it makes none. The brief SHALL record the models of the change.
 
 #### Scenario: A role the setting names
 - **WHEN** the setting names `"code-analyzer": { "model": "sonnet", "effort": "medium" }` and the PM starts a code analyzer run in Claude Code
