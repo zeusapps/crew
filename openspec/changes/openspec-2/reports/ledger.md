@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-20 15:11
-- Stage: 5. Build commit made; waiting at gate B
-- Target: `4f71ccc` + `files=80 diff=5cb9247ef3e4 untracked=21/9b2c42d4bde8` (paths of the brief plus `opsx`)
-- Waiting for the user: approval to push `change/openspec-2`, fast-forward `main` and push it (gate B)
-- Next: on approval, push and merge, then task 4.1 (roadmap) in a close commit; the archive needs its own approval
+- Updated (UTC): 2026-12-20 15:13
+- Stage: 6. Merged; waiting for approval to archive
+- Target: `main` at the close commit
+- Waiting for the user: approval to archive the change
+- Next: on approval, `openspec archive openspec-2 --yes`, fill the Purpose of any new main spec, validate, commit, push
 
 ## Current orchestrator
 
@@ -28,6 +28,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-20 11:45 | Upgrade the OpenSpec CLI on this machine to 2.4.1: "Yes. go ahead" | The PM installed 2.4.1 during planning |
 | 2026-12-20 11:53 | Project or global skills: "I don't know, it's hard to maintain. Each approach have pros and cons" | No choice in this change: every repository keeps project skills; the roadmap records the open question for step 6 |
 | 2026-12-20 12:00 | "okay, let's put skills on the project level", to the plan at gate A | Gate A approved with the decision: skills stay in each project, `skillsScope: project`, and `crew check` warns without it. The plan, the roadmap and the brief say so; Build 1 starts |
+| 2026-12-20 15:12 | "yes" to gate B | Push the branch, fast-forward `main`, push; close commit for task 4.1 |
 
 ## Runs
 
@@ -132,11 +133,16 @@ Open 0 · deferred 1 · verified 9 · dismissed 1 · duplicate 0
 - All findings closed: 9 verified, 1 dismissed (ANALYSIS-043), 1 deferred (ANALYSIS-005 as F-1). Last full Pester run: 113/113 (Build 5); Build 6 changed only help text and ran Check and Build tests, 82/82.
 - Build commit made on `change/openspec-2`. No CI workflow exists in the repository.
 
+### 2026-12-20 15:13 · Gate B and close
+
+- The user approved gate B ("yes", 15:12). The PM pushed `change/openspec-2`, fast-forwarded `main` to `0badddc` and pushed it.
+- Task 4.1: the roadmap marks step 4a done and lists F-1 and F-2 as small changes. Close commit on the branch, fast-forwarded to `main`.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
-| F-1 | ANALYSIS-005: drop the `generatedBy` comparison in `crew check` once no repository has 1.x skills; the dry run already finds them. Needs a spec change | Roadmap, after the last repository moves to 2.4.1 |
+| F-1 | ANALYSIS-005: drop the `generatedBy` comparison in `crew check` once no repository has 1.x skills; the dry run already finds them. Needs a spec change | Roadmap, small changes |
 | F-2 | `Get-Help` does not show the help of `scripts/crew.ps1`: `#Requires -Version 7.0` comes before the `<#` block (Analysis 5; older than this change, also at `4f71ccc`) | Roadmap, small changes |
 
 ## Completion
@@ -145,5 +151,5 @@ Open 0 · deferred 1 · verified 9 · dismissed 1 · duplicate 0
 - Acceptance: QA 2 and Analysis 3 to 5 on the final target; all scenarios passed
 - Findings: 9 verified, 1 dismissed, 1 deferred (F-1); none open
 - Gaps not verified: a live Claude Code session with the `opsx` plugin; macOS; the Codex client; the other repositories (they keep 1.13.1 skills until each is updated)
-- Commit: the build commit on `change/openspec-2`, and its CI run: none, the repository has no CI workflow
-- OpenSpec tasks: 1.1-3.2 done; 4.1 after gate B
+- Commit: `0badddc` (build), merged to `main` on 2026-12-20, then the close commit, and its CI run: none, the repository has no CI workflow
+- OpenSpec tasks: all done

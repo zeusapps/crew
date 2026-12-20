@@ -20,4 +20,4 @@ Each group is one developer assignment, and the groups run one after the other: 
 
 ## 4. Close
 
-- [ ] 4.1 Update `docs/roadmap.md`: mark step 4a done with the date and the user's approval. Verify: the Status table shows step 4a done, and the open question on project or global skills is in "Open questions".
+- [x] 4.1 Update `docs/roadmap.md`: mark step 4a done with the date and the user's approval. Verify: the Status table shows step 4a done, and the open question on project or global skills is in "Open questions".

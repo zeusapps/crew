@@ -15,7 +15,7 @@ Background and measurements: the analysis document "One agent kit for every proj
 | 2. Ledger | The ledger format as a template and workflow rules; `crew migrate` for older ledgers | Done: merged on 2026-12-19 with the user's approval, change archived |
 | 3. Lighter context | Short hand-backs in plain words, change brief, skill named in assignments, splitting by code area, git safety, screenshots as the profile says; turn limits for roles; the PM's voice and the role names as local extras. The stop at a usage limit is left out (see "Usage limits") | Done: merged on 2026-12-19 with the user's approval, change archived |
 | 4. Add-ons and review settings | A small base that every project gets; review settings in the profile that override the base's defaults (who reviews, when, and how many fix rounds); add-ons that a project turns on, Crew's first two being the bug hunter and Azure through `az`; a project's own add-ons. Planned again by the user's decision of 2026-12-20 (see "Base, settings and add-ons") | Done: merged on 2026-12-20 with the user's approval, change archived |
-| 4a. OpenSpec 2 | Crew moves from OpenSpec 1.13.1 to 2.4.1 first, then gives the pilot the same version. The `/opsx:` commands stay in Claude Code through a small `opsx` plugin, as the user asked on 2026-12-20 | Not started |
+| 4a. OpenSpec 2 | Crew moves from OpenSpec 1.13.1 to 2.4.1 first, then gives the pilot the same version. The `/opsx:` commands stay in Claude Code through a small `opsx` plugin, as the user asked on 2026-12-20 | Done: merged on 2026-12-20 with the user's approval. Switchyard, WorkLog and Bell Tower keep 1.13.1 skills until each is updated; `crew check` warns there |
 | 5. Pilot in Switchyard | Switchyard uses the kit instead of its own copy; one change from start to finish; session figures compared | Not started |
 | 6. Overlay mode | Change state in `~/agent-work/<repo>`, team commit rules; trial on the work machine | Not started |
 | 7. Roll-out | Bell Tower, then WorkLog | Not started |
@@ -28,6 +28,8 @@ Small changes, from the reviews of step 2:
 - A cleanup of `crew.ps1` and its tests before any ledger format 2: one table of finding statuses, one check for "is the ledger current", no repeated test (ANALYSIS-023, 024, 025). Done: change `crew-ps1-cleanup`, merged on 2026-12-19 with the user's approval and archived.
 - A fixed order for the "Not read" items of `crew migrate`, with a test. Today the order of the "was not found" items changes between runs (QA-001 of `crew-ps1-cleanup`). Not started.
 - Keep Pester result files out of the repository: a test run can leave `testResults.xml` at the root, with the computer and account names, and nothing ignores it (F-2 of `addons`). Not started.
+- Drop the `generatedBy` comparison in `crew check` once no repository has OpenSpec 1.x skills; the dry run of `openspec update` already finds them. Needs a spec change (F-1 of `openspec-2`). Not started.
+- Make `Get-Help scripts/crew.ps1` show the help: `#Requires -Version 7.0` comes before the `<#` block, so PowerShell does not read it (F-2 of `openspec-2`). Not started.
 
 ## Shared decisions
 
