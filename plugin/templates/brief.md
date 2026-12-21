@@ -6,7 +6,8 @@ Every assignment names this file. Where an assignment differs from the brief, th
 
 - Change root: <absolute path of the change folder>
 - Branch: <branch name>
-- Base commit: <commit>
+- Worktree: <absolute path of the worktree, or "none: the main checkout">
+- Base commit: <a commit of the base branch>
 
 ## Goal
 

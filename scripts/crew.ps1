@@ -14,6 +14,9 @@ a review.fixRounds outside 1 to 5, a models setting that is not one object, name
 unknown model, effort or overrides value, OpenSpec versions that differ, a missing OpenSpec workflow skill, and a
 missing `skillsScope: project` in openspec/config.yaml. For OpenSpec skills without a generatedBy line (OpenSpec 2),
 it runs `openspec update --dry-run --json <repository>` once, and warns when the result lists a change to a file in the repository (a change to a file in the home folder does not count). When the dry run fails, the warning gives the CLI's message.
+For each open change, it warns when the Now block's Stage line of the current ledger does not start with a stage
+number and a dot ("1. " to "6. ") or with "Gate A" or "Gate B". In a Git repository (.git is a folder or a file) with
+commits.defaultBranch set, it warns when the branch is neither a local branch nor a branch of origin.
 It reads and never writes.
 Crew's add-ons are the folders of <kit>/addons/. A project's add-ons are in .agents/addons/<name>/addon.md.
 Each problem is one line: "<error|warning>: <file>: <what to do>". File paths are relative to the repository.
@@ -23,7 +26,8 @@ crew.ps1 migrate <change folder>
 Brings an older ledger of an open change to the current format, once. It reads the ledger's first line and the
 kit's templates/ledger.md. When the ledger is current it changes nothing. When the change has no older ledger it
 says so. Otherwise it writes reports/ledger.md, keeps the older text word for word in a section at the end,
-fills the Current orchestrator, Runs and Findings sections where it can read the older ledger, and removes the
+fills the Current orchestrator, Runs and Findings sections where it can read the older ledger, writes the first
+History entry (the UTC time, `crew migrate`, the summary lines and the Not read line), and removes the
 older files. It lists what it did not read. It writes only in the change's reports/ folder and runs no Git
 command. A folder under openspec/changes/archive/ is an error: archived changes keep their ledgers.
 Exit code: 0 for a migration, a current ledger or nothing to migrate, 1 for an error, 2 for a usage error.
@@ -36,12 +40,16 @@ For tests only. Used as the installed OpenSpec CLI version instead of running `o
 
 .PARAMETER OpenSpecDryRun
 For tests only. Used as the output of `openspec update --dry-run --json` instead of running the command.
+
+.PARAMETER Now
+For tests only. Used as the time in the first History entry of `migrate` (format yyyy-MM-dd HH:mm) instead of the UTC time.
 #>
 param(
     [Parameter(Position = 0)][string]$Command,
     [Parameter(Position = 1)][string]$Target,
     [string]$OpenSpecVersion,
-    [string]$OpenSpecDryRun
+    [string]$OpenSpecDryRun,
+    [string]$Now
 )
 
 $ErrorActionPreference = 'Stop'
@@ -818,10 +826,20 @@ function Invoke-Migrate([string]$Folder, [string]$Shown) {
                 $summary['Findings'] = "$($rows.Count) finding(s): $plain"
             }
         }
+        if ($section.Heading -eq 'History') { $historyIndex = $chunks.Count }
         $chunks.Add(@("## $($section.Heading)", '') + $body)
     }
     foreach ($name in $Format0Sections.Values) {
         if (-not (& $find $name)) { $notRead.Add("section '$name' was not found") }
+    }
+    $notReadLine = if ($notRead.Count -eq 0) { 'Not read: nothing.' } else { "Not read (kept only under 'Before format $number'): $($notRead -join '; ')." }
+    # The first History entry is the migration itself: the UTC time, then the summary lines and the Not read line.
+    if ($null -ne $historyIndex) {
+        $stamp = if ($Now) { $Now } else { [DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm', [cultureinfo]::InvariantCulture) }
+        $entry = @("## History", '', "### $stamp · crew migrate", '')
+        foreach ($key in $summary.Keys) { $entry += "- ${key}: $($summary[$key])." }
+        $entry += "- $notReadLine"
+        $chunks[$historyIndex] = $entry
     }
     $before = @("## Before format $number", '', 'The older ledger and handoff, word for word. The PM reads them to fill the Now block and the User decisions.', '')
     $before += Format-Embedded $Format0.Ledger $oldText
@@ -837,9 +855,8 @@ function Invoke-Migrate([string]$Folder, [string]$Shown) {
     & $say "crew migrate: $Shown`: migrated format 0 to format $number."
     & $say "Wrote reports/ledger.md. Removed reports/$($removed -replace ', ', ', reports/')."
     foreach ($key in $summary.Keys) { & $say "${key}: $($summary[$key])." }
-    if ($notRead.Count -eq 0) { & $say 'Not read: nothing.' }
-    else { & $say "Not read (kept only under 'Before format $number'): $($notRead -join '; ')." }
-    & $say 'Next: the PM fills the Now block and the User decisions from the older text, and adds a History entry for the migration.'
+    & $say $notReadLine
+    & $say 'Next: the PM fills the Now block and the User decisions from the older text.'
     return 0
 }
 
@@ -850,10 +867,37 @@ function Test-Ledgers {
         $reports = Join-Path $dir.FullName 'reports'
         if (-not (Test-Path -LiteralPath $reports -PathType Container)) { continue }
         if (@(Get-ChildItem -LiteralPath $reports -File -Recurse).Count -eq 0) { continue }
-        if ((Get-LedgerState $reports $version).Current) { continue }
         $folder = Get-Relative $dir.FullName
-        Add-Problem 'warning' $folder "The change's ledger is missing or is not in the current format. Run: crew.ps1 migrate $folder"
+        if (-not (Get-LedgerState $reports $version).Current) {
+            Add-Problem 'warning' $folder "The change's ledger is missing or is not in the current format. Run: crew.ps1 migrate $folder"
+            continue
+        }
+        # The Stage line of the Now block starts with a stage number and a dot, or with Gate A or Gate B.
+        # Only the number or the gate is checked, not the stage name (design decision 8).
+        $lines = [System.IO.File]::ReadAllText((Join-Path $reports 'ledger.md')) -split "`r?`n"
+        $now = @((Split-Sections $lines).Sections | Where-Object { $_.Heading -ceq 'Now' })[0]
+        if (-not $now) { continue }
+        $line = @($now.Lines | Where-Object { $_ -match '^- Stage:' })[0]
+        if ($line -and $line -notmatch '^- Stage: (([1-6]\. )|(Gate [AB]))') {
+            Add-Problem 'warning' $folder "The Stage line of the ledger's Now block must start with a stage number and name of the PM loop ('1. Plan' to '6. Close'), or with 'Gate A' or 'Gate B'. It is: '$($line.Trim())'"
+        }
     }
+}
+
+# Warns when commits.defaultBranch names no local branch and no branch of origin. Reads Git only.
+function Test-BaseBranch($Profile) {
+    if (-not $Profile) { return }
+    if (-not (Test-Path -LiteralPath (Join-Path $script:Repo '.git'))) { return }
+    $commits = $Profile.Settings['commits']
+    if ($commits -isnot [System.Collections.IDictionary] -or -not $commits.Contains('defaultBranch')) { return }
+    $branch = $commits['defaultBranch']
+    if ($branch -isnot [string] -or $branch -eq '') { return }
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return }
+    foreach ($ref in "refs/heads/$branch", "refs/remotes/origin/$branch") {
+        & git -C $script:Repo rev-parse --verify --quiet $ref *> $null
+        if ($LASTEXITCODE -eq 0) { return }
+    }
+    Add-Problem 'warning' '.agents/profile.md' "commits.defaultBranch is '$branch', but this repository has no local branch and no origin branch of that name. Fix the name, or create or fetch the branch."
 }
 # ---------------------------------------------------------------------------------------------------------
 
@@ -901,6 +945,7 @@ function Invoke-Check {
     foreach ($dir in Get-Folders '.agents/addons') { Test-Shadow 'addon' $dir.Name ".agents/addons/$($dir.Name)" }
 
     Test-Ledgers
+    Test-BaseBranch $profile
     Test-Versions $pin
 
     foreach ($problem in $problems) { [Console]::Out.WriteLine("$($problem.Kind): $($problem.File): $($problem.Text)") }

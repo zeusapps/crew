@@ -1,3 +1,25 @@
+## MODIFIED Requirements
+
+### Requirement: Claude Code plugin
+
+The repository SHALL be a Claude Code plugin marketplace. Its plugin `crew` SHALL contain the agents `developer`, `qa`, `code-analyzer` and `bug-hunter`, each with its model and with its effort where the role sets one, the PM output style without forcing it, a `pm` skill, the review identity script, and Crew's add-ons in `addons/`. The `pm` skill SHALL load the workflow and give the paths of the kit's files.
+
+#### Scenario: Agents in a session
+- **WHEN** Claude Code starts with the plugin folder loaded, and the user asks which subagents the session can start
+- **THEN** the session lists `crew:developer`, `crew:qa`, `crew:code-analyzer` and `crew:bug-hunter`
+
+#### Scenario: A repository selects the PM output style
+- **WHEN** a repository's settings select the output style `crew:PM` and a session starts there
+- **THEN** the session follows the PM role from its first message, before any skill runs
+
+#### Scenario: Output style is optional
+- **WHEN** the plugin is enabled and the user did not choose the PM output style
+- **THEN** the session keeps the user's output style
+
+#### Scenario: Add-ons copied unchanged
+- **WHEN** the build runs
+- **THEN** each `addon.md` in the plugin and in the Codex kit folder has the text of its source in `addons/`, with `{{crew}}` replaced by the client's kit folder as in every copy, no generated mark, and its front matter on the first line
+
 ## ADDED Requirements
 
 ### Requirement: Codex finds the PM through AGENTS.md

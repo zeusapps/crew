@@ -81,8 +81,9 @@ It never writes to a repository.
    - Claude Code with an installed plugin: do not look for the plugin's folder. Run the script from a local copy of this repository: `pwsh -File <path to this repository>/scripts/crew.ps1 check .`
 
 3. Claude Code: set `"outputStyle": "crew:PM"` in the repository's `.claude/settings.json`.
-4. Codex: the repository's `AGENTS.md` makes the main agent the PM and starts the `crew-pm` skill. The exact line comes with the pilot step, as [How to run the workflow](docs/how-to.md) says.
-5. Say "continue".
+4. Codex: add this line to the repository's `AGENTS.md`: "In Codex, the main agent is the PM and uses the `crew-pm` skill before the first repository work." (Tried with Codex in one repository.) Until that first work, Codex answers as itself.
+5. Start a new session. Ask: "who are you?" and "which subagents can you start?" The answers show the PM role and the four Crew roles. See [How to run the workflow](docs/how-to.md).
+6. Say "continue".
 
 ## Working on Crew itself
 

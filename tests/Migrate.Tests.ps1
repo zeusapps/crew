@@ -157,6 +157,18 @@ Describe 'crew migrate' {
             $script:Result.Text | Should -Not -Match "section 'Current orchestrator'"
         }
 
+        It 'writes its own first History entry with the time and the summary, and no placeholder' {
+            $history = Get-Section $script:New 'History'
+            $history | Should -Match '(?m)^### \d{4}-\d{2}-\d{2} \d{2}:\d{2} · crew migrate$'
+            $history | Should -Match '(?m)^- Runs: 4 run\(s\)'
+            $history | Should -Match '(?m)^- Findings: 4 finding\(s\)'
+            $history | Should -Match "(?m)^- Not read \(kept only under 'Before format 1'\): "
+            $history | Should -Not -Match '<timestamp>|<event>'
+            $script:New | Should -Not -Match '<timestamp> · <event>'
+            $script:Result.Text | Should -Match 'the PM fills the Now block and the User decisions'
+            $script:Result.Text | Should -Not -Match 'History entry'
+        }
+
         It 'does nothing the second time and says the ledger is current' {
             $hash = Get-TreeHash $script:C.Root
             $again = Invoke-Migrate $script:C.Change
@@ -164,6 +176,14 @@ Describe 'crew migrate' {
             $again.Text | Should -Match 'current ledger'
             Get-TreeHash $script:C.Root | Should -BeExactly $hash
         }
+    }
+
+    It 'uses the given time for the History heading' {
+        $c = New-Change
+        Write-File $c.Reports 'findings.md' (Get-OldLedger)
+        & pwsh -NoProfile -File $script:Script migrate $c.Change -Now '2026-12-21 09:30' 2>&1 | Out-Null
+        $new = [System.IO.File]::ReadAllText((Join-Path $c.Reports 'ledger.md'))
+        (Get-Section $new 'History') | Should -Match '(?m)^### 2026-12-21 09:30 · crew migrate$'
     }
 
     It 'counts and orders findings of all eight known statuses and one unknown status' {

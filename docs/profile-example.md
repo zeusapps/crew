@@ -28,13 +28,14 @@ Run from the repository root.
 - `src/ZeusApps.Git.Desktop`: the `switchyard` executable. It holds the window host, startup and shutdown. It is the only project that references the window library.
 - `ui/`: the Angular interface. This is an interface. Its browser tests are in `ui/e2e`.
 - `tests/`: xUnit tests.
+- Claude Code and Codex parity: AI features support both clients by default. Keep prompts and policy shared, with a thin adapter for each client. Accept an exception only with evidence of a hard restriction: the exact operation, the client version and mode, primary documentation or a reproducible probe, the supported fallback, and regression coverage. Missing implementation or investigation is unfinished work, not proof of a restriction. Everything else in the product is independent of AI clients, and parity review does not apply to it.
+- Windows and macOS: Windows is the daily platform and macOS must keep working. Code outside the window host and the platform adapters runs on both.
 - Style rules: `docs/development.md`. Architecture rules: `docs/architecture.md`. Follow and judge against them. Do not restate them. When they change, check that this profile still agrees.
 
 ## Product rules
 
-- The shared decisions in `docs/roadmaps/v1.md` apply to every change. The roadmap is `docs/roadmaps/v1.md`.
-- Claude Code and Codex parity: AI features support both clients by default. Keep prompts and policy shared, with a thin adapter for each client. Accept an exception only with evidence of a hard restriction: the exact operation, the client version and mode, primary documentation or a reproducible probe, the supported fallback, and regression coverage. Missing implementation or investigation is unfinished work, not proof of a restriction. Everything else in the product is independent of AI clients, and parity review does not apply to it.
-- Windows and macOS: Windows is the daily platform and macOS must keep working. Code outside the window host and the platform adapters runs on both. A check that ran on only one system says which one. A CI result does not count as a trial on a real Mac.
+- Only the PM reads this section. Specialists do not read it. A rule that specialists must follow is in "Product", "Commands", "Layout", "Scope of robustness", "Tests", "Safety", or a section of their add-ons. The parity rule and the rule for the two systems are in "Layout" and "Tests".
+- Roadmaps: the standing roadmap is `docs/roadmaps/v1.md`. Its shared decisions apply to every change.
 - Required checks are authorized: when implementation is authorized, the builds, tests and validation that the workflow requires are included. Run them without asking, and pass this on in specialist assignments. If a check is blocked, report the concrete limitation and continue independent work. Never disguise or bypass a required approval.
 
 ## Scope of robustness
@@ -65,6 +66,8 @@ Test rules:
 - A review does not request tests for suggestions. A new test needs an acceptance criterion. A gap in test coverage alone is not a reason for a fix round.
 
 Functional checks for QA: the .NET tests, the interface unit tests and the browser tests of the "Commands" section, on each system that the settings list. Test an AI feature on each client that the settings list.
+
+Systems: a check that ran on only one system says which one. A CI result does not count as a trial on a real Mac.
 
 Residue patterns: none are set yet. The pilot decides them.
 

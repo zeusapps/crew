@@ -747,6 +747,83 @@ Describe 'crew check' {
         (Invoke-Check $script:Fixture).Text | Should -Match 'warning: openspec/changes/old: '
     }
 
+    It 'warns for a Stage line with no stage, and shows the expected start' {
+        $first = Get-Content -LiteralPath (Join-Path $script:Repo 'templates/ledger.md') -TotalCount 1
+        Write-File $script:Fixture 'openspec/changes/closed/reports/ledger.md' "$first`n`n# Ledger: closed`n`n## Now`n`n- Stage: Closed; merged into main`n`n## History`n"
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 0
+        $result.Text | Should -Match 'warning: openspec/changes/closed: .*Stage line.*Gate A.*Closed; merged'
+    }
+
+    It 'reports no Stage problem for a Stage line with its stage or a gate' {
+        $first = Get-Content -LiteralPath (Join-Path $script:Repo 'templates/ledger.md') -TotalCount 1
+        Write-File $script:Fixture 'openspec/changes/one/reports/ledger.md' "$first`n`n## Now`n`n- Stage: 3. Review of group 2 (QA 3 running)`n"
+        Write-File $script:Fixture 'openspec/changes/two/reports/ledger.md' "$first`n`n## Now`n`n- Stage: Gate B; waits for push`n"
+        (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
+    }
+
+    It 'ignores a fenced Now heading with a bad Stage line in another section' {
+        $first = Get-Content -LiteralPath (Join-Path $script:Repo 'templates/ledger.md') -TotalCount 1
+        $fence = '```'
+        Write-File $script:Fixture 'openspec/changes/one/reports/ledger.md' "$first`n`n## Now`n`n- Stage: 3. Review`n`n## Before format 1`n`n$fence`n## Now`n`n- Stage: Closed`n$fence`n"
+        (Invoke-Check $script:Fixture).Text | Should -Not -Match 'Stage line'
+    }
+
+    It 'does not look at the Stage line of an archived change' {
+        $first = Get-Content -LiteralPath (Join-Path $script:Repo 'templates/ledger.md') -TotalCount 1
+        Write-File $script:Fixture 'openspec/changes/archive/2026-01-01-done/reports/ledger.md' "$first`n`n## Now`n`n- Stage: Closed`n"
+        (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
+    }
+
+    Context 'the base branch' {
+        BeforeEach {
+            $script:GitArgs = @('-C', $script:Fixture, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false')
+            $env:GIT_CONFIG_GLOBAL = [System.IO.Path]::GetTempFileName(); $env:GIT_CONFIG_SYSTEM = $env:GIT_CONFIG_GLOBAL
+        }
+        AfterEach {
+            Remove-Item -LiteralPath $env:GIT_CONFIG_GLOBAL -Force -ErrorAction SilentlyContinue
+            Remove-Item Env:GIT_CONFIG_GLOBAL, Env:GIT_CONFIG_SYSTEM
+        }
+
+        It 'warns for a branch name with a typing error, and exits with success' {
+            Write-Profile $script:Fixture ($script:ValidSettings -replace '"defaultBranch": "main"', '"defaultBranch": "devlop"')
+            & git @script:GitArgs init -q -b main
+            & git @script:GitArgs commit -q --allow-empty -m one
+            & git @script:GitArgs branch develop
+            $result = Invoke-Check $script:Fixture
+            $result.Code | Should -Be 0
+            $result.Text | Should -Match "warning: .*devlop"
+        }
+
+        It 'reports no problem for a local branch or a branch of origin' {
+            Write-Profile $script:Fixture ($script:ValidSettings -replace '"defaultBranch": "main"', '"defaultBranch": "develop"')
+            & git @script:GitArgs init -q -b main
+            & git @script:GitArgs commit -q --allow-empty -m one
+            (Invoke-Check $script:Fixture).Text | Should -Match 'develop'
+            & git @script:GitArgs update-ref refs/remotes/origin/develop HEAD
+            (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
+        }
+
+        It 'reports no base branch problem outside a Git repository' {
+            Write-Profile $script:Fixture ($script:ValidSettings -replace '"defaultBranch": "main"', '"defaultBranch": "devlop"')
+            (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
+        }
+
+        It 'checks a worktree, where .git is a file' {
+            Write-Profile $script:Fixture ($script:ValidSettings -replace '"defaultBranch": "main"', '"defaultBranch": "devlop"')
+            & git @script:GitArgs init -q -b main
+            & git @script:GitArgs commit -q --allow-empty -m one
+            $tree = Join-Path $script:Work ([guid]::NewGuid().ToString('N'))
+            & git @script:GitArgs worktree add -q $tree -b side
+            Test-Path -LiteralPath (Join-Path $tree '.git') -PathType Leaf | Should -BeTrue
+            Write-Profile $tree ($script:ValidSettings -replace '"defaultBranch": "main"', '"defaultBranch": "devlop"')
+            Write-OpenSpecSkills $tree
+            Write-File $tree 'openspec/config.yaml' "skillsScope: project`n"
+            Write-File $tree '.claude/agents/importer.md' "---`nname: importer`n---`n"
+            (Invoke-Check $tree).Text | Should -Match 'warning: .*devlop'
+        }
+    }
+
     It 'reports nothing for archived changes' {
         Write-File $script:Fixture 'openspec/changes/archive/2026-01-01-done/reports/findings.md' "# Findings: x`n"
         (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'

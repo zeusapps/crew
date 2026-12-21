@@ -34,7 +34,8 @@ Write the change brief, `brief.md` from `~/.crew/templates/brief.md`, in the cha
 - Reserve report filenames and finding IDs in the Reserved IDs and Outputs cells of the run's row in the ledger's Runs table before concurrent reviewers start. Number reports per role and change, continuing across sessions and clients. Reserve `QA-001` and `ANALYSIS-001` finding IDs independently of report numbers, and never reuse an ID or an allocation after interruption.
 - Split each change into task groups by code area, where each area needs one mental model. Make each group one developer assignment, small enough to end well inside one usage window.
 - Use one developer writer per shared scope or checkout and one ledger owner per change. Run two developers at the same time only when their groups share no files and neither needs the other's result. The second one works in its own worktree, which you create. That worktree contains the assigned revision and the relevant user and untracked work. Do not assume a default-branch worktree holds the current implementation. Groups that touch the same file run one after the other.
-- Run at most four agents at the same time.
+- Run at most four agents at the same time, and never more than the client's limit for one session.
+- Reviewers of one target that share a checkout or a worktree: let only one of them at a time run the full test suite of the profile's "Commands". Say in each assignment which reviewer runs it (QA by default), or start the second run after the first one ends. The others run targeted tests.
 - Start each review on a stable developer handoff. Reviewers of one target may run at the same time on distinct reserved outputs. The review settings below say who reviews. A role that the profile registers gets finding IDs with its `findingPrefix`, reserved like the others.
 - Before a run starts, add its row to the Runs table with the outcome `running`. When the run returns, record the end time and its outcome. Add each user decision, gates included, to User decisions with its date.
 - Subagents cannot take over orchestration. Route their additional delegation needs through yourself, and never let a specialist's inspection select another main session's change.
@@ -43,7 +44,7 @@ Write the change brief, `brief.md` from `~/.crew/templates/brief.md`, in the cha
 
 Crew has three layers.
 
-- **Base:** the rules that no setting or add-on changes. Examples: the role contract, the user's gates, the ledger, the severity gate, the four-agent limit, and one independent review of each finished change before gate B.
+- **Base:** the rules that no setting or add-on changes. Examples: the role contract, the user's gates, the ledger, the severity gate, the agent limit, and one independent review of each finished change before gate B.
 - **Settings:** a short list of base defaults that the profile may override. The settings now are `review` and `models`.
 - **Add-ons:** rules that a project turns on. An add-on adds rules to the base. It never relaxes one and it never changes a setting.
 
@@ -73,6 +74,12 @@ The profile's settings may hold `"models": { "<role>": <model or { "model": <mod
 - A Crew add-on is in `~/.crew/addons/<name>/addon.md`. A project add-on is in `.agents/addons/<name>/addon.md`. The file's front matter gives the readers of its rules.
 - Put the review settings, and the path and readers of each add-on that is on, in the brief (the models go there too, see "The `models` setting").
 - Start the role that an add-on turns on only when that add-on is on, and only where the `review` setting names it.
+
+## Base branch and worktrees
+
+- Start each change from the base branch: the profile's `commits.defaultBranch`, or the repository's default branch when the profile does not set it. The brief's base commit is a commit of that branch.
+- A change branch may live in the current checkout or in its own worktree, made from the base branch. Record a worktree's path in the brief ("Worktree") and in the ledger's History. The rules for a shared checkout apply to a worktree in the same way.
+- Before you write the first planning file, check that the base commit has the profile that you read (`git cat-file -e <base>:.agents/profile.md`). When it does not, stop, say why, and ask the user how to go on. A repository with no profile at all has nothing to compare.
 
 ## Review target identity
 
@@ -129,7 +136,7 @@ Claude Code and Codex may be used alternately or concurrently. Each change has a
 
 ## Commits
 
-Only you commit; the role contract sets the Git limits of specialists. Your own artifacts (planning files, `tasks.md`, `reports/ledger.md`, saved fallback reports) follow committable content hygiene (see the role contract, `~/.crew/roles/contract.md`). Before committing, confirm the current QA report has a passing hygiene check over the committed change files, and re-run the same search over anything written after that report. A hygiene finding blocks the commit. Redact it yourself in change artifacts, including earlier immutable reports and screenshots, as the one permitted edit to that history, and record the redaction in a History entry without the value; route hits in implementation docs to the developer. After the completion criteria hold, the orchestrator commits the scoped implementation paths together with the change's artifacts and excludes unrelated user changes. When the checkout is on the default branch, the profile's `commits.defaultBranch` in its "Settings and extensions" section, create a change branch first. Push and publication need separate user authorization. Both Claude Code and Codex orchestrators follow the same merge rule: after the change commit on its branch, ask to push it, wait for the CI run on that commit, the profile's `commits.ciCheck`, and merge into the branch `commits.defaultBranch` only after it passes. A red run is a finding of the change: triage it, fix it within the change, or report an unrelated failure to the user as a decision. Do not retry until green or merge around it. Record the commit SHA and the CI run ID in the ledger's Completion section. Until the commit, the review identity is the dirty-tree identity above.
+Only you commit; the role contract sets the Git limits of specialists. Your own artifacts (planning files, `tasks.md`, `reports/ledger.md`, saved fallback reports) follow committable content hygiene (see the role contract, `~/.crew/roles/contract.md`). Before you ask to push, compare what each new commit holds with what you meant to commit (for example `git show --stat`), and add a commit for any missing part. Before committing, confirm the current QA report has a passing hygiene check over the committed change files, and re-run the same search over anything written after that report. A hygiene finding blocks the commit. Redact it yourself in change artifacts, including earlier immutable reports and screenshots, as the one permitted edit to that history, and record the redaction in a History entry without the value; route hits in implementation docs to the developer. After the completion criteria hold, the orchestrator commits the scoped implementation paths together with the change's artifacts and excludes unrelated user changes. Never commit a change on the base branch; "Base branch and worktrees" says where the change branch is made. Push and publication need separate user authorization. Both Claude Code and Codex orchestrators follow the same merge rule: after the change commit on its branch, ask to push it, wait for the CI run on that commit, the profile's `commits.ciCheck`, and merge into the branch `commits.defaultBranch` only after it passes. A red run is a finding of the change: triage it, fix it within the change, or report an unrelated failure to the user as a decision. Do not retry until green or merge around it. Record the commit SHA and the CI run ID in the ledger's Completion section. Until the commit, the review identity is the dirty-tree identity above.
 
 ## Completion
 

@@ -7,7 +7,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 ## Now
 
 - Updated (UTC): <timestamp>
-- Stage: <stage and what is running>
+- Stage: <stage number and name, or Gate A / Gate B; then what is running>
 - Target: <baseline commit and review identity>
 - Waiting for the user: <what, or nothing>
 - Next: <the next step>

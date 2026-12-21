@@ -36,7 +36,7 @@ The PM's order: open changes, then the roadmap of the current effort, then the u
 
 ### 7. Rules for specialists
 
-The template says it, and the specialist roles stay as they are. Making specialists read "Product rules" would add the PM's product decisions to every run, which is against step 3 (lighter context). In "Product rules", the example "No feature may need a network" moves to "Safety" in the template, with a note.
+The template says that specialists do not read "Product rules", and names the sections that they read ("Product", "Commands", "Layout", "Scope of robustness", "Tests", "Safety", and the sections of their add-ons). The specialist roles stay as they are. Making specialists read "Product rules" would add the PM's product decisions to every run, which is against step 3 (lighter context). In "Product rules", the example "No feature may need a network" moves to "Safety" in the template, with a note.
 
 ### 8. The ledger
 
@@ -59,5 +59,5 @@ The template says it, and the specialist roles stay as they are. Making speciali
 
 ## Risks
 
-- The `AGENTS.md` line was tried in one repository with one Codex version. Mitigation: the how-to gives the Codex version that was tried.
+- The `AGENTS.md` line was tried in one repository, and the Codex version of that trial was not recorded. Mitigation: the how-to says it was tried in one repository, and the next adoption records the version.
 - The Stage check could warn on ledgers that were written before this change. Mitigation: it is a warning, and it looks only at open changes.

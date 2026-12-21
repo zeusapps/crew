@@ -30,7 +30,7 @@ The main session is the PM from its first message, so there is no command to run
 | Client | How the main session becomes PM |
 | --- | --- |
 | Claude Code | The repository selects the PM output style with `"outputStyle": "crew:PM"` in its `.claude/settings.json`. The style tells the session to use the `crew:pm` skill before the first repository work. The style is part of the system prompt and does not apply to the specialists. The plugin does not force the style. |
-| Codex | Codex has no output styles. The repository's `AGENTS.md` makes the main agent the PM and starts the `crew-pm` skill. The exact line is added when a project adopts Crew. |
+| Codex | Codex has no output styles. The repository's `AGENTS.md` makes the main agent the PM and starts the `crew-pm` skill. The line in `AGENTS.md` is: "In Codex, the main agent is the PM and uses the `crew-pm` skill before the first repository work." Tried with Codex in one repository. Codex answers as itself, for example to "who are you?", until the first repository work, and then acts as the PM. |
 
 To work without the PM style for one session in Claude Code, run `/output-style default`. This saves your choice in `.claude/settings.local.json`. Run `/output-style crew:PM` to come back. Claude Code reads style files at startup, so restart it after a style file changes.
 
@@ -86,8 +86,10 @@ The kit puts the specialists in each client by name. The build puts the role tex
 
 | Client | Specialists | Activate after the kit or a role changes |
 | --- | --- | --- |
-| Claude Code | `crew:developer`, `crew:qa`, `crew:code-analyzer`, `crew:bug-hunter` | Restart the session, or open `/agents`, then check that all four are listed |
-| Codex | `crew-developer`, `crew-qa`, `crew-code-analyzer`, `crew-bug-hunter` | Start or reload a session. Codex loads these user-level roles also in a repository that it does not trust |
+| Claude Code | `crew:developer`, `crew:qa`, `crew:code-analyzer`, `crew:bug-hunter` | Start a new session, or restart it, then ask the two questions below |
+| Codex | `crew-developer`, `crew-qa`, `crew-code-analyzer`, `crew-bug-hunter` | Start or restart a session, then ask the two questions below. Codex loads these user-level roles also in a repository that it does not trust |
+
+To check, ask a new or restarted session, in each client: "who are you?" and "which subagents can you start?" The answers show the PM role and the four Crew roles from the table. In Codex, the first answer may name Codex itself until the first repository work.
 
 Edits to `AGENTS.md`, to the profile and to role files are read at session start, so restart the session before you expect the subagents to see them. A native role does not prove execution. Compare reports for the recorded client, version, mode, and model.
 
@@ -133,6 +135,8 @@ Two clients can work on different changes at the same time. Do not have two orch
 Recheck these when a client is upgraded.
 
 - Claude Code 2.1.309 and 2.1.332, native `code-analyzer` subagent, auto mode, observed in another project that uses these roles: writing the assigned report is refused with "Subagents should return findings as text, not write report files. Include this content in your final response instead." Fallback: the analyzer returns the report as text and the orchestrator saves it verbatim, as the section "Reports and evidence" of `roles/workflow.md` describes. The write also fails at times with no refusal message (reported by the user; versions not recorded). The fallback is the same.
+- Claude Code 2.1.353 removed the `/agents` command, so the check in "Start and activate" uses two questions.
+- Codex limits the subagents of one session through the user's Codex configuration: `[agents] max_concurrent_threads_per_session` (legacy alias `max_threads`). When it is unset, the default of the multi-agent backend applies. In Bell Tower, Codex said it runs at most three at once. Source: `codex-rs/config/src/config_toml.rs` and `codex-rs/core/src/config/mod.rs`, read through Context7 on 2026-12-21. Crew never changes the user's configuration. The PM keeps under the limit (`roles/workflow.md`).
 - Codex 0.179.0, documentation and source, checked on 2026-12-19, not at run time: a role has no turn limit. The configuration source (`codex-rs/config/src/config_toml.rs`, `AgentsToml`) has no such field. Its only runtime limit, `job_max_runtime_seconds`, is kept only so that old files still load, and does nothing. Fallback: none. The PM watches a Codex run and stops it by hand.
 - Codex CLI 0.164.0, documentation and source: a `model` or `reasoning_effort` given for one assignment does not override a value pinned in the role file, per the Codex subagents documentation. Not tried at run time. Fallback: accept the role default and record that no override was applied.
 

@@ -2,7 +2,7 @@
 
 ### Requirement: The template guides product rules and rules for specialists
 
-The template's "Product rules" section SHALL ask for the project's follow-up list and its roadmaps, and SHALL say what the PM does with no standing roadmap. The template SHALL say that specialists read only "Commands", "Layout", "Scope of robustness", "Tests" and "Safety", so that a rule for specialists goes in one of them.
+The template's "Product rules" section SHALL ask for the project's follow-up list and its roadmaps, and SHALL say what the PM does with no standing roadmap. The template SHALL say that specialists do not read "Product rules", and SHALL name the sections that they read, so that a rule for specialists goes in one of them.
 
 #### Scenario: A product decision that changes code
 - **WHEN** a project has a decision that the developer must follow, such as "No feature may need a network"

@@ -48,12 +48,15 @@ Example:
 
 ## Product rules
 
-Write where the roadmap is, and the product decisions that apply to every change. The PM keeps the roadmap true and stops for the user when a change would break one of these decisions.
+Write the product decisions that apply to every change, and the places the PM plans from. The PM stops for the user when a change would break one of these decisions. Only the PM reads this section. Specialists do not read it. They read "Product", "Commands", "Layout", "Scope of robustness", "Tests", "Safety", and the sections of their add-ons, so write a rule that specialists must follow in one of those.
+
+- Follow-up list: the path of the file where the PM records the findings that a change defers, if the project has one.
+- Roadmaps: where the roadmap of an effort is kept, or the path of a standing roadmap, if the project has one. With no roadmap, the PM follows its role: it takes the next step from the open changes and then from you.
 
 Example:
 
-- The roadmap is `docs/roadmap.md`. It owns the order of the steps and the shared decisions.
-- The app works offline. No feature may need a network.
+- The follow-up list is `docs/follow-ups.md`.
+- The roadmap of a set of changes that belong together is `docs/roadmaps/<effort>.md`. There is no standing roadmap.
 - Every recipe export keeps the original text of the recipe.
 
 ## Scope of robustness
@@ -91,6 +94,7 @@ Example:
 - Never open or change the user's real recipe folder. Pass `--data-dir` with a disposable folder.
 - Stop only the programs that you started.
 - Never call a real network service in an automated test.
+- The app works offline. No feature may need a network. (A rule for code goes in this section, because specialists do not read "Product rules".)
 - Never push, and never contact a remote other than package registries and documentation.
 
 ## Settings and extensions
@@ -127,7 +131,7 @@ What each key means:
 - `models`: optional, and not in the block above, so that the defaults stay as the workflow gives them. Add it to set the model, and the effort, of each role in Claude Code. A key is a role (the developer, QA, the code analyzer, the role of an add-on that is on, or a role that you register) or `overrides`. A role's value is a model name (`haiku`, `sonnet`, `opus` or `fable`) or an object with `model` and an optional `effort` (`low`, `medium`, `high`, `xhigh` or `max`). `overrides` says whether the PM may use another model for one run: `ask` (the default) or `never`. Codex does not apply it. For a thrifty project, use `{ "developer": "sonnet", "qa": "sonnet", "code-analyzer": { "model": "sonnet", "effort": "medium" }, "overrides": "ask" }`.
 - `platforms`: the systems that the product must work on. Each entry has `name` and `checks`: the checks that must run on that system before a change is complete. A check that ran on one system says which one.
 - `clients`: the AI clients that need matched behavior. The values are `claude-code` and `codex`. Use an empty list if the product has no AI feature.
-- `commits`: `defaultBranch` is the branch that changes merge into. `ciCheck` is the name of the CI run that must pass before a merge.
+- `commits`: `defaultBranch` is the branch that changes start from and merge into. When it is not set, it is the repository's default branch. Set it for a repository that integrates on a branch other than `main`, for example `develop`. `ciCheck` is the name of the CI run that must pass before a merge.
 - `roles`: the roles that the project adds. Each has `name`, `purpose`, `when` (when the PM uses it) and `findingPrefix`. The `review` key says where the role reviews. `findingPrefix` is the start of the role's finding IDs, for example `SEC`.
 - `skills`: the skills that the project adds. Each has `name` and `when` (when the PM uses it).
 
