@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-21 08:48
-- Stage: Gate B; fix rounds 2 and 3 committed on `change/pilot-fixes`
-- Target: identity `files=28 diff=60bcf65c71a7 untracked=0` over base `debd80b`, committed after the build commit `fb56c02`
-- Waiting for the user: gate B (push and merge)
-- Next: on approval, push and merge into `main` (Crew has no CI run); then archive on its own approval
+- Updated (UTC): 2026-12-21 08:50
+- Stage: 6. Close; merged into `main`, waiting for approval to archive
+- Target: `main` at the close commit
+- Waiting for the user: approval to archive the change
+- Next: on approval, archive; then ask before updating the Crew plugin and the Codex files on this machine
 
 ## Current orchestrator
 
@@ -29,6 +29,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-21 | "the plan looks good"; then "yes, go ahead" to write it as an OpenSpec change | Planning files and brief written |
 | 2026-12-21 08:01 | Gate A: "go ahead" | Plan committed on `change/pilot-fixes`; groups 1 to 4 may start, one after the other |
 | 2026-12-21 08:35 | At gate B the user asked whether to fold in the three deferred suggestions; the PM recommended it; the user said "yes, go ahead" | ANALYSIS-001, 004, 006 fixed in this change (fix round 2); gate B asked again after the recheck |
+| 2026-12-21 08:50 | Gate B: "yes, go ahead" to push and merge | Branch pushed; `main` fast-forwarded and pushed |
 
 ## Runs
 
@@ -147,6 +148,10 @@ Open 0 · deferred 0 · verified 8 · dismissed 1 · duplicate 1
 - Analysis 4 (claude-opus-5-5, the Analysis 3 run continued): identity before and after matches the target. ANALYSIS-041 verified; no regression; no new findings.
 - Acceptance holds as recorded at 08:32, with fix rounds 2 and 3 verified by Analysis 3 and 4 and the full suite of QA 3 (134 passed). The PM re-ran the hygiene search over the files written after QA 3 (this ledger and the two new analysis reports).
 
+### 2026-12-21 08:50 · Gate B; merge
+
+- Close commit marks the roadmap's pilot small changes done. `main` fast-forwards to the branch head and both are pushed. Crew has no CI check, so there is no run to wait for.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -158,5 +163,5 @@ Open 0 · deferred 0 · verified 8 · dismissed 1 · duplicate 1
 - Acceptance: satisfied by tests (134 Pester tests in QA 3), scratch runs of `crew check` and `crew migrate`, and text reading, on Windows
 - Findings: 8 verified, 1 dismissed, 1 duplicate; none open, none deferred
 - Gaps not verified: a Codex session with the new PM text; macOS; `crew check` with no `git` on the path
-- Commit: build commit `fb56c02` and the fix commit on `change/pilot-fixes`; CI run: none (Crew has no CI check)
+- Commit: build commit `fb56c02`, fix commit `71ca559` and the close commit on `change/pilot-fixes`, merged into `main` by fast-forward on 2026-12-21; CI run: none (Crew has no CI check)
 - OpenSpec tasks: 1.1 to 5.1 done
