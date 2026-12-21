@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-21 08:32
-- Stage: Gate B; the change is committed on `change/pilot-fixes`
-- Target: base `debd80b`, identity `files=28 diff=4de93d198a05 untracked=0`, committed as the build commit
-- Waiting for the user: gate B (push and merge), and whether ANALYSIS-001, 004 and 006 are fixed in this change or moved to the roadmap
-- Next: on approval, push, wait for CI, merge into `main`; then archive on its own approval
+- Updated (UTC): 2026-12-21 08:48
+- Stage: Gate B; fix rounds 2 and 3 committed on `change/pilot-fixes`
+- Target: identity `files=28 diff=60bcf65c71a7 untracked=0` over base `debd80b`, committed after the build commit `fb56c02`
+- Waiting for the user: gate B (push and merge)
+- Next: on approval, push and merge into `main` (Crew has no CI run); then archive on its own approval
 
 ## Current orchestrator
 
@@ -28,6 +28,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-21 | Pet projects have only `main`; at work, changes start from `develop` | `commits.defaultBranch` is the base of every change (design decision 1) |
 | 2026-12-21 | "the plan looks good"; then "yes, go ahead" to write it as an OpenSpec change | Planning files and brief written |
 | 2026-12-21 08:01 | Gate A: "go ahead" | Plan committed on `change/pilot-fixes`; groups 1 to 4 may start, one after the other |
+| 2026-12-21 08:35 | At gate B the user asked whether to fold in the three deferred suggestions; the PM recommended it; the user said "yes, go ahead" | ANALYSIS-001, 004, 006 fixed in this change (fix round 2); gate B asked again after the recheck |
 
 ## Runs
 
@@ -41,21 +42,28 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Analysis 1 | code-analyzer | Claude Code / opus, effort high (role default) | none | Final review of the change; targeted tests only | `debd80b` + `files=28 diff=d2d7e7b72015 untracked=0` | 2026-12-21 08:18 | 2026-12-21 08:22 | handed off | `analysis-001.md` | ANALYSIS-001-020 |
 | Build 5 | developer | Claude Code / sonnet (role default) | none | Fix round 1: ANALYSIS-002, 003, 005 | `debd80b` + `files=28 diff=d2d7e7b72015 untracked=0` | 2026-12-21 08:24 | 2026-12-21 08:27 | handed off | handoff in History | none |
 | QA 2 | qa | Claude Code / sonnet (role default) | none | Recheck QA-002; regression with the full Pester suite | `debd80b` + `files=28 diff=4de93d198a05 untracked=0` | 2026-12-21 08:27 | 2026-12-21 08:31 | handed off | `qa-002.md` | QA-021-040 |
+| Build 6 | developer | Claude Code / sonnet (role default) | none | Fix round 2: ANALYSIS-001, 004, 006 | `fb56c02` | 2026-12-21 08:35 | 2026-12-21 08:39 | handed off | handoff in History | none |
+| QA 3 | qa | Claude Code / sonnet (role default) | none | Regression after fix round 2; the full Pester suite | `fb56c02` + `files=28 diff=27374d79b212 untracked=0` | 2026-12-21 08:39 | 2026-12-21 08:44 | handed off | `qa-003.md` | QA-041-060 |
+| Analysis 3 | code-analyzer | Claude Code / opus, effort high (role default) | none | Recheck ANALYSIS-001, 004, 006; targeted tests only | `fb56c02` + `files=28 diff=27374d79b212 untracked=0` | 2026-12-21 08:39 | 2026-12-21 08:41 | handed off | `analysis-003.md` | ANALYSIS-041-060 |
+| Build 7 | developer | Claude Code / sonnet (role default) | none | Fix round 3: ANALYSIS-041 (QA-041) | `fb56c02` + `files=28 diff=27374d79b212 untracked=0` | 2026-12-21 08:44 | 2026-12-21 08:47 | handed off | handoff in History | none |
+| Analysis 4 | code-analyzer | Claude Code / opus, effort high (role default) | none | Recheck ANALYSIS-041 | `fb56c02` + `files=28 diff=60bcf65c71a7 untracked=0` | 2026-12-21 08:47 | 2026-12-21 08:48 | handed off | `analysis-004.md` | ANALYSIS-061-080 |
 | Analysis 2 | code-analyzer | Claude Code / opus, effort high (role default) | none | Recheck ANALYSIS-002, 003, 005; targeted tests only | `debd80b` + `files=28 diff=4de93d198a05 untracked=0` | 2026-12-21 08:27 | 2026-12-21 08:29 | handed off | `analysis-002.md` | ANALYSIS-021-040 |
 
 ## Findings
 
-Open 0 · deferred 3 · verified 4 · dismissed 1 · duplicate 0
+Open 0 · deferred 0 · verified 8 · dismissed 1 · duplicate 1
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| QA-041 | [qa-003](qa-003.md) | ANALYSIS-004 fix; `templates/profile.md` "Safety" | warning | see ANALYSIS-041 | duplicate of ANALYSIS-041 | unassigned | n/a |
+| ANALYSIS-041 | [analysis-003](analysis-003.md) | ANALYSIS-004 fix; `templates/profile.md` "Safety" | warning | yes: two template bullets joined on one line, copied into every new profile | verified | Build 7 | [analysis-004](analysis-004.md) |
+| ANALYSIS-001 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no: the user asked to fix it in this change | verified | Build 6 | [analysis-003](analysis-003.md) |
+| ANALYSIS-004 | [analysis-001](analysis-001.md) | 2.1 | suggestion | no: the user asked to fix it in this change | verified | Build 6 | [analysis-003](analysis-003.md) |
+| ANALYSIS-006 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no: the user asked to fix it in this change | verified | Build 6 | [analysis-003](analysis-003.md) |
 | QA-002 | [qa-001](qa-001.md) | 4.1; `distribution` delta | warning | yes: the main spec would keep a scenario with the removed `/agents` | verified | PM (delta) | [qa-002](qa-002.md) |
 | ANALYSIS-002 | [analysis-001](analysis-001.md) | 3.1; `crew-check` "Stage line problems" | suggestion | yes: a false warning breaks the requirement, which checks the Now block's Stage line | verified | Build 5 | [analysis-002](analysis-002.md) |
 | ANALYSIS-003 | [analysis-001](analysis-001.md) | 1.1; "A change starts from the base branch" | suggestion | yes: task 1.1's acceptance asks for each rule in one place | verified | Build 5 | [analysis-002](analysis-002.md) |
 | ANALYSIS-005 | [analysis-001](analysis-001.md) | 2.1; `profile` delta | suggestion | yes: the template contradicts the roles, and the delta said the same | verified | Build 5 (template); PM (delta) | [analysis-002](analysis-002.md) |
-| ANALYSIS-001 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no | deferred | unassigned | n/a |
-| ANALYSIS-004 | [analysis-001](analysis-001.md) | 2.1 | suggestion | no | deferred | unassigned | n/a |
-| ANALYSIS-006 | [analysis-001](analysis-001.md) | 3.1 | suggestion | no | deferred | unassigned | n/a |
 | QA-001 | [qa-001](qa-001.md) | 4.1; design "Risks" | suggestion | no | dismissed | unassigned | n/a |
 
 ## History
@@ -112,6 +120,33 @@ Open 0 · deferred 3 · verified 4 · dismissed 1 · duplicate 0
 - Acceptance: every scenario of the five deltas has evidence in `qa-001.md` and `qa-002.md` (tests, scratch runs or text reading). Tasks 1.1 to 4.1 ticked on that evidence. Task 5.1: the PM updated `docs/roadmap.md` (the pilot's small changes are built and not merged yet; "Work distribution"; step 6). Not verified: a Codex session with the new text; `crew check` with no `git` on the path; macOS.
 - Hygiene: the PM re-ran the search over the files written after QA 2 (this ledger, `docs/roadmap.md`, `tasks.md`).
 
+### 2026-12-21 08:35 · Build commit; fix round 2
+
+- Build commit `fb56c02` on `change/pilot-fixes`: 38 files, the same as the working tree (checked with `git show --stat`).
+- The user chose to fix ANALYSIS-001, 004 and 006 in this change. Assigned to Build 6. ANALYSIS-006 keeps the `Get-Command git` guard, because `crew check` with no `git` on the path was not tested.
+
+### 2026-12-21 08:39 · Build 6 handed off; rechecks start
+
+- Build 6 (claude-sonnet-5-5): ANALYSIS-001 (`-Now` and its test removed), ANALYSIS-004 (the guidance bullet of the example profile and the "Safety" parenthetical of the template removed), ANALYSIS-006 (`Test-BaseBranch` beside `Test-Addons`, called under `if ($profile)`; the `git` guard kept). Build and `-Verify` passed; Migrate 27, Check 79 and Build 19 tests passed. The PM recomputed the identity: `files=28 diff=27374d79b212 untracked=0`, the same as the handoff; no `-Now` is left in the scripts, tests or documents.
+
+### 2026-12-21 08:41 · Analysis 3 handed off
+
+- Analysis 3 (claude-opus-5-5): identity before and after matches the target. ANALYSIS-001, 004 and 006 verified. New ANALYSIS-041 (warning): the ANALYSIS-004 fix joined two "Safety" bullets of `templates/profile.md` on one line, also in the two generated copies. The fix is clear (restore the line break, run the build); it waits until QA 3 returns, so that no write happens in the checkout during QA's run.
+
+### 2026-12-21 08:44 · QA 3 handed off; fix round 3
+
+- QA 3 (claude-sonnet-5-5): identity before and after matches the target. Full Pester suite 134 passed, 0 failed (one test fewer: the `-Now` test is gone); `build.ps1 -Verify` and `openspec validate --strict` passed; a scratch `crew migrate` wrote the History entry with the UTC time and no placeholder; a scratch `crew check` showed the base branch warning; hygiene search had no hits.
+- QA-041: the same joined line as ANALYSIS-041; duplicate. ANALYSIS-041 has a clear fix and is assigned to Build 7 (fix round 1 for this finding). The analyzer rechecks it.
+
+### 2026-12-21 08:47 · Build 7 handed off
+
+- Build 7 (claude-sonnet-5-5, the Build 6 run continued): the line break in the "Safety" example of `templates/profile.md` is back; the copies follow by the build. Build and `-Verify` passed; Build 19 and Check 79 tests passed. The PM recomputed the identity: `files=28 diff=60bcf65c71a7 untracked=0`, the same as the handoff, and read the file's diff from `fb56c02`: only the removed parenthetical. QA 3's full suite ran before this one-line text fix; the analyzer rechecks it.
+
+### 2026-12-21 08:48 · Analysis 4 handed off; acceptance
+
+- Analysis 4 (claude-opus-5-5, the Analysis 3 run continued): identity before and after matches the target. ANALYSIS-041 verified; no regression; no new findings.
+- Acceptance holds as recorded at 08:32, with fix rounds 2 and 3 verified by Analysis 3 and 4 and the full suite of QA 3 (134 passed). The PM re-ran the hygiene search over the files written after QA 3 (this ledger and the two new analysis reports).
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -119,9 +154,9 @@ Open 0 · deferred 3 · verified 4 · dismissed 1 · duplicate 0
 
 ## Completion
 
-- Current reports: [qa-001](qa-001.md) and [analysis-001](analysis-001.md) on `files=28 diff=d2d7e7b72015`; [qa-002](qa-002.md) and [analysis-002](analysis-002.md) on the final target `files=28 diff=4de93d198a05`
-- Acceptance: satisfied by tests (135 Pester tests), scratch runs of `crew check` and `crew migrate`, and text reading, on Windows
-- Findings: 4 verified, 1 dismissed, 3 deferred (ANALYSIS-001, 004, 006: the user decides at gate B); none open
+- Current reports: [qa-001](qa-001.md), [analysis-001](analysis-001.md) on `diff=d2d7e7b72015`; [qa-002](qa-002.md), [analysis-002](analysis-002.md) on `diff=4de93d198a05`; [qa-003](qa-003.md), [analysis-003](analysis-003.md) on `diff=27374d79b212`; [analysis-004](analysis-004.md) on the final target `files=28 diff=60bcf65c71a7`
+- Acceptance: satisfied by tests (134 Pester tests in QA 3), scratch runs of `crew check` and `crew migrate`, and text reading, on Windows
+- Findings: 8 verified, 1 dismissed, 1 duplicate; none open, none deferred
 - Gaps not verified: a Codex session with the new PM text; macOS; `crew check` with no `git` on the path
-- Commit: the build commit on `change/pilot-fixes`, and its CI run: not run (Crew has no CI check)
+- Commit: build commit `fb56c02` and the fix commit on `change/pilot-fixes`; CI run: none (Crew has no CI check)
 - OpenSpec tasks: 1.1 to 5.1 done

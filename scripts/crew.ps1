@@ -40,16 +40,12 @@ For tests only. Used as the installed OpenSpec CLI version instead of running `o
 
 .PARAMETER OpenSpecDryRun
 For tests only. Used as the output of `openspec update --dry-run --json` instead of running the command.
-
-.PARAMETER Now
-For tests only. Used as the time in the first History entry of `migrate` (format yyyy-MM-dd HH:mm) instead of the UTC time.
 #>
 param(
     [Parameter(Position = 0)][string]$Command,
     [Parameter(Position = 1)][string]$Target,
     [string]$OpenSpecVersion,
-    [string]$OpenSpecDryRun,
-    [string]$Now
+    [string]$OpenSpecDryRun
 )
 
 $ErrorActionPreference = 'Stop'
@@ -274,6 +270,21 @@ function Read-AddonMeta([string]$Path, [string]$Shown, [string]$Folder) {
 # True when the value is a list of strings.
 function Test-StringList($Value) {
     return $Value -is [System.Collections.IList] -and @($Value | Where-Object { $_ -isnot [string] }).Count -eq 0
+}
+
+# Warns when commits.defaultBranch names no local branch and no branch of origin. Reads Git only.
+function Test-BaseBranch($Profile) {
+    if (-not (Test-Path -LiteralPath (Join-Path $script:Repo '.git'))) { return }
+    $commits = $Profile.Settings['commits']
+    if ($commits -isnot [System.Collections.IDictionary] -or -not $commits.Contains('defaultBranch')) { return }
+    $branch = $commits['defaultBranch']
+    if ($branch -isnot [string] -or $branch -eq '') { return }
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return }
+    foreach ($ref in "refs/heads/$branch", "refs/remotes/origin/$branch") {
+        & git -C $script:Repo rev-parse --verify --quiet $ref *> $null
+        if ($LASTEXITCODE -eq 0) { return }
+    }
+    Add-Problem 'warning' '.agents/profile.md' "commits.defaultBranch is '$branch', but this repository has no local branch and no origin branch of that name. Fix the name, or create or fetch the branch."
 }
 
 # The add-on and review settings of the profile (design decision 5). $Profile is the result of Read-Profile.
@@ -835,7 +846,7 @@ function Invoke-Migrate([string]$Folder, [string]$Shown) {
     $notReadLine = if ($notRead.Count -eq 0) { 'Not read: nothing.' } else { "Not read (kept only under 'Before format $number'): $($notRead -join '; ')." }
     # The first History entry is the migration itself: the UTC time, then the summary lines and the Not read line.
     if ($null -ne $historyIndex) {
-        $stamp = if ($Now) { $Now } else { [DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm', [cultureinfo]::InvariantCulture) }
+        $stamp = [DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm', [cultureinfo]::InvariantCulture)
         $entry = @("## History", '', "### $stamp · crew migrate", '')
         foreach ($key in $summary.Keys) { $entry += "- ${key}: $($summary[$key])." }
         $entry += "- $notReadLine"
@@ -884,21 +895,6 @@ function Test-Ledgers {
     }
 }
 
-# Warns when commits.defaultBranch names no local branch and no branch of origin. Reads Git only.
-function Test-BaseBranch($Profile) {
-    if (-not $Profile) { return }
-    if (-not (Test-Path -LiteralPath (Join-Path $script:Repo '.git'))) { return }
-    $commits = $Profile.Settings['commits']
-    if ($commits -isnot [System.Collections.IDictionary] -or -not $commits.Contains('defaultBranch')) { return }
-    $branch = $commits['defaultBranch']
-    if ($branch -isnot [string] -or $branch -eq '') { return }
-    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return }
-    foreach ($ref in "refs/heads/$branch", "refs/remotes/origin/$branch") {
-        & git -C $script:Repo rev-parse --verify --quiet $ref *> $null
-        if ($LASTEXITCODE -eq 0) { return }
-    }
-    Add-Problem 'warning' '.agents/profile.md' "commits.defaultBranch is '$branch', but this repository has no local branch and no origin branch of that name. Fix the name, or create or fetch the branch."
-}
 # ---------------------------------------------------------------------------------------------------------
 
 function Invoke-Check {
@@ -911,7 +907,7 @@ function Invoke-Check {
     $CrewNames['addon'] = @(Get-ChildItem -LiteralPath (Join-Path $kit 'addons') -Directory -ErrorAction SilentlyContinue | ForEach-Object Name | Sort-Object)
     $profile = Read-Profile
     $registered = if ($profile) { $profile.Names } else { $null }
-    if ($profile) { Test-Addons $kit $profile }
+    if ($profile) { Test-Addons $kit $profile; Test-BaseBranch $profile }
 
     # Project roles
     $roles = [System.Collections.Generic.List[object]]::new()
@@ -945,7 +941,6 @@ function Invoke-Check {
     foreach ($dir in Get-Folders '.agents/addons') { Test-Shadow 'addon' $dir.Name ".agents/addons/$($dir.Name)" }
 
     Test-Ledgers
-    Test-BaseBranch $profile
     Test-Versions $pin
 
     foreach ($problem in $problems) { [Console]::Out.WriteLine("$($problem.Kind): $($problem.File): $($problem.Text)") }

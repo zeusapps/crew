@@ -34,7 +34,6 @@ Run from the repository root.
 
 ## Product rules
 
-- Only the PM reads this section. Specialists do not read it. A rule that specialists must follow is in "Product", "Commands", "Layout", "Scope of robustness", "Tests", "Safety", or a section of their add-ons. The parity rule and the rule for the two systems are in "Layout" and "Tests".
 - Roadmaps: the standing roadmap is `docs/roadmaps/v1.md`. Its shared decisions apply to every change.
 - Required checks are authorized: when implementation is authorized, the builds, tests and validation that the workflow requires are included. Run them without asking, and pass this on in specialist assignments. If a check is blocked, report the concrete limitation and continue independent work. Never disguise or bypass a required approval.
 

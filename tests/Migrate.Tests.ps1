@@ -178,14 +178,6 @@ Describe 'crew migrate' {
         }
     }
 
-    It 'uses the given time for the History heading' {
-        $c = New-Change
-        Write-File $c.Reports 'findings.md' (Get-OldLedger)
-        & pwsh -NoProfile -File $script:Script migrate $c.Change -Now '2026-12-21 09:30' 2>&1 | Out-Null
-        $new = [System.IO.File]::ReadAllText((Join-Path $c.Reports 'ledger.md'))
-        (Get-Section $new 'History') | Should -Match '(?m)^### 2026-12-21 09:30 · crew migrate$'
-    }
-
     It 'counts and orders findings of all eight known statuses and one unknown status' {
         $c = New-Change
         $rows = @(

@@ -94,7 +94,7 @@ Example:
 - Never open or change the user's real recipe folder. Pass `--data-dir` with a disposable folder.
 - Stop only the programs that you started.
 - Never call a real network service in an automated test.
-- The app works offline. No feature may need a network. (A rule for code goes in this section, because specialists do not read "Product rules".)
+- The app works offline. No feature may need a network.
 - Never push, and never contact a remote other than package registries and documentation.
 
 ## Settings and extensions
