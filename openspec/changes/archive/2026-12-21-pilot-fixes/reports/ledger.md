@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-21 08:50
-- Stage: 6. Close; merged into `main`, waiting for approval to archive
-- Target: `main` at the close commit
-- Waiting for the user: approval to archive the change
-- Next: on approval, archive; then ask before updating the Crew plugin and the Codex files on this machine
+- Updated (UTC): 2026-12-21 08:51
+- Stage: 6. Close; archived
+- Target: `main` at the archive commit
+- Waiting for the user: nothing
+- Next: none for this change. The PM updates the Crew plugin and the Codex files on this machine, as the user approved
 
 ## Current orchestrator
 
@@ -30,6 +30,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-21 08:01 | Gate A: "go ahead" | Plan committed on `change/pilot-fixes`; groups 1 to 4 may start, one after the other |
 | 2026-12-21 08:35 | At gate B the user asked whether to fold in the three deferred suggestions; the PM recommended it; the user said "yes, go ahead" | ANALYSIS-001, 004, 006 fixed in this change (fix round 2); gate B asked again after the recheck |
 | 2026-12-21 08:50 | Gate B: "yes, go ahead" to push and merge | Branch pushed; `main` fast-forwarded and pushed |
+| 2026-12-21 08:51 | "yes, go ahead" to archive and to update the Crew plugin and the Codex files on this machine | Change archived; machine update follows |
 
 ## Runs
 
@@ -152,6 +153,10 @@ Open 0 · deferred 0 · verified 8 · dismissed 1 · duplicate 1
 
 - Close commit marks the roadmap's pilot small changes done. `main` fast-forwards to the branch head and both are pushed. Crew has no CI check, so there is no run to wait for.
 
+### 2026-12-21 08:51 · Archive
+
+- `openspec archive pilot-fixes --yes`: 15 requirements added and 2 modified in `roles`, `profile`, `ledger`, `crew-check` and `distribution`. `openspec validate --all --strict`: 10 passed. The main `distribution` spec no longer uses `/agents` as a check.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -165,3 +170,4 @@ Open 0 · deferred 0 · verified 8 · dismissed 1 · duplicate 1
 - Gaps not verified: a Codex session with the new PM text; macOS; `crew check` with no `git` on the path
 - Commit: build commit `fb56c02`, fix commit `71ca559` and the close commit on `change/pilot-fixes`, merged into `main` by fast-forward on 2026-12-21; CI run: none (Crew has no CI check)
 - OpenSpec tasks: 1.1 to 5.1 done
+- Archived: 2026-12-21 as `archive/2026-12-21-pilot-fixes`
