@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-21 10:36
-- Stage: Gate B; waiting for the user
-- Target: base `f5ae8cd`, reviewed identity `files=25 diff=4d3b1052acca untracked=1/0859fa8e582b`, committed on `change/overlay-mode`
-- Waiting for the user: approval to push `change/overlay-mode` and merge it into `main` after its CI run passes
-- Next: on approval, push, watch the CI run, merge; then task 4.1 (roadmap) and ask to archive
+- Updated (UTC): 2026-12-21 10:37
+- Stage: 6. Close; push and CI run of `b04f336`
+- Target: `b04f336` on `change/overlay-mode`
+- Waiting for the user: nothing
+- Next: merge into `main` when the CI run passes; task 4.1; ask to archive
 
 ## Current orchestrator
 
@@ -29,6 +29,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-21 | Changes reach `develop` by pull requests | `commits.flow: "pull-request"`; the PM never merges |
 | 2026-12-21 | The records stay plain files on disk, no Git history | The store is created with `--no-init-git` |
 | 2026-12-21 09:18 | Gate A: "yes" | Plan committed on `change/overlay-mode`; groups 1 to 3 may start, one after the other |
+| 2026-12-21 10:37 | Gate B: "yes" | Push `change/overlay-mode`, merge into `main` after its CI run passes |
 
 ## Runs
 
