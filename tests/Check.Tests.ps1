@@ -759,6 +759,7 @@ Describe 'crew check' {
         $first = Get-Content -LiteralPath (Join-Path $script:Repo 'templates/ledger.md') -TotalCount 1
         Write-File $script:Fixture 'openspec/changes/one/reports/ledger.md' "$first`n`n## Now`n`n- Stage: 3. Review of group 2 (QA 3 running)`n"
         Write-File $script:Fixture 'openspec/changes/two/reports/ledger.md' "$first`n`n## Now`n`n- Stage: Gate B; waits for push`n"
+        Write-File $script:Fixture 'openspec/changes/three/reports/ledger.md' "$first`n`n## Now`n`n- Stage: 6. Close; waiting for the pull request https://example.invalid/pr/1`n"
         (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
     }
 
@@ -841,5 +842,135 @@ Describe 'crew check' {
         $LASTEXITCODE | Should -Be 2
         & pwsh -NoProfile -File $script:Script check (Join-Path $script:Work 'does-not-exist') 2>&1 | Out-Null
         $LASTEXITCODE | Should -Be 2
+    }
+}
+
+Describe 'crew check: overlay mode' {
+    BeforeAll {
+        # The overlay subcommand registers an OpenSpec store: keep the registry, config and home folders in the temporary folder.
+        $script:OvSaved = @{}
+        $script:OvEnv = @{
+            XDG_CONFIG_HOME = (Join-Path $script:Work 'xdg-config')
+            XDG_DATA_HOME   = (Join-Path $script:Work 'xdg-data')
+            HOME            = (Join-Path $script:Work 'home')
+            USERPROFILE     = (Join-Path $script:Work 'home')
+            CODEX_HOME      = (Join-Path $script:Work 'home/.codex')
+            OPENSPEC_TELEMETRY = '0'
+        }
+        foreach ($key in $script:OvEnv.Keys) {
+            $script:OvSaved[$key] = [Environment]::GetEnvironmentVariable($key)
+            [Environment]::SetEnvironmentVariable($key, $script:OvEnv[$key])
+        }
+        foreach ($dir in 'xdg-config', 'xdg-data', 'home') { New-Item -ItemType Directory -Force -Path (Join-Path $script:Work $dir) | Out-Null }
+
+        function Invoke-OvGit([string]$Folder, [string[]]$GitArgs) {
+            $out = & git -C $Folder @GitArgs 2>&1
+            if ($LASTEXITCODE -ne 0) { throw "git $($GitArgs -join ' ') failed: $out" }
+        }
+
+        # A repository with one commit, set up with `crew overlay`. Returns the checkout and the overlay folder.
+        function New-OverlayCase {
+            $case = Join-Path $script:Work ([guid]::NewGuid().ToString('N'))
+            $name = 'r' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+            $repo = Join-Path $case $name
+            New-Item -ItemType Directory -Force -Path $repo | Out-Null
+            Invoke-OvGit $repo @('init', '-q', '-b', 'main')
+            Invoke-OvGit $repo @('config', 'user.email', 'test@example.invalid')
+            Invoke-OvGit $repo @('config', 'user.name', 'Test')
+            [System.IO.File]::WriteAllText((Join-Path $repo 'README.md'), "Team repository.`n")
+            Invoke-OvGit $repo @('add', '-A')
+            Invoke-OvGit $repo @('commit', '-q', '-m', 'Start')
+            $root = Join-Path $case 'agent-work'
+            $out = & pwsh -NoProfile -File $script:Script overlay $repo -OverlayRoot $root 2>&1 | Out-String
+            if ($LASTEXITCODE -ne 0) { throw "crew overlay failed: $out" }
+            return [pscustomobject]@{ Repo = $repo; Overlay = (Join-Path $root $name) }
+        }
+    }
+
+    AfterAll {
+        foreach ($key in $script:OvSaved.Keys) { [Environment]::SetEnvironmentVariable($key, $script:OvSaved[$key]) }
+    }
+
+    It 'a clean overlay reports no problem' {
+        $c = New-OverlayCase
+        $r = Invoke-Check $c.Repo
+        $r.Text | Should -Match 'no problems' -Because $r.Text
+        $r.Code | Should -Be 0
+    }
+
+    It 'reads the profile from the overlay and names it by its absolute path' {
+        $c = New-OverlayCase
+        $profile = Join-Path $c.Overlay 'profile.md'
+        $text = Get-Content -LiteralPath $profile -Raw
+        [System.IO.File]::WriteAllText($profile, $text.Replace('## Safety', '## Safe'))
+        $r = Invoke-Check $c.Repo
+        $r.Code | Should -Be 1
+        $r.Text | Should -Match ([regex]::Escape("error: $profile") + ": The required section '## Safety'")
+    }
+
+    It 'reports an error for each tracked Crew file' {
+        $c = New-OverlayCase
+        Write-File $c.Repo '.agents/profile.md' "Tracked.`n"
+        Write-File $c.Repo 'openspec/config.yaml' "schema: spec-driven`n"
+        Invoke-OvGit $c.Repo @('add', '-f', '.agents/profile.md', 'openspec/config.yaml')
+        $r = Invoke-Check $c.Repo
+        $r.Code | Should -Be 1
+        $r.Text | Should -Match 'error: \.agents/profile\.md: The repository tracks this Crew file'
+        $r.Text | Should -Match 'error: openspec: The repository tracks 1 file'
+    }
+
+    It 'warns about a worktree that was not set up, and says to run crew overlay' {
+        $c = New-OverlayCase
+        $tree = Join-Path $script:Work ([guid]::NewGuid().ToString('N'))
+        Invoke-OvGit $c.Repo @('worktree', 'add', '-q', $tree, '-b', 'side')
+        $r = Invoke-Check $tree
+        $r.Code | Should -Be 0 -Because $r.Text
+        $r.Text | Should -Match 'warning: \.claude/settings\.local\.json: .*Run crew overlay in this checkout'
+        $r.Text | Should -Match 'warning: AGENTS\.override\.md: '
+        # After the setup, the worktree is clean.
+        $out = & pwsh -NoProfile -File $script:Script overlay $tree -OverlayRoot (Split-Path -Parent $c.Overlay) 2>&1 | Out-String
+        $LASTEXITCODE | Should -Be 0 -Because $out
+        (Invoke-Check $tree).Text | Should -Match 'no problems'
+    }
+
+    It 'the version check says to run crew overlay when the store lacks one skill, or all of them' {
+        $c = New-OverlayCase
+        $skills = Join-Path $c.Overlay 'store/.claude/skills'
+        Remove-Item -LiteralPath (Join-Path $skills 'openspec-explore') -Recurse -Force
+        $r = Invoke-Check $c.Repo
+        $r.Text | Should -Match "warning: .*: The overlay store lacks the OpenSpec skill 'openspec-explore'.*Run crew overlay in this checkout" -Because $r.Text
+        Get-ChildItem -LiteralPath $skills -Directory | Remove-Item -Recurse -Force
+        Remove-Item -LiteralPath (Join-Path $c.Overlay 'store/.agents/skills') -Recurse -Force -ErrorAction SilentlyContinue
+        $r = Invoke-Check $c.Repo
+        $r.Text | Should -Match 'warning: .*: The overlay store has no OpenSpec skills\. Run crew overlay in this checkout' -Because $r.Text
+    }
+
+    It 'reads the ledgers of the overlay store' {
+        $c = New-OverlayCase
+        Write-File $c.Overlay 'store/openspec/changes/demo/reports/findings.md' "# Findings: x`n"
+        $r = Invoke-Check $c.Repo
+        $r.Text | Should -Match 'warning: [^\r\n]*store[\\/]openspec[\\/]changes[\\/]demo: '
+        $r.Text | Should -Match 'crew\.ps1 migrate'
+    }
+
+    It 'reports a commits.flow typing error and lists the allowed values' {
+        $c = New-OverlayCase
+        $profile = Join-Path $c.Overlay 'profile.md'
+        $text = Get-Content -LiteralPath $profile -Raw
+        $text | Should -Match '"commits": \{'
+        [System.IO.File]::WriteAllText($profile, ($text -replace '"commits": \{', '"commits": { "flow": "pullrequest",'))
+        $r = Invoke-Check $c.Repo
+        $r.Code | Should -Be 1
+        $r.Text | Should -Match "error: .*commits\.flow is 'pullrequest'\. Use one of: merge, pull-request"
+    }
+
+    It 'accepts both flow values without overlay mode' {
+        foreach ($flow in 'merge', 'pull-request', 'pullrequest') {
+            $root = New-Fixture
+            Write-Profile $root ($script:ValidSettings -replace '"ciCheck": "Validate"', "`"ciCheck`": `"Validate`", `"flow`": `"$flow`"")
+            $r = Invoke-Check $root
+            if ($flow -eq 'pullrequest') { $r.Code | Should -Be 1; $r.Text | Should -Match 'commits\.flow' }
+            else { $r.Text | Should -Match 'no problems' -Because $r.Text }
+        }
     }
 }

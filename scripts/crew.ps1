@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-Crew's command line. Two subcommands: check and migrate.
+Crew's command line. Three subcommands: check, migrate and overlay.
 
 .DESCRIPTION
 crew.ps1 check <repository>
@@ -17,6 +17,12 @@ it runs `openspec update --dry-run --json <repository>` once, and warns when the
 For each open change, it warns when the Now block's Stage line of the current ledger does not start with a stage
 number and a dot ("1. " to "6. ") or with "Gate A" or "Gate B". In a Git repository (.git is a folder or a file) with
 commits.defaultBranch set, it warns when the branch is neither a local branch nor a branch of origin.
+It reports an error when commits.flow is a value other than merge or pull-request.
+When the repository's Git configuration has crew.overlay (overlay mode, see overlay below), it reads the profile from <overlay>/profile.md,
+the changes from <overlay>/store/openspec/changes, and the OpenSpec skills, config and dry run from the store; problem lines name the
+overlay's files by absolute path. It reports an error for each tracked Crew file (.agents/profile.md, .claude/settings.local.json,
+AGENTS.override.md, files under openspec/), and a warning for a missing client file, skill copy or exclude line in the checked checkout, with
+the advice to run crew overlay there. Without crew.overlay, nothing of this applies.
 It reads and never writes.
 Crew's add-ons are the folders of <kit>/addons/. A project's add-ons are in .agents/addons/<name>/addon.md.
 Each problem is one line: "<error|warning>: <file>: <what to do>". File paths are relative to the repository.
@@ -32,6 +38,25 @@ older files. It lists what it did not read. It writes only in the change's repor
 command. A folder under openspec/changes/archive/ is an error: archived changes keep their ledgers.
 Exit code: 0 for a migration, a current ledger or nothing to migrate, 1 for an error, 2 for a usage error.
 
+crew.ps1 overlay <checkout> [-Name <name>] [-OverlayRoot <folder>]
+Sets up overlay mode for the Git checkout (or worktree): Crew keeps its files outside the team's repository. It
+creates the overlay folder <OverlayRoot>/<name> (default $HOME/agent-work/<name>; the name is the folder name of the
+repository's main checkout) with profile.md from the kit's template and an OpenSpec store in store/ (no Git),
+registered under the id crew-<name> (lower case, any run of characters other than letters and digits becomes one
+hyphen: OpenSpec wants kebab-case). It runs `openspec init --tools claude,codex --scope project` in the store to
+generate the OpenSpec skills there, with a private OpenSpec configuration (a custom profile with exactly Crew's six workflows) in a
+temporary folder that it deletes afterwards; the machine's OpenSpec profile and configuration are not read or changed. It records crew.overlay and crew.store with `git config --local` (every
+worktree of the repository reads them). In the checkout it writes .claude/settings.local.json (outputStyle
+crew:PM and the overlay folder in permissions.additionalDirectories; other settings kept), AGENTS.override.md
+(the Crew PM line for Codex, and the instruction to follow AGENTS.md) and copies of the openspec skill folders into
+.claude/skills/ and .agents/skills/, and adds these paths once to .git/info/exclude. Run it again in each new
+worktree, and after an OpenSpec update: it keeps the profile and the store, and refreshes the rest.
+It never changes a tracked file, .gitignore or a commit. It stops with an error, before it writes anything, when
+the repository tracks a path that it would write, when AGENTS.override.md exists and is not Crew's, when
+.claude/settings.local.json is not a JSON object, or when the openspec command is missing or is not the pinned
+version. A failed OpenSpec command stops it with the CLI's message.
+Exit code: 0 for a setup, 1 for an error, 2 for a usage error.
+
 The kit folder (the pin file openspec-version.txt) is the parent of the folder that holds this script:
 the repository root for scripts/crew.ps1, and the kit folder for <kit>/bin/crew.ps1.
 
@@ -40,12 +65,20 @@ For tests only. Used as the installed OpenSpec CLI version instead of running `o
 
 .PARAMETER OpenSpecDryRun
 For tests only. Used as the output of `openspec update --dry-run --json` instead of running the command.
+
+.PARAMETER Name
+For overlay. The overlay's name, instead of the folder name of the main checkout.
+
+.PARAMETER OverlayRoot
+For overlay. The folder that holds overlays, instead of $HOME/agent-work ($HOME follows the HOME and USERPROFILE variables). Use it to keep overlays elsewhere.
 #>
 param(
     [Parameter(Position = 0)][string]$Command,
     [Parameter(Position = 1)][string]$Target,
     [string]$OpenSpecVersion,
-    [string]$OpenSpecDryRun
+    [string]$OpenSpecDryRun,
+    [string]$Name,
+    [string]$OverlayRoot
 )
 
 $ErrorActionPreference = 'Stop'
@@ -105,7 +138,7 @@ $Headings = @('Product', 'Commands', 'Layout', 'Product rules', 'Scope of robust
 $SettingsKeys = @('addons', 'review', 'models', 'platforms', 'clients', 'commits', 'roles', 'skills')
 $EntryKeys = @{
     platforms = @('name', 'checks')
-    commits   = @('defaultBranch', 'ciCheck')
+    commits   = @('defaultBranch', 'ciCheck', 'flow')
     roles     = @('name', 'purpose', 'when', 'findingPrefix')
     skills    = @('name', 'when')
     review    = @('groups', 'final', 'fixRounds')
@@ -124,6 +157,8 @@ $BaseReviewers = @('qa', 'code-analyzer')
 $ModelNames = @('haiku', 'sonnet', 'opus', 'fable')
 $EffortNames = @('low', 'medium', 'high', 'xhigh', 'max')
 $OverrideValues = @('ask', 'never')
+# The values of commits.flow: how a change reaches the default branch.
+$FlowValues = @('merge', 'pull-request')
 # ---------------------------------------------------------------------------------------------------------
 
 $problems = [System.Collections.Generic.List[object]]::new()
@@ -131,8 +166,16 @@ function Add-Problem([string]$Kind, [string]$File, [string]$Text) {
     $problems.Add([pscustomobject]@{ Kind = $Kind; File = $File; Text = $Text })
 }
 
+# Overlay mode (set by Invoke-Check): the overlay folder and its store root. $ProfileShown names the profile in problem lines.
+$script:OverlayDir = $null
+$script:StoreRoot = $null
+$script:ProfileShown = '.agents/profile.md'
+
+# A path below the repository is shown relative to it; any other path (the overlay's files) is shown in full.
 function Get-Relative([string]$Path) {
-    return [System.IO.Path]::GetRelativePath($script:Repo, $Path).Replace('\', '/')
+    $relative = [System.IO.Path]::GetRelativePath($script:Repo, $Path).Replace('\', '/')
+    if ($relative -eq '..' -or $relative.StartsWith('../') -or [System.IO.Path]::IsPathRooted($relative)) { return [System.IO.Path]::GetFullPath($Path) }
+    return $relative
 }
 
 function Get-Files([string]$Folder, [string]$Filter) {
@@ -141,8 +184,8 @@ function Get-Files([string]$Folder, [string]$Filter) {
     return @(Get-ChildItem -LiteralPath $path -Filter $Filter -File | Sort-Object Name)
 }
 
-function Get-Folders([string]$Folder) {
-    $path = Join-Path $script:Repo $Folder
+function Get-Folders([string]$Folder, [string]$Root = $script:Repo) {
+    $path = Join-Path $Root $Folder
     if (-not (Test-Path -LiteralPath $path -PathType Container)) { return @() }
     return @(Get-ChildItem -LiteralPath $path -Directory | Sort-Object Name)
 }
@@ -160,19 +203,29 @@ function Test-Shadow([string]$Kind, [string]$Name, [string]$File) {
 function Test-Keys($Object, [string[]]$Allowed, [string]$Where) {
     foreach ($key in $Object.Keys) {
         if ($OldKeys.Contains($key)) {
-            Add-Problem 'error' '.agents/profile.md' "$Where has the old key '$key'. $($OldKeys[$key])"
+            Add-Problem 'error' $script:ProfileShown "$Where has the old key '$key'. $($OldKeys[$key])"
         } elseif ($Allowed -cnotcontains $key) {
-            Add-Problem 'error' '.agents/profile.md' "$Where has the key '$key', which Crew does not define. Remove it. Allowed: $($Allowed -join ', ')."
+            Add-Problem 'error' $script:ProfileShown "$Where has the key '$key', which Crew does not define. Remove it. Allowed: $($Allowed -join ', ')."
         }
     }
 }
 
+# The one piece of advice for a checkout that overlay mode has not set up (or set up fully).
+function Get-OverlayAdvice { return "Run crew overlay in this checkout ($script:Repo)." }
+
+# The installed OpenSpec CLI version as the one way to read it: @{ Code; Text }. -OpenSpecVersion stands in for the CLI in tests.
+function Get-OpenSpecVersionResult {
+    if ($OpenSpecVersion) { return [pscustomobject]@{ Code = 0; Text = $OpenSpecVersion } }
+    return (Invoke-OpenSpecCli @('--version'))
+}
+
 # Reads the profile. Returns the registered role names, the settings and the headings, or $null when the settings could not be read.
 function Read-Profile {
-    $file = '.agents/profile.md'
-    $path = Join-Path $script:Repo $file
+    $file = $script:ProfileShown
+    $path = if ($script:OverlayDir) { Join-Path $script:OverlayDir 'profile.md' } else { Join-Path $script:Repo '.agents/profile.md' }
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-        Add-Problem 'error' $file 'There is no profile. Copy templates/profile.md from the Crew kit to this file and fill it.'
+        $fix = if ($script:OverlayDir) { "$(Get-OverlayAdvice) Or copy templates/profile.md from the Crew kit to this file and fill it." } else { 'Copy templates/profile.md from the Crew kit to this file and fill it.' }
+        Add-Problem 'error' $file "There is no profile. $fix"
         return $null
     }
     $lines = (Get-Content -LiteralPath $path -Raw) -split "`r?`n"
@@ -281,15 +334,24 @@ function Test-BaseBranch($Profile) {
     if ($branch -isnot [string] -or $branch -eq '') { return }
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return }
     foreach ($ref in "refs/heads/$branch", "refs/remotes/origin/$branch") {
-        & git -C $script:Repo rev-parse --verify --quiet $ref *> $null
-        if ($LASTEXITCODE -eq 0) { return }
+        if (@(Invoke-Git $script:Repo @('rev-parse', '--verify', '--quiet', $ref) -AllowFail).Count -gt 0) { return }
     }
-    Add-Problem 'warning' '.agents/profile.md' "commits.defaultBranch is '$branch', but this repository has no local branch and no origin branch of that name. Fix the name, or create or fetch the branch."
+    Add-Problem 'warning' $script:ProfileShown "commits.defaultBranch is '$branch', but this repository has no local branch and no origin branch of that name. Fix the name, or create or fetch the branch."
+}
+
+# An error when commits.flow is not one of the allowed values.
+function Test-Flow($Profile) {
+    $commits = $Profile.Settings['commits']
+    if ($commits -isnot [System.Collections.IDictionary] -or -not $commits.Contains('flow')) { return }
+    $flow = $commits['flow']
+    if ($flow -is [string] -and $FlowValues -ccontains $flow) { return }
+    $shown = if ($flow -is [string]) { "'$flow'" } else { 'not a text' }
+    Add-Problem 'error' $script:ProfileShown "commits.flow is $shown. Use one of: $($FlowValues -join ', ')."
 }
 
 # The add-on and review settings of the profile (design decision 5). $Profile is the result of Read-Profile.
 function Test-Addons([string]$Kit, $Profile) {
-    $file = '.agents/profile.md'
+    $file = $script:ProfileShown
     $settings = $Profile.Settings
     $kitDir = Join-Path $Kit 'addons'
     $kitNames = @($CrewNames['addon'])
@@ -417,6 +479,72 @@ function Test-OpenSpecName([string]$Name) {
     return ($Name -ieq 'openspec' -or $Name -like 'openspec-*')
 }
 
+# Crew's pin: the version in the kit's pin file. Throws when the file is missing or holds no version.
+function Get-Pin([string]$Kit) {
+    $pinFile = Join-Path $Kit 'openspec-version.txt'
+    if (-not (Test-Path -LiteralPath $pinFile -PathType Leaf)) { throw "Crew's pin file '$pinFile' is missing." }
+    $pin = Get-Version (Get-Content -LiteralPath $pinFile -Raw)
+    if (-not $pin) { throw "Crew's pin file '$pinFile' does not hold a version like 1.13.1." }
+    return $pin
+}
+
+# The one way for crew overlay to stop: Invoke-Overlay writes "error: <message>" and exits with 1.
+function Stop-Crew([string]$Message) {
+    throw [System.Management.Automation.ErrorRecord]::new([System.Exception]::new($Message), 'CrewStop', [System.Management.Automation.ErrorCategory]::InvalidOperation, $null)
+}
+
+# Runs `git -C <folder> <args>`; returns the output lines. Throws the Git message on a failure unless $AllowFail.
+function Invoke-Git([string]$Folder, [string[]]$GitArgs, [switch]$AllowFail) {
+    $out = & git -C $Folder @GitArgs 2>&1
+    if ($LASTEXITCODE -ne 0 -and -not $AllowFail) { throw "git $($GitArgs -join ' ') failed: $(($out | ForEach-Object { "$_" }) -join ' ')" }
+    if ($LASTEXITCODE -ne 0) { return @() }
+    return @($out | ForEach-Object { "$_" })
+}
+
+# Runs the OpenSpec CLI with telemetry off. Returns the exit code and the output text. Never throws for a CLI failure.
+# -CrewProfile runs it with a private XDG_CONFIG_HOME whose config.json holds a custom profile with exactly Crew's
+# workflows ($WorkflowSkills), so the output does not depend on the machine's profile. The machine's own OpenSpec
+# configuration is neither read nor written; the private folder is deleted afterwards.
+# -DiscardStderr drops the error stream, so that text before the JSON cannot break the parse.
+function Invoke-OpenSpecCli([string[]]$CliArgs, [switch]$CrewProfile, [switch]$DiscardStderr) {
+    $oldTelemetry = $env:OPENSPEC_TELEMETRY
+    $oldConfig = $env:XDG_CONFIG_HOME
+    $private = $null
+    try {
+        $env:OPENSPEC_TELEMETRY = '0'
+        if ($CrewProfile) {
+            $private = Join-Path ([System.IO.Path]::GetTempPath()) ("crew-openspec-config-" + [guid]::NewGuid().ToString('N'))
+            New-Item -ItemType Directory -Force -Path (Join-Path $private 'openspec') | Out-Null
+            $ids = @($WorkflowSkills | ForEach-Object { $_ -replace '^openspec-', '' -replace '-change$', '' })
+            $config = [ordered]@{ featureFlags = [ordered]@{}; profile = 'custom'; delivery = 'both'; workflows = $ids }
+            [System.IO.File]::WriteAllText((Join-Path $private 'openspec/config.json'), (($config | ConvertTo-Json -Depth 5) + "`n"))
+            $env:XDG_CONFIG_HOME = $private
+        }
+        $out = if ($DiscardStderr) { & openspec @CliArgs 2>$null } else { & openspec @CliArgs 2>&1 }
+        $code = $LASTEXITCODE
+    } catch {
+        return [pscustomobject]@{ Code = 1; Text = $_.Exception.Message }
+    } finally {
+        if ($null -eq $oldTelemetry) { Remove-Item Env:OPENSPEC_TELEMETRY -ErrorAction SilentlyContinue } else { $env:OPENSPEC_TELEMETRY = $oldTelemetry }
+        if ($null -eq $oldConfig) { Remove-Item Env:XDG_CONFIG_HOME -ErrorAction SilentlyContinue } else { $env:XDG_CONFIG_HOME = $oldConfig }
+        if ($private) { Remove-Item -LiteralPath $private -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+    return [pscustomobject]@{ Code = $code; Text = (($out | ForEach-Object { "$_" }) -join "`n").Trim() }
+}
+
+function Test-SamePath([string]$A, [string]$B) {
+    $cmp = if ($IsWindows -or $IsMacOS) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
+    $fa = [System.IO.Path]::GetFullPath($A).TrimEnd('\', '/')
+    $fb = [System.IO.Path]::GetFullPath($B).TrimEnd('\', '/')
+    return [string]::Equals($fa, $fb, $cmp)
+}
+
+# Where OpenSpec's files are: the store root in overlay mode, else the repository.
+function Get-SpecRoot {
+    if ($script:StoreRoot) { return $script:StoreRoot }
+    return $script:Repo
+}
+
 # The parsed output of `openspec update --dry-run --json`, or $null when it cannot be read. Runs the CLI once.
 # `$script:DryRunMessage` holds the CLI's own message when the run failed. Telemetry is off for this one call.
 function Get-DryRun {
@@ -424,21 +552,15 @@ function Get-DryRun {
     $text = $null
     if ($OpenSpecDryRun) { $text = $OpenSpecDryRun }
     elseif (Get-Command openspec -ErrorAction SilentlyContinue) {
-        $oldTelemetry = $env:OPENSPEC_TELEMETRY
-        $failed = $false
-        try {
-            $env:OPENSPEC_TELEMETRY = '0'
-            $text = (& openspec update --dry-run --json $script:Repo 2>$null) -join "`n"
-            $failed = ($LASTEXITCODE -ne 0)
-        } catch { return $null } finally {
-            if ($null -eq $oldTelemetry) { Remove-Item Env:OPENSPEC_TELEMETRY -ErrorAction SilentlyContinue } else { $env:OPENSPEC_TELEMETRY = $oldTelemetry }
-        }
-        if ($failed) {
-            $script:DryRunMessage = Get-DryRunMessage $text
+        # In overlay mode the store holds Crew's skills only, so the dry run uses the same profile as `crew overlay`.
+        $run = Invoke-OpenSpecCli @('update', '--dry-run', '--json', (Get-SpecRoot)) -DiscardStderr -CrewProfile:([bool]$script:StoreRoot)
+        $text = $run.Text
+        if ($run.Code -ne 0) {
+            $script:DryRunMessage = Get-CliMessage $text
             return $null
         }
     } else { return $null }
-    $json = ConvertFrom-DryRun $text
+    $json = ConvertFrom-CliJson $text
     if ($null -eq $json -or -not $json.PSObject.Properties['changes']) { return $null }
     return $json
 }
@@ -450,21 +572,22 @@ function Test-InsideRepository($Change) {
     if ($path -match '^~') { return $false }
     if ([System.IO.Path]::IsPathRooted($path) -or $path -match '^[A-Za-z]:') {
         $full = [System.IO.Path]::GetFullPath($path).TrimEnd('\', '/')
-        $repo = [System.IO.Path]::GetFullPath($script:Repo).TrimEnd('\', '/')
+        $repo = [System.IO.Path]::GetFullPath((Get-SpecRoot)).TrimEnd('\', '/')
         return $full.StartsWith($repo + [System.IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase) -or $full.StartsWith($repo + '/', [System.StringComparison]::OrdinalIgnoreCase)
     }
     return $true
 }
 
-function ConvertFrom-DryRun([string]$Text) {
+# The JSON object in the text of a CLI run (it starts at the first `{`), or $null.
+function ConvertFrom-CliJson([string]$Text) {
     $start = $Text.IndexOf('{')
     if ($start -lt 0) { return $null }
     try { return ($Text.Substring($start) | ConvertFrom-Json -ErrorAction Stop) } catch { return $null }
 }
 
-# The CLI's own message from a failed dry run: status[0].message of its JSON, or else its first line of text.
-function Get-DryRunMessage([string]$Text) {
-    $json = ConvertFrom-DryRun $Text
+# The CLI's own message from a failed run: status[0].message of its JSON, or else its first line of text.
+function Get-CliMessage([string]$Text) {
+    $json = ConvertFrom-CliJson $Text
     if ($json -and $json.PSObject.Properties['status']) {
         $first = @($json.status) | Where-Object { $_ -and $_.message } | Select-Object -First 1
         if ($first) { return "$($first.message)".Trim() }
@@ -473,10 +596,12 @@ function Get-DryRunMessage([string]$Text) {
 }
 
 function Test-Versions([string]$Pin) {
+    # The fix for files that lag behind: in overlay mode `crew overlay` refreshes the store and the copies; `openspec update` does not.
+    $refreshSentence = if ($script:StoreRoot) { Get-OverlayAdvice } else { 'Run openspec update in the repository.' }
     $cli = $null
     $cliMissing = $false
     if ($OpenSpecVersion -or (Get-Command openspec -ErrorAction SilentlyContinue)) {
-        $text = if ($OpenSpecVersion) { $OpenSpecVersion } else { (& openspec --version) -join ' ' }
+        $text = (Get-OpenSpecVersionResult).Text
         $cli = Get-Version $text
         if (-not $cli) { Add-Problem 'warning' 'openspec' "The OpenSpec CLI version '$text' is not a version like 1.13.1, so it is not compared." }
     } else {
@@ -489,7 +614,7 @@ function Test-Versions([string]$Pin) {
     $present = @{ claude = [System.Collections.Generic.List[string]]::new(); codex = [System.Collections.Generic.List[string]]::new() }
     $folders = @{ claude = '.claude/skills'; codex = '.agents/skills' }
     foreach ($client in 'claude', 'codex') {
-        foreach ($folder in Get-Folders $folders[$client]) {
+        foreach ($folder in Get-Folders $folders[$client] (Get-SpecRoot)) {
             if (-not (Test-OpenSpecName $folder.Name)) { continue }
             $skillFile = Join-Path $folder.FullName 'SKILL.md'
             if (-not (Test-Path -LiteralPath $skillFile -PathType Leaf)) { continue }
@@ -502,7 +627,8 @@ function Test-Versions([string]$Pin) {
         }
     }
     if ($skills.Count -eq 0 -and $unversioned.Count -eq 0) {
-        Add-Problem 'warning' '.claude/skills' 'The repository has no OpenSpec skills. Run `openspec init` in it if it should use OpenSpec.'
+        if ($script:StoreRoot) { Add-Problem 'warning' (Get-Relative (Join-Path $script:StoreRoot '.claude/skills')) "The overlay store has no OpenSpec skills. $(Get-OverlayAdvice)" }
+        else { Add-Problem 'warning' '.claude/skills' 'The repository has no OpenSpec skills. Run `openspec init` in it if it should use OpenSpec.' }
         return
     }
 
@@ -531,7 +657,7 @@ function Test-Versions([string]$Pin) {
                 Add-Problem 'warning' $unversioned[0] "This machine's OpenSpec profile lacks the workflow for $(($lacking | ForEach-Object { "'$_'" }) -join ', '), so openspec update would delete it, and Crew's workflow uses it. Fix the profile with 'openspec config profile' before you run openspec update."
             } elseif ($changes.Count -gt 0) {
                 $named = @($changes | Select-Object -First 3 | ForEach-Object { if ($_.path) { $_.path } else { "$_" } }) -join ', '
-                Add-Problem 'warning' $unversioned[0] "The repository's OpenSpec files are behind the CLI: openspec update would change $($changes.Count) file(s), for example $named. Run openspec update in the repository."
+                Add-Problem 'warning' $unversioned[0] "The repository's OpenSpec files are behind the CLI: openspec update would change $($changes.Count) file(s), for example $named. $refreshSentence"
             }
         }
     }
@@ -540,13 +666,17 @@ function Test-Versions([string]$Pin) {
         if ($present[$client].Count -eq 0) { continue }
         foreach ($name in $WorkflowSkills) {
             if ($present[$client] -contains $name) { continue }
-            Add-Problem 'warning' $folders[$client] "The OpenSpec skill '$name' is missing, and Crew's workflow uses it. Add its workflow with 'openspec config profile', then run openspec update in the repository."
+            if ($script:StoreRoot) {
+                Add-Problem 'warning' (Get-Relative (Join-Path $script:StoreRoot $folders[$client])) "The overlay store lacks the OpenSpec skill '$name', and Crew's workflow uses it. $refreshSentence"
+            } else {
+                Add-Problem 'warning' $folders[$client] "The OpenSpec skill '$name' is missing, and Crew's workflow uses it. Add its workflow with 'openspec config profile', then run openspec update in the repository."
+            }
         }
     }
-    $config = Join-Path $script:Repo 'openspec/config.yaml'
+    $config = Join-Path (Get-SpecRoot) 'openspec/config.yaml'
     $text = if (Test-Path -LiteralPath $config -PathType Leaf) { Get-Content -LiteralPath $config -Raw } else { '' }
     if ($text -notmatch '(?m)^skillsScope:\s*"?project"?\s*(#.*)?$') {
-        Add-Problem 'warning' 'openspec/config.yaml' "The file does not say 'skillsScope: project', so OpenSpec may offer to move the skills out of the project. Add the line skillsScope: project."
+        Add-Problem 'warning' (Get-Relative $config) "The file does not say 'skillsScope: project', so OpenSpec may offer to move the skills out of the project. Add the line skillsScope: project."
     }
 
     $advice = [System.Collections.Generic.List[string]]::new()
@@ -873,7 +1003,7 @@ function Invoke-Migrate([string]$Folder, [string]$Shown) {
 
 function Test-Ledgers {
     $version = (Get-KitTemplateLines)[0]
-    foreach ($dir in Get-Folders 'openspec/changes') {
+    foreach ($dir in Get-Folders 'openspec/changes' (Get-SpecRoot)) {
         if ($dir.Name -ieq 'archive') { continue }
         $reports = Join-Path $dir.FullName 'reports'
         if (-not (Test-Path -LiteralPath $reports -PathType Container)) { continue }
@@ -895,19 +1025,92 @@ function Test-Ledgers {
     }
 }
 
+# The checks of overlay mode (design decision 8): Crew files that the repository tracks, and client files
+# that this checkout lacks. Reads Git and files, and writes nothing.
+# The files that crew overlay writes in a checkout (besides the skill copies), and the marker above its exclude lines.
+$OverlayClientFiles = @('.claude/settings.local.json', 'AGENTS.override.md')
+$OverlayClientSkills = @('.claude/skills', '.agents/skills')
+$OverlayMarker = '# crew overlay'
+
+# The exclude lines of overlay mode, in order: the client files, then one line for each OpenSpec skill folder of the store.
+function Get-OverlayExcludeLines([string]$StoreRoot) {
+    $lines = [System.Collections.Generic.List[string]]::new()
+    foreach ($path in $OverlayClientFiles) { $lines.Add("/$path") }
+    foreach ($client in $OverlayClientSkills) {
+        foreach ($dir in Get-Folders $client $StoreRoot | Where-Object { Test-OpenSpecName $_.Name }) { $lines.Add("/$client/$($dir.Name)/") }
+    }
+    return $lines.ToArray()
+}
+
+# The repository's exclude file (shared by the worktrees), or $null.
+function Get-ExcludePath([string]$Folder, [switch]$AllowFail) {
+    return (Invoke-Git $Folder @('rev-parse', '--path-format=absolute', '--git-path', 'info/exclude') -AllowFail:$AllowFail | Select-Object -First 1)
+}
+
+function Test-Overlay {
+    $fix = Get-OverlayAdvice
+    $crewFiles = @('.agents/profile.md') + $OverlayClientFiles
+    $trackedFiles = @(Invoke-Git $script:Repo (@('ls-files', '--') + $crewFiles) -AllowFail)
+    foreach ($path in $crewFiles) {
+        if ($trackedFiles -ccontains $path) {
+            Add-Problem 'error' $path "The repository tracks this Crew file, but overlay mode keeps Crew files out of the repository. Remove it from the index with 'git rm --cached $path' and do not commit it."
+        }
+    }
+    $specs = @(Invoke-Git $script:Repo @('ls-files', '--', 'openspec') -AllowFail)
+    if ($specs.Count -gt 0) {
+        Add-Problem 'error' 'openspec' "The repository tracks $($specs.Count) file(s) under openspec/, for example '$($specs[0])', but overlay mode keeps OpenSpec's files in the overlay's store. Remove them from the index with 'git rm -r --cached openspec' and do not commit them."
+    }
+
+    if (-not (Test-Path -LiteralPath $script:StoreRoot -PathType Container)) {
+        Add-Problem 'warning' $script:StoreRoot "The overlay has no store folder. $fix"
+    }
+    foreach ($path in $OverlayClientFiles) {
+        if (-not (Test-Path -LiteralPath (Join-Path $script:Repo $path) -PathType Leaf)) {
+            Add-Problem 'warning' $path "This checkout has no $path, which overlay mode needs. $fix"
+        }
+    }
+
+    # The copies of the store's OpenSpec skills, and the exclude lines that hide them.
+    foreach ($client in $OverlayClientSkills) {
+        foreach ($dir in Get-Folders $client $script:StoreRoot | Where-Object { Test-OpenSpecName $_.Name }) {
+            $copy = Join-Path $script:Repo "$client/$($dir.Name)/SKILL.md"
+            $source = Join-Path $dir.FullName 'SKILL.md'
+            if (-not (Test-Path -LiteralPath $copy -PathType Leaf)) {
+                Add-Problem 'warning' "$client/$($dir.Name)" "This checkout has no copy of the store's skill '$($dir.Name)'. $fix"
+            } elseif ((Test-Path -LiteralPath $source -PathType Leaf) -and (Get-FileHash -LiteralPath $copy).Hash -ne (Get-FileHash -LiteralPath $source).Hash) {
+                Add-Problem 'warning' "$client/$($dir.Name)" "The checkout's copy of the skill '$($dir.Name)' differs from the store's. $fix"
+            }
+        }
+    }
+    $excludePath = Get-ExcludePath $script:Repo -AllowFail
+    $have = if ($excludePath -and (Test-Path -LiteralPath $excludePath -PathType Leaf)) { @(Get-Content -LiteralPath $excludePath) } else { @() }
+    $missing = @(Get-OverlayExcludeLines $script:StoreRoot | Where-Object { $have -cnotcontains $_ })
+    if ($missing.Count -gt 0) {
+        Add-Problem 'warning' '.git/info/exclude' "The file lacks $($missing.Count) line(s) of overlay mode, for example '$($missing[0])', so Git may show Crew's files as untracked. $fix"
+    }
+}
+
 # ---------------------------------------------------------------------------------------------------------
 
 function Invoke-Check {
     $kit = Split-Path -Parent $PSScriptRoot
-    $pinFile = Join-Path $kit 'openspec-version.txt'
-    if (-not (Test-Path -LiteralPath $pinFile -PathType Leaf)) { throw "Crew's pin file '$pinFile' is missing." }
-    $pin = Get-Version (Get-Content -LiteralPath $pinFile -Raw)
-    if (-not $pin) { throw "Crew's pin file '$pinFile' does not hold a version like 1.13.1." }
+    $pin = Get-Pin $kit
 
     $CrewNames['addon'] = @(Get-ChildItem -LiteralPath (Join-Path $kit 'addons') -Directory -ErrorAction SilentlyContinue | ForEach-Object Name | Sort-Object)
+    # Overlay mode: the repository's Git configuration names the overlay folder.
+    $overlay = $null
+    if ((Test-Path -LiteralPath (Join-Path $script:Repo '.git')) -and (Get-Command git -ErrorAction SilentlyContinue)) {
+        $overlay = Invoke-Git $script:Repo @('config', '--local', '--get', 'crew.overlay') -AllowFail | Select-Object -First 1
+    }
+    if ($overlay) {
+        $script:OverlayDir = [System.IO.Path]::GetFullPath($overlay).TrimEnd('\', '/')
+        $script:StoreRoot = Join-Path $script:OverlayDir 'store'
+        $script:ProfileShown = Join-Path $script:OverlayDir 'profile.md'
+    }
     $profile = Read-Profile
     $registered = if ($profile) { $profile.Names } else { $null }
-    if ($profile) { Test-Addons $kit $profile; Test-BaseBranch $profile }
+    if ($profile) { Test-Addons $kit $profile; Test-BaseBranch $profile; Test-Flow $profile }
+    if ($overlay) { Test-Overlay }
 
     # Project roles
     $roles = [System.Collections.Generic.List[object]]::new()
@@ -948,8 +1151,170 @@ function Invoke-Check {
     return $(if (@($problems | Where-Object Kind -eq 'error').Count -gt 0) { 1 } else { 0 })
 }
 
-$usage = 'Usage: crew.ps1 check <repository> | crew.ps1 migrate <change folder>'
-if ($Command -ne 'check' -and $Command -ne 'migrate') {
+# ---------------------------------------------------------------------------------------------------------
+# crew overlay
+# The shared helpers it uses (Stop-Crew, Invoke-Git, Invoke-OpenSpecCli, Test-SamePath) are with the other helpers above.
+
+$OverlayLine = 'In Codex, the main agent is the PM and uses the `crew-pm` skill before the first repository work. Read and follow `AGENTS.md` in this folder: it holds the team''s instructions.'
+
+# Runs the setup. A stop (Stop-Crew) writes "error: <message>" and gives exit code 1.
+function Invoke-Overlay([string]$Checkout) {
+    try { return (Invoke-OverlayCore $Checkout) } catch {
+        if ($_.FullyQualifiedErrorId -eq 'CrewStop') {
+            [Console]::Error.WriteLine("error: $($_.Exception.Message)")
+            return 1
+        }
+        throw
+    }
+}
+
+# OpenSpec accepts a store id in kebab-case: lowercase letters, numbers and single hyphens between them.
+function ConvertTo-StoreId([string]$Name) {
+    $slug = ($Name.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-')
+    if (-not $slug) { Stop-Crew "The name '$Name' has no letter or digit, so it cannot make a store id. Give another name with -Name." }
+    return "crew-$slug"
+}
+
+# The folder that holds the overlays: -OverlayRoot, or ~/agent-work. $HOME follows the home variables (HOME, USERPROFILE).
+function Resolve-OverlayRoot {
+    if ($OverlayRoot) { return $OverlayRoot }
+    return (Join-Path $HOME 'agent-work')
+}
+
+function Invoke-OverlayCore([string]$Checkout) {
+    $kit = Split-Path -Parent $PSScriptRoot
+    $pin = Get-Pin $kit
+
+    # --- Read only: find the repository, the names, and every reason to stop. Nothing is written here. ---
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Stop-Crew 'The git command is not installed.' }
+    $top = (Invoke-Git $Checkout @('rev-parse', '--show-toplevel') -AllowFail | Select-Object -First 1)
+    if (-not $top) { Stop-Crew "'$Checkout' is not in a Git repository." }
+    $top = [System.IO.Path]::GetFullPath($top)
+    $common = Invoke-Git $top @('rev-parse', '--path-format=absolute', '--git-common-dir') | Select-Object -First 1
+    $main = Split-Path -Parent ([System.IO.Path]::GetFullPath($common).TrimEnd('\', '/'))
+    $defaultName = Split-Path -Leaf $main
+
+    $configured = Invoke-Git $top @('config', '--local', '--get', 'crew.overlay') -AllowFail | Select-Object -First 1
+    $configuredStore = Invoke-Git $top @('config', '--local', '--get', 'crew.store') -AllowFail | Select-Object -First 1
+    if ($Name) {
+        $folder = Join-Path (Resolve-OverlayRoot) $Name
+        $storeId = ConvertTo-StoreId $Name
+    } elseif ($configured -and $configuredStore) {
+        $folder = $configured
+        $storeId = $configuredStore
+    } else {
+        $folder = Join-Path (Resolve-OverlayRoot) $defaultName
+        $storeId = ConvertTo-StoreId $defaultName
+    }
+    $folder = [System.IO.Path]::GetFullPath($folder).TrimEnd('\', '/')
+    $storeRoot = Join-Path $folder 'store'
+
+    # A tracked path stops the command: it never changes a file that the repository tracks.
+    $tracked = @(Invoke-Git $top (@('ls-files', '--') + $OverlayClientFiles + '.claude/skills/openspec' + '.claude/skills/openspec-*' + '.agents/skills/openspec' + '.agents/skills/openspec-*'))
+    if ($tracked.Count -gt 0) {
+        Stop-Crew "The repository tracks '$($tracked[0])'. Overlay mode cannot use this file in this repository, and nothing was changed."
+    }
+
+    $settingsPath = Join-Path $top '.claude/settings.local.json'
+    $settings = [pscustomobject]@{}
+    if (Test-Path -LiteralPath $settingsPath -PathType Leaf) {
+        $raw = Get-Content -LiteralPath $settingsPath -Raw
+        if ($raw.Trim()) {
+            try { $settings = $raw | ConvertFrom-Json -ErrorAction Stop } catch { Stop-Crew "'.claude/settings.local.json' is not valid JSON ($($_.Exception.Message)). Fix it, then run crew overlay again." }
+            if ($settings -isnot [pscustomobject]) { Stop-Crew "'.claude/settings.local.json' is not a JSON object. Fix it, then run crew overlay again." }
+        }
+    }
+    $overridePath = Join-Path $top 'AGENTS.override.md'
+    if ((Test-Path -LiteralPath $overridePath -PathType Leaf) -and -not (Get-Content -LiteralPath $overridePath -Raw).Contains('`crew-pm`')) {
+        Stop-Crew "'AGENTS.override.md' exists and is not Crew's. Move it away, then run crew overlay again. Codex would read it in place of AGENTS.md."
+    }
+
+    # OpenSpec must be there, at the pinned version.
+    if (-not (Get-Command openspec -ErrorAction SilentlyContinue)) { Stop-Crew "The openspec command is not installed. Install OpenSpec $pin." }
+    $versionResult = Get-OpenSpecVersionResult
+    if ($versionResult.Code -ne 0) { Stop-Crew "openspec --version failed: $(Get-CliMessage $versionResult.Text)" }
+    $installed = Get-Version $versionResult.Text
+    if ($installed -ne $pin) { Stop-Crew "OpenSpec $installed is installed, and Crew pins $pin. Install OpenSpec $pin." }
+    $list = Invoke-OpenSpecCli @('store', 'list', '--json')
+    if ($list.Code -ne 0) { Stop-Crew "openspec store list failed: $(Get-CliMessage $list.Text)" }
+    $registeredRoot = $null
+    $listJson = ConvertFrom-CliJson $list.Text
+    if ($listJson -and $listJson.PSObject.Properties['stores']) {
+        $entry = @($listJson.stores) | Where-Object { $_.id -ceq $storeId } | Select-Object -First 1
+        if ($entry) { $registeredRoot = "$($entry.root)" }
+    }
+    if ($registeredRoot -and -not (Test-SamePath $registeredRoot $storeRoot)) {
+        Stop-Crew "The OpenSpec store '$storeId' is registered at '$registeredRoot', not at '$storeRoot'. Use -Name for another name, or remove that store with OpenSpec."
+    }
+
+    # --- Writes. The overlay folder first, then the repository's local Git files, then the checkout. ---
+    $existed = (Test-Path -LiteralPath (Join-Path $folder 'profile.md') -PathType Leaf) -and $registeredRoot
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    $profileFile = Join-Path $folder 'profile.md'
+    if (-not (Test-Path -LiteralPath $profileFile -PathType Leaf)) {
+        Copy-Item -LiteralPath (Join-Path $kit 'templates/profile.md') -Destination $profileFile
+    }
+    if (-not $registeredRoot) {
+        $setup = Invoke-OpenSpecCli @('store', 'setup', $storeId, '--path', $storeRoot, '--no-init-git', '--json')
+        if ($setup.Code -ne 0) { Stop-Crew "openspec store setup failed: $(Get-CliMessage $setup.Text)" }
+    }
+    # The store's skills: `openspec init` in the store root writes project skills for both clients (skillsScope: project).
+    # -CrewProfile gives exactly Crew's workflows whatever profile the machine has, and leaves the machine's OpenSpec configuration alone.
+    $init = Invoke-OpenSpecCli @('init', $storeRoot, '--tools', 'claude,codex', '--scope', 'project', '--force', '--no-animation') -CrewProfile
+    if ($init.Code -ne 0) { Stop-Crew "openspec init failed in the store: $(Get-CliMessage $init.Text)" }
+    $absent = @($WorkflowSkills | Where-Object { -not (Test-Path -LiteralPath (Join-Path $storeRoot ".claude/skills/$_/SKILL.md") -PathType Leaf) -or -not (Test-Path -LiteralPath (Join-Path $storeRoot ".agents/skills/$_/SKILL.md") -PathType Leaf) })
+    if ($absent.Count -gt 0) {
+        Stop-Crew "openspec init did not write the skill(s) $(($absent | ForEach-Object { "'$_'" }) -join ', ') in the store. Crew's workflow uses them. Check that OpenSpec supports a custom profile with these workflows ('openspec config profile'), then run crew overlay again."
+    }
+
+    Invoke-Git $top @('config', '--local', 'crew.overlay', $folder) | Out-Null
+    Invoke-Git $top @('config', '--local', 'crew.store', $storeId) | Out-Null
+
+    # Client files.
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $settingsPath) | Out-Null
+    $settings | Add-Member -NotePropertyName outputStyle -NotePropertyValue 'crew:PM' -Force
+    if (-not $settings.PSObject.Properties['permissions'] -or $settings.permissions -isnot [pscustomobject]) {
+        $settings | Add-Member -NotePropertyName permissions -NotePropertyValue ([pscustomobject]@{}) -Force
+    }
+    $dirs = @()
+    if ($settings.permissions.PSObject.Properties['additionalDirectories']) { $dirs = @($settings.permissions.additionalDirectories) }
+    if (-not ($dirs | Where-Object { "$_" -ceq $folder })) { $dirs += $folder }
+    $settings.permissions | Add-Member -NotePropertyName additionalDirectories -NotePropertyValue @($dirs) -Force
+    [System.IO.File]::WriteAllText($settingsPath, (($settings | ConvertTo-Json -Depth 20) + "`n"))
+    [System.IO.File]::WriteAllText($overridePath, $OverlayLine + "`n")
+
+    # Skill copies: Crew's workflow skills for both clients, replaced on each run.
+    foreach ($client in $OverlayClientSkills) {
+        $source = Join-Path $storeRoot $client
+        if (-not (Test-Path -LiteralPath $source -PathType Container)) { continue }
+        foreach ($dir in Get-ChildItem -LiteralPath $source -Directory | Where-Object { Test-OpenSpecName $_.Name }) {
+            $target = Join-Path $top "$client/$($dir.Name)"
+            if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+            Copy-Item -LiteralPath $dir.FullName -Destination $target -Recurse
+        }
+    }
+
+    # Exclude lines, each once.
+    $excludePath = Get-ExcludePath $top
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $excludePath) | Out-Null
+    $have = if (Test-Path -LiteralPath $excludePath -PathType Leaf) { @(Get-Content -LiteralPath $excludePath) } else { @() }
+    $missing = @(Get-OverlayExcludeLines $storeRoot | Where-Object { $have -cnotcontains $_ })
+    if ($missing.Count -gt 0) {
+        $add = @()
+        if ($have -cnotcontains $OverlayMarker) { $add += $OverlayMarker }
+        $add += $missing
+        $prefix = if ($have.Count -gt 0 -and (Get-Content -LiteralPath $excludePath -Raw) -notmatch "\n$") { "`n" } else { '' }
+        [System.IO.File]::AppendAllText($excludePath, $prefix + ($add -join "`n") + "`n")
+    }
+
+    if ($existed) { [Console]::Out.WriteLine("crew overlay: the overlay exists: $folder (store $storeId). Client files and skills refreshed in $top.") }
+    else { [Console]::Out.WriteLine("crew overlay: set up $folder (store $storeId). Client files and skills written in $top.") }
+    return 0
+}
+
+$usage = 'Usage: crew.ps1 check <repository> | crew.ps1 migrate <change folder> | crew.ps1 overlay <checkout> [-Name <name>]'
+if (@('check', 'migrate', 'overlay') -cnotcontains $Command) {
     $why = if ($Command) { "Unknown subcommand '$Command'." } else { 'No subcommand.' }
     [Console]::Error.WriteLine("crew: $why $usage")
     exit 2
@@ -960,7 +1325,11 @@ if (-not $Target -or -not (Test-Path -LiteralPath $Target -PathType Container)) 
 }
 $script:Repo = (Resolve-Path -LiteralPath $Target).Path
 try {
-    $code = if ($Command -eq 'migrate') { Invoke-Migrate $script:Repo $Target } else { Invoke-Check }
+    $code = switch ($Command) {
+        'migrate' { Invoke-Migrate $script:Repo $Target }
+        'overlay' { Invoke-Overlay $script:Repo }
+        default { Invoke-Check }
+    }
 } catch {
     [Console]::Error.WriteLine("crew: $($_.Exception.Message)")
     $code = 2

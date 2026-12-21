@@ -110,6 +110,18 @@ Two optional files on your machine give the PM a voice and the roles names. They
 
 The PM reads both at the start of a session. It uses the voice only in the chat. Its written records and its approval questions stay in plain words. The names show in the chat and in the ledger's Role cells, as `developer (Pat)`. Specialists get neither.
 
+## Overlay mode
+
+Use overlay mode in a team's repository where nothing of Crew's may be committed. The rules are in "Overlay mode" of `roles/workflow.md`.
+
+1. Run `crew overlay <checkout>`. It makes the overlay folder, `~/agent-work/<name>/` (`-OverlayRoot <folder>` keeps overlays elsewhere), with `profile.md` and an OpenSpec store in `store/` (no Git). It records `crew.overlay` and `crew.store` in the repository's local Git configuration, which every worktree reads.
+2. In the checkout it writes `.claude/settings.local.json` (the output style and access to the overlay), `AGENTS.override.md` (for Codex), and copies of the OpenSpec skills in `.claude/skills/` and `.agents/skills/`. It hides them in `.git/info/exclude`. It never changes a tracked file, `.gitignore` or a commit.
+3. Run it again in each new worktree, and after an OpenSpec update. It keeps the profile and the store, and refreshes the rest.
+4. Start Codex with `--add-dir <overlay folder>`, so that its subagents can write the reports in the store.
+5. Check it with two questions in a new session: "who are you?" (the PM) and "which store do you use?" (`crew.store`). `git status` must show only implementation files, and `crew check <checkout>` must report no error.
+
+The overlay folder has no history. If you delete it, the ledgers and the specs are lost.
+
 ## Entry point rule for Claude Code
 
 Claude Code reads `AGENTS.md` only while no `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` exists. If you add one, begin it with `@AGENTS.md`, or Claude stops loading the shared policy.

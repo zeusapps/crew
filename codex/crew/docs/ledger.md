@@ -39,7 +39,7 @@ The sections come in this order. Each heading is fixed, so a session can read on
 
 Rewritten at every change of state. At most 15 lines.
 
-The Stage line starts with the number and name of a stage of the PM loop (`1. Plan`, `2. Build`, `3. Review`, `4. Triage`, `5. Accept`, `6. Close`), or with `Gate A` or `Gate B` while the change waits for the user. It may add what is running. `crew check` warns when the line starts in another way.
+The Stage line starts with the number and name of a stage of the PM loop (`1. Plan`, `2. Build`, `3. Review`, `4. Triage`, `5. Accept`, `6. Close`), or with `Gate A` or `Gate B` while the change waits for the user. While a pull request is open (the `pull-request` flow, after the push), the line is `6. Close; waiting for the pull request <link>`. It may add what is running. `crew check` warns when the line starts in another way.
 
 ```markdown
 ## Now

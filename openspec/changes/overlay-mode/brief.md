@@ -29,15 +29,16 @@ Overlay mode: Crew works in a team repository with nothing of its own committed.
 | 1 | The overlay command | 1.1 | `scripts/crew.ps1`, `tests/Overlay.Tests.ps1`, generated files through the build |
 | 2 | The check | 2.1 | `scripts/crew.ps1`, `tests/Check.Tests.ps1`, generated files through the build |
 | 3 | The rules and documents | 3.1 | `roles/workflow.md`, `roles/pm.md`, `templates/profile.md`, `templates/brief.md`, `docs/how-to.md`, `README.md`, generated files through the build |
+| Fixes | Findings of the final review | QA-001, QA-002, ANALYSIS-001 to 005, 007 | The paths of groups 1 to 3, `tests/Overlay.Tests.ps1`, `docs/ledger.md`, `docs/openspec-upgrade.md` |
 
-Review identity of every run: `pwsh -NoProfile -File scripts/review-identity.ps1 -Baseline f5ae8cd -Paths roles templates docs/how-to.md README.md scripts tests plugin codex`
+Review identity of every run: `pwsh -NoProfile -File scripts/review-identity.ps1 -Baseline f5ae8cd -Paths roles templates docs/how-to.md docs/ledger.md docs/openspec-upgrade.md README.md scripts tests plugin codex` (the two `docs/` files were added for the fix round; Build 1 to QA 1 used the list without them)
 
 ## Writes that no specialist makes
 
 - Planning files, this brief, task checkboxes and `reports/ledger.md`
 - `docs/roadmap.md`, `openspec/specs/`
 - Reports that another role owns
-- Anything in the real home folder (`~/agent-work`, `~/.claude`, `~/.codex`, `~/.crew`), in OpenSpec's real configuration (`%APPDATA%\openspec`), in another repository, or in this machine's Claude Code or Codex settings. Tests and trials use temporary folders, a temporary home for the overlay root, and `XDG_CONFIG_HOME` set to a temporary folder. Never run `install.ps1` without `-TargetHome` set to a temporary folder.
+- Anything in the real home folder (`~/agent-work`, `~/.claude`, `~/.codex`, `~/.crew`), in OpenSpec's real configuration (`%APPDATA%\openspec`) or store registry (`%LOCALAPPDATA%\openspec`), in another repository, or in this machine's Claude Code or Codex settings. Tests and trials use temporary folders, `-OverlayRoot` in a temporary folder, and both `XDG_CONFIG_HOME` and `XDG_DATA_HOME` set to temporary folders (the store registry follows `XDG_DATA_HOME`); `tests/Overlay.Tests.ps1` shows how. Never run `install.ps1` without `-TargetHome` set to a temporary folder.
 
 ## Decisions every specialist needs
 

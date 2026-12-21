@@ -6,7 +6,7 @@ The kit is installed once per machine. Each repository keeps a short profile. On
 
 - [Roadmap](docs/roadmap.md): the steps and the shared decisions
 - [Ledger format](docs/ledger.md)
-- [How to run the workflow](docs/how-to.md)
+- [How to run the workflow](docs/how-to.md), and its section "Overlay mode" for a team's repository
 - [How to upgrade OpenSpec](docs/openspec-upgrade.md)
 
 ## What is in the kit

@@ -29,8 +29,8 @@ Do each OpenSpec step with its skill, and never write a change's planning files 
 | 3. Review | The roles of the `review` setting | The reports that the `review` setting requires cover that target |
 | 4. Triage | PM | Every finding has a decision. Findings that must be fixed go back to stage 2, up to `fixRounds` rounds for each finding |
 | 5. Accept | PM | All groups are built, the reviews of the `review` setting are done, every scenario has evidence, and the PM has looked at the result: the running app where there is one, and the screenshots when the profile's "Tests" section asks for them. The change is committed on its branch |
-| **Gate B** | **User** | **The user has tried the result or chosen not to, and approves push and merge** |
-| 6. Close | PM | CI passed, the change is merged and archived, and the roadmap status, where there is a roadmap, is updated |
+| **Gate B** | **User** | **The user has tried the result or chosen not to, and approves push and merge, or with `commits.flow` `pull-request`, push and pull request** |
+| 6. Close | PM | CI passed, the change is merged (with `pull-request`, the team merges it) and archived, and the roadmap status, where there is a roadmap, is updated |
 
 At the archive step, use `openspec-archive-change`. When the change removes the last requirement of a capability, put `retire_capabilities: true` in the change's `.openspec.yaml` first. Without it, the archive does not delete that capability's spec.
 

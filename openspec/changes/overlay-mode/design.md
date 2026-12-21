@@ -3,7 +3,7 @@
 ## Context
 
 - Today Crew's files live in the repository: `.agents/profile.md`, `openspec/` (specs, changes with brief, reports, ledger), `.claude/settings.json` (`outputStyle`), the `crew-pm` line in `AGENTS.md`, and the OpenSpec skills in `.claude/skills/` and `.agents/skills/` (`skillsScope: project`).
-- OpenSpec 2.4.1 has stores: standalone OpenSpec roots registered on the machine (`openspec store setup <id> --path <folder> --no-init-git`). Every root-resolving command takes `--store <id>`. The registry is in OpenSpec's global configuration, `%APPDATA%/openspec` on Windows or `$XDG_CONFIG_HOME/openspec` when that is set. A `store:` pointer and `store bind` need an `openspec/config.yaml` in the project, so they do not fit a team repository.
+- OpenSpec 2.4.1 has stores: standalone OpenSpec roots registered on the machine (`openspec store setup <id> --path <folder> --no-init-git`). Every root-resolving command takes `--store <id>`. The store registry is in OpenSpec's data folder, `%LOCALAPPDATA%/openspec` on Windows or `$XDG_DATA_HOME/openspec` when that is set; the global configuration is in `%APPDATA%/openspec` or `$XDG_CONFIG_HOME/openspec`. A store root holds `openspec/` and `.openspec-store/store.yaml`; a store id is kebab-case (Build 1 found these). A `store:` pointer and `store bind` need an `openspec/config.yaml` in the project, so they do not fit a team repository.
 - Claude Code: `.claude/settings.local.json` holds personal settings for one project and overrides `.claude/settings.json`. `permissions.additionalDirectories` gives file access outside the project.
 - Codex: in each folder it reads `AGENTS.override.md` before `AGENTS.md` and uses the first file that exists. The workspace-write sandbox writes only in the project and in folders given with `--add-dir`.
 - Git: `.git/info/exclude` and the local configuration (`.git/config`) are never committed and are shared by all worktrees of a repository (`git rev-parse --git-common-dir`).
@@ -33,7 +33,7 @@ The PM passes `--store <crew.store>` to every OpenSpec command; the OpenSpec ski
 
 ### 4. Skills
 
-`crew overlay` runs `openspec update` in the store root, with `skillsScope: project` in the store's `openspec/config.yaml`, then copies the `openspec-*` skill folders to the checkout's `.claude/skills/` and `.agents/skills/`. One mechanism for both clients. Claude Code can also load skills from an additional directory, but only after the user trusts that directory in a separate session; a copy needs no extra step. Running `crew overlay` again refreshes the copies, for example after an OpenSpec update.
+`crew overlay` generates the skills in the store root (`openspec init <store> --tools claude,codex --scope project --force`, which sets `skillsScope: project`; Build 1 found that `update` takes no store), then copies the `openspec-*` skill folders to the checkout's `.claude/skills/` and `.agents/skills/`. One mechanism for both clients. Claude Code can also load skills from an additional directory, but only after the user trusts that directory in a separate session; a copy needs no extra step. Running `crew overlay` again refreshes the copies, for example after an OpenSpec update.
 
 ### 5. Client files
 
@@ -56,7 +56,7 @@ With `crew.overlay` set, `Read-Profile` reads `<overlay>/profile.md`; the ledger
 
 ### 9. Tests
 
-`tests/Overlay.Tests.ps1` builds a temporary Git repository with a worktree, a temporary home folder for `~/agent-work`, and `XDG_CONFIG_HOME` pointing at a temporary folder, so no test touches the user's OpenSpec registry, home or repositories. The script takes the overlay root from `-OverlayRoot` (default `~/agent-work`) for tests.
+`tests/Overlay.Tests.ps1` builds a temporary Git repository with a worktree, a temporary folder for `-OverlayRoot`, and `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and the home variables pointing at temporary folders, so no test touches the user's OpenSpec configuration, store registry, home or repositories. The script takes the overlay root from `-OverlayRoot` (default `~/agent-work`) for tests.
 
 ### 10. Client parity
 
