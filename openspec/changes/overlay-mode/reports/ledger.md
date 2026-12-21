@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-21 10:37
-- Stage: 6. Close; push and CI run of `b04f336`
-- Target: `b04f336` on `change/overlay-mode`
-- Waiting for the user: nothing
-- Next: merge into `main` when the CI run passes; task 4.1; ask to archive
+- Updated (UTC): 2026-12-21 10:38
+- Stage: 6. Close; merged into `main`
+- Target: `main` at the close commit
+- Waiting for the user: approval to archive `overlay-mode`
+- Next: on approval, archive the change and push `main`
 
 ## Current orchestrator
 
@@ -124,13 +124,17 @@ Open 0 · deferred 3 · verified 11 · dismissed 0 · duplicate 1
 - Triage by the PM: QA-041 deferred to the follow-up list. The warning is right until the user fills the profile, which the how-to asks for; seeding `defaultBranch` from the repository is a later improvement.
 - Not verified: macOS; a real Codex session; other OpenSpec install methods; the trial on the work machine.
 
+### 2026-12-21 10:38 · Close
+
+- `change/overlay-mode` pushed after gate B. Crew has no CI check, so there is no run to wait for. Task 4.1: `docs/roadmap.md` step 6 says built, with the work trial as the user's next step; F-1 to F-3 are in its small-change list. `main` fast-forwards to the close commit, and both branches are pushed.
+
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
-| F-1 | ANALYSIS-008: the overlay tests are slow (now about 1 minute; was 3) | `docs/roadmap.md`, small changes |
-| F-3 | QA-041: `crew overlay` seeds the profile with `defaultBranch` `main`; it could use the repository's default branch | `docs/roadmap.md`, small changes |
-| F-2 | ANALYSIS-041: the leftover-folder test in `tests/Overlay.Tests.ps1` sets `TEMP`/`TMP` but not `TMPDIR`, so on macOS it does not check the cleanup | `docs/roadmap.md`, small changes |
+| F-1 | ANALYSIS-008: the overlay tests are slow (now about 1 minute; was 3) | `docs/roadmap.md`, small changes (moved 2026-12-21) |
+| F-3 | QA-041: `crew overlay` seeds the profile with `defaultBranch` `main`; it could use the repository's default branch | `docs/roadmap.md`, small changes (moved 2026-12-21) |
+| F-2 | ANALYSIS-041: the leftover-folder test in `tests/Overlay.Tests.ps1` sets `TEMP`/`TMP` but not `TMPDIR`, so on macOS it does not check the cleanup | `docs/roadmap.md`, small changes (moved 2026-12-21) |
 
 ## Completion
 
@@ -138,5 +142,5 @@ Open 0 · deferred 3 · verified 11 · dismissed 0 · duplicate 1
 - Acceptance: every scenario of the four delta specs has evidence in the QA reports (QA 1 to 3)
 - Findings: 16 in all; 11 verified, 1 duplicate, 3 deferred (F-1 to F-3), 0 open
 - Gaps not verified: macOS; a real Codex session; other OpenSpec install methods; the trial on the work machine
-- Commit: the build commit on `change/overlay-mode`, and its CI run: not run yet
-- OpenSpec tasks: 1.1, 2.1, 3.1 done; 4.1 at close
+- Commit: build commit `b04f336`, gate B record `1f88e66` and the close commit on `change/overlay-mode`, merged into `main` by fast-forward on 2026-12-21; CI run: none (Crew has no CI check)
+- OpenSpec tasks: all done (1.1, 2.1, 3.1, 4.1)

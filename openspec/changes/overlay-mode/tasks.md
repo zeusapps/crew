@@ -16,4 +16,4 @@ Three developer assignments, one after the other. QA and the code analyzer revie
 
 ## 4. Close
 
-- [ ] 4.1 Update `docs/roadmap.md`: step 6 says built, with the date and the user's approval; the work trial is the user's next step. Verify: the row says so.
+- [x] 4.1 Update `docs/roadmap.md`: step 6 says built, with the date and the user's approval; the work trial is the user's next step. Verify: the row says so.
