@@ -18,7 +18,7 @@ Background and measurements: the analysis document "One agent kit for every proj
 | 4a. OpenSpec 2 | Crew moves from OpenSpec 1.13.1 to 2.4.1 first, then gives the pilot the same version. The `/opsx:` commands stay in Claude Code through a small `opsx` plugin, as the user asked on 2026-12-20 | Done: merged on 2026-12-20 with the user's approval. Switchyard, WorkLog and Bell Tower keep 1.13.1 skills until each is updated; `crew check` warns there |
 | 5. Pilot in Bell Tower | Bell Tower uses the kit instead of its own copy (the user chose Bell Tower over Switchyard on 2026-12-20), as "Adoption in a repository" says: its agent files compared with Crew's and the differences turned into rules, the replaced files kept; one change from start to finish; session figures compared | Done: Bell Tower adopted the kit with change `adopt-crew` in Bell Tower, merged on 2026-12-20 with the user's approval (tag `pre-crew` before it) and archived on 2026-12-21. The change `silence-alert-on-navigation` ran under Crew from plan to archive on 2026-12-20 and 2026-12-21: one developer, one QA and one analyzer run (developer and QA on sonnet, analyzer on sonnet with effort high, as Bell Tower's profile says), no fix round, six user decisions. Token cost not measured |
 | 6. Overlay mode | Change state in `~/agent-work/<repo>`, team commit rules; trial on the work machine. On the work machine almost every change runs in its own worktree and starts from `develop` (the user, 2026-12-21), so the state outside the repository must work from any worktree of it | Built: change `overlay-mode`, merged on 2026-12-21 with the user's approval. `crew overlay`, overlay-aware `crew check`, `commits.flow: pull-request`. Next: the user's trial on the work machine |
-| 7. Roll-out | Switchyard and WorkLog; the order is decided after the pilot | Not started |
+| 7. Roll-out | Switchyard and WorkLog; the order is decided after the pilot | In progress. Switchyard adopted the kit with change `adopt-crew` there (its step 8f), merged on 2026-12-21 with the user's approval and archived the same day. The tag `pre-crew` is on `715dfb2`. Its first change under Crew, `show-author-avatars` (step 8g), followed the profile: reviews only at the end, the full browser suite only in QA, one fix round. WorkLog is left |
 
 Later, after the pilot: OpenSpec presets (2.4) as a way to share one OpenSpec setup across the user's projects; a ledger script for routine edits, reading rare rules only when needed, and a trial of the analyzer at the final target only.
 
@@ -50,6 +50,13 @@ Small changes, from the Bell Tower pilot (`adopt-crew` and `silence-alert-on-nav
 - QA and the code analyzer ran the full test suite at the same time in one worktree and got false failures (5, then 2). Only one reviewer runs the full suite in a worktree, or each reviewer gets its own.
 - The PM pushed a commit that missed part of its ledger entry (`978e6b9` in Bell Tower). The PM checks what a commit holds before the push.
 - The ledger's Stage line was written without the stage number the ledger format shows.
+
+Small changes, from Switchyard's adoption (`adopt-crew` and `show-author-avatars` in Switchyard, 2026-12-21). Each is its own change in Crew. Not started:
+
+- A separate entry for a slow suite in the profile template's Commands, with the run that owns it. Switchyard's full browser suite takes 8 to 10 minutes and runs only in QA, once per review target. Under "Interface tests" the developer would run it too (CMP-008, ANALYSIS-001 of `adopt-crew`). Refresh `docs/profile-example.md` with it.
+- The rule that the required checks are authorized: a check that the profile names as required runs with no further approval (CMP-017).
+- The overnight-approval pattern: what the PM may decide in the user's place when the user approves a run overnight, and how it shows those choices at gate B.
+- An uncommitted PM record in the main checkout looks like another session's work: step 8g's session saw this change's note there and made a worktree for itself. The PM commits its records, or keeps them in its change's own worktree, before the user starts a new session.
 
 ## Shared decisions
 
@@ -199,6 +206,12 @@ Learned in the pilot (Bell Tower, change `adopt-crew` there, merged on 2026-12-2
 - **Review identity:** when it covers `openspec`, it includes the PM's own files. The PM measures it after its own last write and writes nothing in the change until the hand-back.
 - **Checks after the install:** ask a new session in the repository "who are you?" and "which subagents can you start?" in Claude Code and in Codex (`/agents` is gone in Claude Code 2.1.353). Codex answers as Codex until the first repository work, then as the PM.
 - **Cost:** in the pilot, 5 developer runs, 1 QA run, 4 analyzer runs (one blocked by the PM's identity mistake) and 4 user decisions; no product code changed.
+
+Learned in Switchyard (change `adopt-crew` there, 2026-12-21):
+
+- The comparison had 19 rows: 10 rules moved to the profile, 6 dropped, 1 already in Crew, 2 proposals for Crew. One blocking finding came from the profile's shape, not its text: a slow suite inside an entry that the developer runs in full.
+- The user merged before the trial change and pushed after it. The trial change's push published the adoption too. Its `Validate` passed on Windows; the macOS job got no hosted runner.
+- **Cost:** 4 developer runs, 1 QA run, 3 analyzer runs (comparison, final review, recheck) and 8 rows of user decisions in its ledger; no product code changed.
 
 ### Platforms
 
