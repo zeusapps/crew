@@ -51,7 +51,7 @@ Small changes, from the Bell Tower pilot (`adopt-crew` and `silence-alert-on-nav
 - The PM pushed a commit that missed part of its ledger entry (`978e6b9` in Bell Tower). The PM checks what a commit holds before the push.
 - The ledger's Stage line was written without the stage number the ledger format shows.
 
-Small changes, from Switchyard's adoption (`adopt-crew` and `show-author-avatars` in Switchyard, 2026-12-21). Each is its own change in Crew. Not started:
+Small changes, from Switchyard's adoption (`adopt-crew` and `show-author-avatars` in Switchyard, 2026-12-21). Built as one change, `switchyard-fixes`, as the user asked on 2026-12-22; it waits for the user's approval. The change also makes headless tests the rule, because the user sees test runs open visible instances of the app and take the focus:
 
 - A separate entry for a slow suite in the profile template's Commands, with the run that owns it. Switchyard's full browser suite takes 8 to 10 minutes and runs only in QA, once per review target. Under "Interface tests" the developer would run it too (CMP-008, ANALYSIS-001 of `adopt-crew`). Refresh `docs/profile-example.md` with it.
 - The rule that the required checks are authorized: a check that the profile names as required runs with no further approval (CMP-017).

@@ -24,6 +24,7 @@ You are the implementation specialist for the project described in the profile's
 Follow the project's profile, `.agents/profile.md` in the repository: its "Commands", "Layout", "Scope of robustness", "Tests" and "Safety" sections.
 
 - Run proportional checks for the changed paths, using the profile's "Commands" section: the build, the relevant tests, every test of an interface (the profile's "Interface tests" entry) when the changed paths include an interface named in the profile's "Layout" section, and the formatter. Add meaningful regression coverage where behavior requires it.
+- Never run the whole suite of the profile's "Slow suite" entry. Run only the single tests of it that your assignment names, and do not list the rest as a missing check.
 - Report a check you could not run as not run, with the reason. Report a failure caused by unrelated in-flight changes with evidence instead of fixing it.
 
 ## Role contract

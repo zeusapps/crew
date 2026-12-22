@@ -42,6 +42,8 @@ It approves the act, not the means: the profile's "Safety" section and the clien
 | | An account, money, a new public resource, or something only the user can do |
 | | Any change that the user did not name |
 
+A named change that must wait can leave uncommitted implementation files. The next change then gets its own worktree (QA-002).
+
 The user's own words can allow less or more for one night, as for any explicit instruction. The PM records those words exactly.
 
 ### 4. A change can start from an earlier named one
@@ -56,7 +58,7 @@ The choices are rows there with the prefix "In the user's place:". The next sess
 
 The trigger is "the PM stops for the user": a gate, a question, or the end of the change. The PM cannot see when the user starts another session, so a rule about that moment would not work. The commit uses explicit paths, and its message says that it holds records, for example "Plan <change>". It is local. The push rules do not change.
 
-The PM runs the hygiene search over the records itself, because no QA report exists before the first review. While a run is active the PM does not commit: it waits for the run, or it uses a worktree. The rule is in "Commits" of `roles/workflow.md`. In overlay mode the records are in the store outside the repository, so it has no effect there.
+The PM runs the hygiene search over the records itself, because no QA report exists before the first review. While a run is active the PM does not commit: it waits for the run, or it uses a worktree. The rule is in "Commits" of `roles/workflow.md`. Some records have no open change branch: a roadmap note between changes, a closing record, and the archive with its main specs. With `merge` they go on the base branch, as Crew's own history does. With `pull-request` the PM never commits on the base branch, so they go on a new branch from it, for a pull request that the user approves (QA-003, ANALYSIS-003). In overlay mode the records are in the store outside the repository, so it has no effect there.
 
 ### 7. The example profile comes from commit `1e48e47`
 
@@ -69,6 +71,8 @@ The rule is in `roles/contract.md`, because the developer, QA and the analyzer a
 A visible check still has value, so it is not forbidden. `roles/workflow.md` owns when it runs: QA only, together, for the kinds of change that the entry names, after the PM asks. Unattended work allows it, because nobody is at the screen. A CI run of the same check does not open a window for the user and needs no question.
 
 The user's own trial at gate B is not a check of an agent, and it stays as it is.
+
+A check is visible because it opens a window, not because of its place in the profile. Without this, a profile from before the change could not run its window checks at all (ANALYSIS-002). At stage 5 the PM looks at the running app only where it runs with no window, and otherwise relies on QA's evidence (ANALYSIS-001).
 
 ### 9. Client parity
 

@@ -9,6 +9,12 @@ These rules apply to every specialist: Crew's own roles and any role that a proj
 - Write only the paths your assignment gives you. Shell or tool access never widens them.
 - Parent permissions still apply. These limits are rules of behavior, not an OS-enforced sandbox; do not claim enforcement.
 
+## Checks and windows
+
+- The checks that the profile and your assignment require are authorized. Run them without asking. Report a blocked check, and never bypass a refusal.
+- Run tests, checks and trials with no visible window, and never take the focus from the user. The only exception is a visible check that your assignment says the user allowed.
+- When a command opens a window that you did not expect, do not run it again in that form. Name the command in your return.
+
 ## Add-ons
 
 Read the add-on files that your brief names for your role. They add to this contract and never relax it. Where an add-on contradicts this contract, follow this contract and report the conflict.

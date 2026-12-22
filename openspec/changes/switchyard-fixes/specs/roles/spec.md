@@ -42,6 +42,14 @@ Only QA SHALL run the checks of the profile's "Visible checks" entry, together, 
 - **WHEN** a change touches only code that the entry does not name
 - **THEN** no visible check runs, and the PM does not ask
 
+#### Scenario: A profile that lists a window check in another place
+- **WHEN** a profile from before this rule lists a smoke test of the real window under "Tests", and the change touches the window
+- **THEN** the PM treats it as a visible check, asks the user before QA runs it, and proposes to move it to "Visible checks"
+
+#### Scenario: A visible check in the platform checks
+- **WHEN** the profile's platform checks name a visible check, and the change is not of a kind that the entry names
+- **THEN** the check does not apply to that change
+
 ### Requirement: Required checks are authorized with the work
 
 When the user authorizes work on a change, the checks that the profile and the workflow require for it SHALL be authorized too. The PM and the specialists SHALL run them without asking the user. Visible checks SHALL be the exception. This SHALL NOT widen the profile's "Safety" section, a limit that the user set, or the permissions of the client.
@@ -78,6 +86,10 @@ In unattended work, the PM SHALL still wait for the user before a push, a merge,
 - **WHEN** a named change turns out to need a paid account
 - **THEN** the PM does not create it, and asks the user when they are back
 
+#### Scenario: A waiting change with uncommitted files
+- **WHEN** a named change must wait and has implementation files that are not committed
+- **THEN** the PM commits its records, and starts the next named change in its own worktree, so that the files of the two changes do not mix
+
 ### Requirement: Gate B shows the choices in the user's place
 
 At gate B of a change with choices in the user's place, the PM SHALL list each one in plain words: what it chose, the other option, and where the user can see the result. The PM SHALL ask the user to keep or change them. A changed choice SHALL be done in the same change before the push.
@@ -92,7 +104,7 @@ At gate B of a change with choices in the user's place, the PM SHALL list each o
 
 ### Requirement: No uncommitted PM records in the main checkout
 
-When the PM stops for the user, its own records SHALL be committed on the change branch or be in the change's own worktree. Records are planning files, the brief, the ledger, saved reports and the roadmap. The commit SHALL hold only records that pass the hygiene search. The PM SHALL NOT commit while a run is active, because the commit changes the review identity.
+When the PM stops for the user, its own records SHALL be committed or be in the change's own worktree. They go on the change branch. With no open change branch, they go on the base branch with `commits.flow` `merge`, or on a new branch from it with `pull-request`. The commit SHALL hold only records that pass the hygiene search. The PM SHALL NOT commit while a run is active, because the commit changes the review identity.
 
 #### Scenario: The user starts a new session after gate A
 - **WHEN** the PM waits at gate A in the main checkout and the user starts another session there
@@ -105,6 +117,14 @@ When the PM stops for the user, its own records SHALL be committed on the change
 #### Scenario: A note after the merge
 - **WHEN** the PM writes a closing record after the change is merged, with `commits.flow` `merge`
 - **THEN** it commits the record on the base branch before it stops, and pushes it only with the user's approval
+
+#### Scenario: A wish between two changes
+- **WHEN** no change is open, `commits.flow` is `merge`, and the PM writes a wish of the user in the roadmap
+- **THEN** it commits the roadmap on the base branch before it stops, with no implementation file in the commit
+
+#### Scenario: The archive after a pull request
+- **WHEN** the team merged the pull request and the user approved the archive
+- **THEN** the PM commits the archive and the main specs on a new branch from the base branch, and pushes it only with the user's approval
 
 ## MODIFIED Requirements
 

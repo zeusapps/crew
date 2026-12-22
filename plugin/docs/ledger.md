@@ -64,6 +64,22 @@ One row per decision, newest last. Gate A and gate B are rows here too.
 | 2026-12-16 10:12 | Gate A: plan approved, build it one area at a time | Areas 1 to 4 may start |
 | 2026-12-17 09:30 | Stop after the area 3 commit | No area 4 until the user says so |
 
+A choice that the PM makes in the user's place (see "When the user is away" in the PM role) has its own row:
+
+- The row starts with `In the user's place:`.
+- It gives the choice and the main other option.
+- Never word it as the user's own decision.
+- When the user keeps or changes the choice, add a row for that decision. The row of the choice stays as it was.
+
+In this example, the first row has the user's exact words that allowed the unattended work:
+
+| Date (UTC) | Decision | Effect |
+| --- | --- | --- |
+| 2026-12-20 22:00 | "Plan and build add-search while I sleep." | Unattended work on `add-search`, up to gate B |
+| 2026-12-20 22:30 | In the user's place: Gate A, plan approved. The other option: wait for the user | Build may start |
+| 2026-12-21 01:10 | In the user's place: search as you type. The other option: search on Enter | Build uses search as you type |
+| 2026-12-21 08:20 | Search on Enter | Change it in `add-search` before the push |
+
 ### Runs
 
 One row per agent run, including runs that failed to start.

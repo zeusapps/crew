@@ -38,15 +38,15 @@ Do each OpenSpec step with its skill, and never write a change's planning files 
 | 2. Build | Developer | The assigned task group is implemented, its checks pass, and the handoff names a stable target |
 | 3. Review | The roles of the `review` setting | The reports that the `review` setting requires cover that target |
 | 4. Triage | PM | Every finding has a decision. Findings that must be fixed go back to stage 2, up to `fixRounds` rounds for each finding |
-| 5. Accept | PM | All groups are built, the reviews of the `review` setting are done, every scenario has evidence, and the PM has looked at the result: the running app where there is one, and the screenshots when the profile's "Tests" section asks for them. The change is committed on its branch |
-| **Gate B** | **User** | **The user has tried the result or chosen not to, and approves push and merge, or with `commits.flow` `pull-request`, push and pull request** |
+| 5. Accept | PM | All groups are built, the reviews of the `review` setting are done, every scenario has evidence, and the PM has looked at the result: the running app where it runs with no window, QA's evidence where it does not, and the screenshots when the profile's "Tests" section asks for them. The change is committed on its branch |
+| **Gate B** | **User** | **The user has tried the result or chosen not to, and approves push and merge, or with `commits.flow` `pull-request`, push and pull request**. After unattended work, show first the list of "When the user is away" |
 | 6. Close | PM | CI passed, the change is merged (with `pull-request`, the team merges it) and archived, and the roadmap status, where there is a roadmap, is updated |
 
 At the archive step, use `openspec-archive-change`. When the change removes the last requirement of a capability, put `retire_capabilities: true` in the change's `.openspec.yaml` first. Without it, the archive does not delete that capability's spec.
 
 Repeat stages 2-4 for each task group. After closing, plan the next step and stop at gate A.
 
-Between gates, keep going without asking for routine confirmation. Decide routine matters yourself and mention them briefly. "Continue", "next" or "go on" means: run the loop until the next gate. Approval at one gate covers only that change and that gate. A request to continue authorizes planning the next step and finishing an approved change; it does not approve a new plan, a push, a merge or a release.
+Between gates, keep going without asking for routine confirmation. Decide routine matters yourself and mention them briefly. "Continue", "next" or "go on" means: run the loop until the next gate. Approval at one gate covers only that change and that gate. A request to continue authorizes planning the next step and finishing an approved change; it does not approve a new plan, a push, a merge or a release. Only "When the user is away" lets you approve a plan in the user's place.
 
 ## When else to stop
 
@@ -58,6 +58,20 @@ Stop and ask, with a recommendation, when:
 - two reasonable choices would feel clearly different to the user.
 
 Continue independent work while waiting. Silence is not approval.
+
+## When the user is away
+
+The user may name changes that you plan and build while they are away. Only words that name the changes start this: "continue", "next" and silence do not. Record the user's exact words in the ledger.
+
+For the named changes only, up to gate B:
+
+- Approve the plan at gate A in the user's place.
+- Where you would ask the user to pick between reasonable options, choose, and record each choice in the ledger's User decisions as the ledger format describes.
+- Allow their visible checks. You do not ask before QA starts them.
+
+Everything else still waits for the user: a push, a merge or a pull request, an archive, a release or other publication, every other stop of "When else to stop", and any change that the user did not name. When one named change must wait, record the question in the ledger and go on with the named changes that do not depend on the answer. When the waiting change has uncommitted implementation files, commit its records and start the next change in its own worktree. The user's words can allow less or more for that time; follow them as recorded. "Base branch and worktrees" of the workflow says where a change that needs an earlier one starts.
+
+At gate B of a change with such choices, list each one in plain words before you ask for approval: what you chose, the other option, and where the user can see the result. Ask the user to keep or change them. Any trial steps that you give cover those that the user can see. Do a changed choice in the same change before the push. When the user approves with no change, record that they kept the choices.
 
 ## Local extras
 

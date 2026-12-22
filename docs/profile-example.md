@@ -1,41 +1,54 @@
 # Project profile: Switchyard
 
-This is an example for Crew's tests and for the pilot. It is made from Switchyard's facts at commit `07aa7ec`, and it is not installed anywhere.
+This is an example for Crew's tests. It is made from Switchyard's profile, `.agents/profile.md` at commit `1e48e47`, and it is not installed anywhere. It differs from that profile in these places:
+
+- The full browser suite is the "Slow suite" entry.
+- The smoke test and the checks in the real window are under "Visible checks". The profile names the kinds of change for the smoke test only. The example gives the check in the real window the same kinds.
+- The `models` value is an example. Switchyard's profile sets none.
 
 A profile adds to Crew's rules. It never removes or relaxes a rule of Crew. Where it contradicts Crew, the PM follows Crew and tells the user. Settings such as `review` and `models` are the exception: they override a default of the workflow.
 
 ## Product
 
-Switchyard is a desktop git client for one user. Its roadmap, `docs/roadmaps/v1.md`, owns the step order and the shared product decisions.
+Switchyard is a desktop git client for one user, who uses it every day on Windows. A tester checks it on a Mac. Its roadmap, `docs/roadmaps/v1.md`, owns the step order and the shared product decisions.
 
 ## Commands
 
 Run from the repository root.
 
 - Restore: `dotnet restore --locked-mode`, and `npm ci` in `ui/`
-- Build: `dotnet build -c Release --no-restore`. It also builds the interface.
-- .NET tests: `dotnet test -c Release --no-build --no-restore`
-- Interface tests: all of them, in `ui/`. The developer runs both when `ui/` changes.
+- Build: `dotnet build -c Release --no-restore` (also builds the interface)
+- Tests: `dotnet test -c Release --no-build --no-restore`
+- Interface tests, in `ui/`. The developer runs them when `ui/` changes:
   - Unit tests: `npm test`
-  - Browser tests: `npm run test:e2e`
+- Slow suite, in `ui/`: the full browser suite, `npm run test:e2e`. It runs with no window.
+  - Run by: QA, once for each review target. No other run asks for it.
+  - Reason: the user's decision of 2026-12-19. The suite takes about 8 to 10 minutes.
+  - Single tests: `npx playwright test <spec files>`. The developer runs the specs that the assignment names, and names the specs it ran. The assignment names every spec of a view whose shared styles the change touches.
+- Visible checks, on the built app:
+  - Smoke test: `./scripts/smoke-test.ps1 -Executable <path>`. It cannot be headless, because it starts the real window by design. Needed when the window host, the startup or the packaging changes.
+  - Window check: start the built app with `--data-dir` and a disposable folder, on a repository that the check created. Label it a manual trial in the real window. It cannot be headless, because it checks the real window itself. Needed when the window host, the startup or the packaging changes.
 - Format (developer): `./scripts/format.ps1`. On a tree with unrelated pending edits, run `dotnet format ZeusApps.Git.slnx --no-restore --include <your changed files>` instead.
-- Format (reviewers): only `./scripts/format.ps1 -Verify`, or the `dotnet format` command above with `--verify-no-changes`. Report a failure outside your target as unrelated. Do not fix it.
+- Format (reviewers): only `./scripts/format.ps1 -Verify`, or the `dotnet format` command above with `--verify-no-changes`. Report a failure outside your target as unrelated; do not fix it.
 
 ## Layout
 
 - `src/ZeusApps.Git.Core`: git process runner, executable search, preferences. No ASP.NET or window dependency.
 - `src/ZeusApps.Git.Server`: local server, access rules, live hub, embedded interface.
-- `src/ZeusApps.Git.Desktop`: the `switchyard` executable. It holds the window host, startup and shutdown. It is the only project that references the window library.
-- `ui/`: the Angular interface. This is an interface. Its browser tests are in `ui/e2e`.
+- `src/ZeusApps.Git.Desktop`: the `switchyard` executable: window host, startup and shutdown. The only project that references the window library.
+- `src/ZeusApps.Git.Launcher`: the `switchyard.exe` at the top of an installation: starts the selected version. No window library, no server.
+- `ui/`: Angular interface. This is an interface. Its browser tests are in `ui/e2e`.
 - `tests/`: xUnit tests.
-- Claude Code and Codex parity: AI features support both clients by default. Keep prompts and policy shared, with a thin adapter for each client. Accept an exception only with evidence of a hard restriction: the exact operation, the client version and mode, primary documentation or a reproducible probe, the supported fallback, and regression coverage. Missing implementation or investigation is unfinished work, not proof of a restriction. Everything else in the product is independent of AI clients, and parity review does not apply to it.
-- Windows and macOS: Windows is the daily platform and macOS must keep working. Code outside the window host and the platform adapters runs on both.
-- Style rules: `docs/development.md`. Architecture rules: `docs/architecture.md`. Follow and judge against them. Do not restate them. When they change, check that this profile still agrees.
+- Claude Code and Codex parity: AI features support both clients, as `AGENTS.md` says. The prompts and the policy stay shared (`src/ZeusApps.Git.Core/Drafts`: `DraftPrompt.md`, `StashDraftPrompt.md`, `DraftRunner`). Each client is a thin `IDraftClient` adapter. Reviewers report a per-client copy of one policy, and a parity gap with no verified restriction.
+- Windows and macOS: Windows is the daily platform and macOS must keep working, as `AGENTS.md` says. Code outside the window host (`src/ZeusApps.Git.Desktop`) and the platform adapters (paths, opening an editor, finding executables) runs on both.
+- Style rules: `docs/development.md`. Architecture rules: `docs/architecture.md`, and the "Shared decisions" of `docs/roadmaps/v1.md`, which apply to every change. Follow and judge against them. Do not restate them. When they change, check that this profile still agrees.
 
 ## Product rules
 
-- Roadmaps: the standing roadmap is `docs/roadmaps/v1.md`. Its shared decisions apply to every change.
-- Required checks are authorized: when implementation is authorized, the builds, tests and validation that the workflow requires are included. Run them without asking, and pass this on in specialist assignments. If a check is blocked, report the concrete limitation and continue independent work. Never disguise or bypass a required approval.
+- Roadmaps: the standing roadmap is `docs/roadmaps/v1.md`. It owns the step order (its status column) and the shared decisions. The shared decisions apply to every change; a change records only a justified exception. A wish of the user becomes a step row or a note there as soon as they say it.
+- Follow-up list: the step's completion note under "Notes for later changes" in `docs/roadmaps/v1.md`. When a change closes, the PM names its deferred findings there and links the change's ledger. A follow-up that needs its own change gets a step row.
+- Mac items that no one tried on a real Mac go on `docs/roadmaps/macos-checklist.md`, and the step's completion note says "The macOS check is open".
+- Gate B: the PM prepares a trial package (`./scripts/package.ps1 -AllowDirty -OutputDirectory <a temporary folder>`) and a short trial script. The script covers the scenarios and the choices made in the user's place. The user runs it with a disposable `--data-dir`, beside the installed Switchyard.
 
 ## Scope of robustness
 
@@ -56,32 +69,27 @@ What is not supported, so add no code for it and raise no findings about it:
 
 ## Tests
 
-Test rules:
-
-- One test per behavior. Do not test the same policy again through another layer.
-- Test git behavior with real git in a temporary repository. Set its identity and configuration inside the test, and isolate it from global and system git configuration.
-- Start the real window only for the smoke test. Test policy without it.
-- No wall-clock budgets: inject a clock or time provider. A timeout that only stops a hung test is fine.
-- A review does not request tests for suggestions. A new test needs an acceptance criterion. A gap in test coverage alone is not a reason for a fix round.
-
-Functional checks for QA: the .NET tests, the interface unit tests and the browser tests of the "Commands" section, on each system that the settings list. Test an AI feature on each client that the settings list.
-
-Systems: a check that ran on only one system says which one. A CI result does not count as a trial on a real Mac.
-
-Residue patterns: none are set yet. The pilot decides them.
-
-Screenshots: of the changed screens of the interface, in light and dark mode. For a change with no interface, none.
+- Test rules:
+  - One test per behavior. Do not test the same policy again through another layer.
+  - Test git behavior with real git in a temporary repository. Set its identity and configuration inside the test, and isolate it from global and system git configuration.
+  - Start the real window only for the smoke test. Test policy without it.
+  - No wall-clock budgets: inject a clock or time provider. A timeout that only stops a hung test is fine.
+  - A review does not request tests for suggestions. A new test needs an acceptance criterion, and a gap in test coverage alone is not a reason for a fix round.
+- Systems: a check that ran on one system says which one. A CI run on a hosted Mac, and a browser test in WebKit for Windows, do not count as a trial on a real Mac.
+- Functional checks for QA, on Windows: the .NET tests and the interface unit tests. The specs of the changed views also run in WebKit for Windows (`SWITCHYARD_BROWSER=webkit`) when the change touches `ui/`. The browser tests use the real backend with no window. "Commands" holds the full browser suite, which runs in Edge, and the visible checks. An AI feature uses the fake client executables. A live draft with Claude Code and Codex runs only on a repository that the check created, and only when the acceptance names it.
+- Residue patterns: `TODO(review)`, `FIXME`, `manual test:`, `lorem ipsum`
+- Screenshots: each changed view or state of the interface, in light and dark, from the browser tests against the real backend, with a disposable data folder and a repository that the test created. Never of the user's screen or repositories. None for a change with no change in `ui/`.
 
 ## Safety
 
 - Never run the app or a test against the user's repositories. Read-only git commands on this repository are fine.
-- Never use the default data folder (`ZeusApps.Git` under the user's local application data). Always pass `--data-dir` with a disposable location.
+- Never use the default data folder (`ZeusApps.Git` under the user's local application data); always pass `--data-dir` with a disposable location.
 - Never change global or system git configuration, credentials, or settings in the user profile (`~/.claude`, `~/.codex`).
 - Stop only processes you started. Never stop a running Switchyard window, Bell Tower, WorkLog or agent session of the user.
-- Never call a real AI provider in an automated test. Use a fake client executable.
+- Never call a real AI provider in an automated test; use a fake client executable.
 - Never push, or contact a remote other than package registries and documentation.
-- A worktree's `.git` is a file that points at the real repository. A copy of a worktree must not keep it. Make copies with `git archive` or from `git ls-files`, check that the copy has no `.git`, and run no git write command in a copy. Git writes belong only in disposable repositories that a test or probe creates in a separate folder.
-- Fetch current primary library or API documentation through the repository documentation workflow when you depend on it.
+- A worktree's `.git` is a file that points at the real repository. A copy of a worktree must not keep it: make copies with `git archive` or from `git ls-files`, check that the copy has no `.git`, and run no git write command in a copy. Git writes belong only in disposable repositories that a test or probe creates in a separate folder.
+- When you depend on a library or an API, fetch its current primary documentation. Do not work from memory.
 
 ## Settings and extensions
 
@@ -89,8 +97,8 @@ Screenshots: of the changed screens of the interface, in light and dark mode. Fo
 {
   "addons": [],
   "platforms": [
-    { "name": "Windows", "checks": ["restore", "build", "dotnet tests", "interface tests", "browser tests", "format check"] },
-    { "name": "macOS", "checks": ["restore", "build", "dotnet tests", "interface tests"] }
+    { "name": "Windows", "checks": ["restore", "build", ".NET tests", "interface tests", "slow suite", "smoke test", "format check"] },
+    { "name": "macOS", "checks": ["restore", "build", ".NET tests", "interface tests", "smoke test", "window check"] }
   ],
   "clients": ["claude-code", "codex"],
   "models": {
@@ -99,13 +107,9 @@ Screenshots: of the changed screens of the interface, in light and dark mode. Fo
     "code-analyzer": { "model": "sonnet", "effort": "medium" },
     "overrides": "ask"
   },
-  "commits": { "defaultBranch": "main", "ciCheck": "Validate" },
+  "commits": { "defaultBranch": "main", "ciCheck": "Validate", "flow": "merge" },
+  "review": { "groups": [], "final": ["qa", "code-analyzer"], "fixRounds": 2 },
   "roles": [],
   "skills": []
 }
 ```
-
-Choices for the platforms:
-
-- Windows is the daily platform, so it runs every check of the "Commands" section.
-- macOS must keep working, and the sources name no checks for it. Code outside the window host runs on both systems, so macOS runs the checks that do not need the window or a browser. The browser tests and the format check stay on Windows. Changes to the window host or a platform adapter also need a trial on a real Mac, because a CI result does not count as one.
