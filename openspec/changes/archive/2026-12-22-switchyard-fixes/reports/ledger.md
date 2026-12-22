@@ -10,7 +10,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 - Stage: 6. Close
 - Target: `head=e229a34 baseline=6dc48c2 files=26 diff=0dca2560aab8 untracked=0/e3b0c44298fc`
 - Waiting for the user: nothing
-- Next: nothing in this change after the archive
+- Next: nothing; the change is archived
 
 ## Current orchestrator
 
@@ -131,3 +131,4 @@ Open 0 · deferred 5 · verified 8 · dismissed 0 · duplicate 3
 - Gaps not verified: no live session in Claude Code or Codex followed the new rules yet; the tests did not run on macOS
 - Commit: the commit "Build the fixes from Switchyard's adoption" on `change/switchyard-fixes`; merged into `main` by fast-forward; CI run: none (Crew has no CI check)
 - OpenSpec tasks: 1.1 to 4.1 done
+- Archived: 2026-12-22 as `archive/2026-12-22-switchyard-fixes`
