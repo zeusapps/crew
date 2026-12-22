@@ -98,3 +98,7 @@ This is step 1 of the roadmap.
 
 - Tried on Windows with Claude Code 2.1.353 and Codex 0.178.0.
 - Not tried on macOS.
+
+## License
+
+MIT. See [LICENSE](LICENSE). The generated OpenSpec skills have their own notice in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
