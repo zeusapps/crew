@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-22 20:36
-- Stage: Gate B
+- Updated (UTC): 2026-12-22 20:39
+- Stage: 6. Close
 - Target: `head=e229a34 baseline=6dc48c2 files=26 diff=0dca2560aab8 untracked=0/e3b0c44298fc`
-- Waiting for the user: approval of push and merge; which deferred suggestions to do, if any
-- Next: after the approval, push, merge, finish task 4.1 and ask to archive
+- Waiting for the user: nothing
+- Next: nothing in this change after the archive
 
 ## Current orchestrator
 
@@ -26,6 +26,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-22 | "can you propose the aggregated fix?" | One change for the four small changes from Switchyard's adoption, in place of one for each |
 | 2026-12-22 | Tests must be headless, "since sometimes i see tests are running visible instances of the app" | The headless rule and the visible checks were added to the plan |
 | 2026-12-22 20:12 | Gate A: "okay" to the plan with the headless addition | Commit the plan on the change branch and build groups 1 to 3. No push and no merge |
+| 2026-12-22 20:39 | Gate B: "you can archive. and commit and push", as the answer to the question about push and merge | Push the branch, merge into `main`, archive, and push `main`. The deferred suggestions stay deferred |
 
 ## Runs
 
@@ -108,9 +109,19 @@ Open 0 · deferred 5 · verified 8 · dismissed 0 · duplicate 3
 - QA 2 verified QA-001 to QA-004. The full Pester suite passed (156 of 156). Analysis 2 verified ANALYSIS-001 to ANALYSIS-004. No new finding. Both recorded equal identities.
 - The roadmap says that the change is built. Task 4.1 stays open until the user approves gate B.
 
+### 2026-12-22 20:39 · Gate B approved, change closed
+
+- The user approved push, merge and archive. Task 4.1 is done, and the five deferred findings are in the roadmap.
+
 ## Follow-ups
 
-None yet.
+| ID | What | Moved to |
+| --- | --- | --- |
+| ANALYSIS-005 | The slow suite runs also when the change cannot affect it | `docs/roadmap.md`, small changes |
+| ANALYSIS-006 | About 150 words repeat a rule | `docs/roadmap.md`, small changes |
+| ANALYSIS-007 | Which ledger gets the user's words | `docs/roadmap.md`, small changes |
+| QA-007 | The words of the PM's record commit | `docs/roadmap.md`, small changes |
+| QA-008 | Two limits are not in the text of the role | `docs/roadmap.md`, small changes |
 
 ## Completion
 
@@ -118,5 +129,5 @@ None yet.
 - Acceptance: each scenario of the three deltas has a sentence in the text, by reading. The builds and all 156 tests passed on Windows
 - Findings: 8 verified, 5 deferred, 3 duplicates, 0 open
 - Gaps not verified: no live session in Claude Code or Codex followed the new rules yet; the tests did not run on macOS
-- Commit: the commit "Build the fixes from Switchyard's adoption" on `change/switchyard-fixes`; not pushed, no CI run
-- OpenSpec tasks: 1.1 to 3.2 done; 4.1 waits for gate B
+- Commit: the commit "Build the fixes from Switchyard's adoption" on `change/switchyard-fixes`; merged into `main` by fast-forward; CI run: none (Crew has no CI check)
+- OpenSpec tasks: 1.1 to 4.1 done

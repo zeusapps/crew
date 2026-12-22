@@ -18,7 +18,7 @@ Three developer assignments, one after the other. QA and the code analyzer revie
 
 ## 4. Close
 
-- [ ] 4.1 Update `docs/roadmap.md` (the PM): mark the four small changes from Switchyard's adoption done, with the date and the user's approval, and name this change in the status of step 7. Verify: each item of that list says done, and step 7 still says that WorkLog is left.
+- [x] 4.1 Update `docs/roadmap.md` (the PM): mark the four small changes from Switchyard's adoption done, with the date and the user's approval, and name this change in the status of step 7. Verify: each item of that list says done, and step 7 still says that WorkLog is left.
 
 ## Workflow follow-up
 
