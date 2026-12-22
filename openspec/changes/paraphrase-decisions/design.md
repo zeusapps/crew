@@ -26,9 +26,9 @@ Exact words would protect the scope of unattended work best, but they are also w
 
 ### 3. QA checks only added text for the new category
 
-Older files hold quotes that this change does not remove. A check of whole files would block each later change that touches one of them. The pattern search for secrets and machine details still covers whole files. For an untracked file, all of its text is added text.
+Older files hold quotes that this change does not remove. A check of whole files would block each later change that touches one of them. The pattern search for secrets and machine details still covers whole files. For an untracked file, all of its text is added text. The reading covers every record of the change, also those outside the review target: the roadmap, the main specs, and in overlay mode the change folder in the store (QA-001, ANALYSIS-002).
 
-A hit is `critical`, as for the other hygiene categories. The PM redacts its own records, as "Commits" of the workflow says.
+A hit is `critical`, as for the other hygiene categories. The PM redacts its own records, as "Commits" of the workflow says. The ledger's rule that older text never changes gets the same exception for every hygiene finding (ANALYSIS-001).
 
 ### 4. Public projects may be named
 

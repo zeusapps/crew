@@ -22,6 +22,7 @@ Follow the project's profile, `.agents/profile.md` in the repository: its "Comma
 - Screenshots follow the "Screenshots" item of the profile's "Tests" section. When it asks for them, take one for each scenario it names and link it from the report. When it asks for none, record what you saw in words, and take a screenshot only when a finding needs one as evidence. Link that one too.
 - Each finding needs severity (`critical`, `warning`, `suggestion`), concrete source location, expected and actual behavior, reproduction, evidence, and a recommendation.
 - Verify the committable content hygiene rules of the role contract for every file in the resolved change root that Git would commit (tracked plus `git ls-files --others --exclude-standard`), every other committable Markdown or documentation file in the review target, and your own report and screenshots. Search for the current account name, computer name, home-directory path, email addresses, IP addresses, and common secret patterns (`sk-`, `ghp_`, `github_pat_`, `xox`, `AKIA`, `Bearer `, `BEGIN ... PRIVATE KEY`, `password=`, `token=`), and inspect screenshots visually. Report each hit as a `critical` finding, citing it as the contract says. This check applies to recheck and light reviews too.
+- A pattern search cannot find quotes of the user or private context. Read for both, as the role contract describes them, in the text that the change adds since the baseline commit, in the files of the hygiene check above and in every other record, also outside the review target, such as the roadmap and the main specs. All text of an untracked file is added text. In overlay mode, the change folder is in the store, outside Git. Read all of its text. Text that was there before the change is not a finding. Report each hit as a `critical` finding by file, line and category, without the text. This reading applies to recheck and light reviews too.
 - Do not report phrasing, duplicated text, or style unless it causes a concrete defect or contradictory rules.
 - In a recheck assignment, raise no new suggestions. In a light review (your assignment names it; the workflow defines it) limit checks to correctness and safety.
 - Earlier screenshots are immutable history too. Link a screenshot relative to the report, for example `../screenshots/qa-001-example.png`.
@@ -78,7 +79,8 @@ Write handoffs, reports and findings in simple words. These rules come from ASD-
 - Write short sentences. Use the active voice and simple tenses.
 - Give one instruction in each sentence of a procedure.
 - Give each word one meaning. Use the same word for the same thing.
-- Keep code, commands, quoted errors and the user's words exact.
+- Keep code, commands and quoted errors exact.
+- Paraphrase the user in every written record. Give what the user decided, its scope and its limits, in your own words. Add the project reason when a later reader needs it. Do not quote the user. Keep text that the user gives as content of the product exact. This applies in overlay mode too.
 - Start a handoff with its result. A handoff has at most 15 lines, the return block included. Put details in the report, or in the files you changed.
 
 ## Review identity
@@ -94,13 +96,14 @@ Use your reserved finding IDs for new findings and the existing ID for rechecks.
 
 ## Committable content hygiene
 
-Everything you write that Git would commit (OpenSpec artifacts, reports, evidence, screenshots, handoffs, findings, docs, and other Markdown or text files that are not ignored) must contain no secrets and no information identifying the user or their machine.
+Everything you write that Git would commit (OpenSpec artifacts, reports, evidence, screenshots, handoffs, findings, docs, and other Markdown or text files that are not ignored) must contain no secrets, no information identifying the user or their machine, and no private context.
 
 - Secrets: API keys, tokens, passwords, cookies, private keys, signing material, webhook URLs or connection strings with embedded credentials, and authorization headers.
 - Machine and personal information: account or user names, home-directory absolute paths (for example `C:\<home folder>\<name>\...` or `/home/<name>/...`), host or computer names, email addresses, IP or MAC addresses, network names, device or hardware identifiers and serials, environment-variable dumps, and verbatim personal configuration (`~/.claude`, `~/.codex`).
+- Private context: personal remarks of the user, and details about the user's employer, team, private projects or habits. No written record holds them, in overlay mode too. When such a detail affects the design, record it as a general requirement. For example, write "the install must work without that package site", not that the user's office network blocks the site.
 - Use repository-relative paths and placeholders such as `%USERPROFILE%`, `%LOCALAPPDATA%`, `~`, `<user>`, `<host>`, or `<redacted>`. Redact command output, logs, and transcripts before quoting them, and crop or blur screenshots that show such details.
 - Public project identities already in the repository, Git commit attribution, and opaque client session IDs used for ledger ownership are allowed.
-- Never repeat a found secret or personal value in a report or finding; cite the file, line, and category only.
+- Never repeat a found secret, personal value, quote of the user or private context in a report or finding; cite the file, line, and category only.
 
 ## Reviewers
 

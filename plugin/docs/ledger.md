@@ -21,11 +21,11 @@ The first line of the template is the current version. A ledger is current when 
 ## Rules
 
 - Only the PM writes the ledger. Specialists read the parts their assignment names.
-- The PM **rewrites** two sections: **Now** and **Current orchestrator**. It also updates the state cells in the tables and the counts line, and moves a finding's row when its status puts it in another group (open, deferred or closed). Everything else is only added to. Earlier text is never removed or changed. The one exception is redacting a secret or personal data, which is recorded without the value.
+- The PM **rewrites** two sections: **Now** and **Current orchestrator**. It also updates the state cells in the tables and the counts line, and moves a finding's row when its status puts it in another group (open, deferred or closed). Everything else is only added to. Earlier text is never removed or changed. The one exception is the redaction of a hygiene finding, which is recorded without the value.
 - Each run gets its row **before** it starts, with the outcome `running`. When the run returns, the PM fills in the end time and the outcome.
 - Finding IDs carry the role's prefix: `QA-`, `ANALYSIS-`, `BUG-`. The PM reserves a range in the run's row before concurrent runs start. An ID or a range is never used again, even after an interruption.
 - Reports and screenshots are never edited after they are written. The ledger links to them and does not copy them.
-- The ledger contains no secrets and no personal data. In overlay mode it stays on the machine and is never committed to the team's repository.
+- The ledger follows the hygiene rules of the role contract, in overlay mode too. In overlay mode it stays on the machine and is never committed to the team's repository.
 
 ## Resuming
 
@@ -71,11 +71,11 @@ A choice that the PM makes in the user's place (see "When the user is away" in t
 - Never word it as the user's own decision.
 - When the user keeps or changes the choice, add a row for that decision. The row of the choice stays as it was.
 
-In this example, the first row has the user's exact words that allowed the unattended work:
+In this example, the first row paraphrases the permission for unattended work, with the named change and a limit:
 
 | Date (UTC) | Decision | Effect |
 | --- | --- | --- |
-| 2026-12-20 22:00 | "Plan and build add-search while I sleep." | Unattended work on `add-search`, up to gate B |
+| 2026-12-20 22:00 | The user allows the PM to plan and build `add-search` while the user is away, with no change to the database | Unattended work on `add-search`, up to gate B |
 | 2026-12-20 22:30 | In the user's place: Gate A, plan approved. The other option: wait for the user | Build may start |
 | 2026-12-21 01:10 | In the user's place: search as you type. The other option: search on Enter | Build uses search as you type |
 | 2026-12-21 08:20 | Search on Enter | Change it in `add-search` before the push |

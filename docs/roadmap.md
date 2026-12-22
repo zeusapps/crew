@@ -62,7 +62,11 @@ Small changes, from the reviews of `switchyard-fixes`. Not started:
 
 - Name the slow suite only for a target that can affect it. Today QA runs it on each review target, also for a change with no interface work (ANALYSIS-005).
 - Remove about 150 words that repeat a rule in `roles/` and `templates/profile.md`; the report has the list (ANALYSIS-006).
-- Three wording fixes: say which ledger gets the user's words when they name two changes (ANALYSIS-007); say what the PM's hygiene search looks for and which reports it commits (QA-007); tell the analyzer and the bug hunter about the slow suite, and QA that only the visible checks that apply run (QA-008).
+- Three wording fixes: say which ledger gets a permission that names two changes (ANALYSIS-007); say what the PM's hygiene search looks for and which reports it commits (QA-007); tell the analyzer and the bug hunter about the slow suite, and QA that only the visible checks that apply run (QA-008).
+
+A small change outside the steps, from a review of this repository's history on 2026-12-22:
+
+- Records paraphrase the user's decisions and hold no private context. Permissions for unattended work keep their named changes and limits. QA reads the text that a change adds for both. Older records stay as they are. Built and reviewed with change `paraphrase-decisions`; not merged yet.
 
 To do in Switchyard, as its own change there: use the "Slow suite" name, move the smoke test and the real-window checks to "Visible checks", and remove the local rule for required checks from `AGENTS.md`.
 
@@ -138,7 +142,7 @@ The kit contains nothing about an employer, a customer or a user's machine.
 
 Two layers. The plain-language rule is Crew's and is closed. The voice and the names are extensions for each machine.
 
-- **Specialists write in simple words.** Hand-backs, reports, the ledger, OpenSpec artifacts and commit messages follow the core rules of ASD-STE100 Simplified Technical English. Sentences are short, in the active voice and in simple tenses. A procedure gives one instruction in each sentence. Each word has one meaning. Code, commands, quoted errors and the user's words stay exact. A hand-back starts with its result.
+- **Specialists write in simple words.** Hand-backs, reports, the ledger, OpenSpec artifacts and commit messages follow the core rules of ASD-STE100 Simplified Technical English. Sentences are short, in the active voice and in simple tenses. A procedure gives one instruction in each sentence. Each word has one meaning. Code, commands, quoted errors and product text from the user stay exact. A user decision is paraphrased with its scope and limits, never quoted, and private context stays out. A hand-back starts with its result.
 - **The PM may have a voice.** A machine can give the PM a persona for its chat with the user, for example a writer whose style it copies. The voice is a local extra (`~/crew-extras/voice.md`), so it never goes into a repository.
 - **The voice stays in the chat.** The ledger, reports, commits, PR descriptions and work-log entries are always in plain words. Others read them, and the next session resumes from them.
 - **Gates are asked in plain words.** A question that asks the user to approve something is written plainly, even when the PM speaks in its voice. There must be no doubt about what the user approves.

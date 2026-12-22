@@ -64,7 +64,8 @@ Write handoffs, reports and findings in simple words. These rules come from ASD-
 - Write short sentences. Use the active voice and simple tenses.
 - Give one instruction in each sentence of a procedure.
 - Give each word one meaning. Use the same word for the same thing.
-- Keep code, commands, quoted errors and the user's words exact.
+- Keep code, commands and quoted errors exact.
+- Paraphrase the user in every written record. Give what the user decided, its scope and its limits, in your own words. Add the project reason when a later reader needs it. Do not quote the user. Keep text that the user gives as content of the product exact. This applies in overlay mode too.
 - Start a handoff with its result. A handoff has at most 15 lines, the return block included. Put details in the report, or in the files you changed.
 
 ## Review identity
@@ -80,13 +81,14 @@ Use your reserved finding IDs for new findings and the existing ID for rechecks.
 
 ## Committable content hygiene
 
-Everything you write that Git would commit (OpenSpec artifacts, reports, evidence, screenshots, handoffs, findings, docs, and other Markdown or text files that are not ignored) must contain no secrets and no information identifying the user or their machine.
+Everything you write that Git would commit (OpenSpec artifacts, reports, evidence, screenshots, handoffs, findings, docs, and other Markdown or text files that are not ignored) must contain no secrets, no information identifying the user or their machine, and no private context.
 
 - Secrets: API keys, tokens, passwords, cookies, private keys, signing material, webhook URLs or connection strings with embedded credentials, and authorization headers.
 - Machine and personal information: account or user names, home-directory absolute paths (for example `C:\<home folder>\<name>\...` or `/home/<name>/...`), host or computer names, email addresses, IP or MAC addresses, network names, device or hardware identifiers and serials, environment-variable dumps, and verbatim personal configuration (`~/.claude`, `~/.codex`).
+- Private context: personal remarks of the user, and details about the user's employer, team, private projects or habits. No written record holds them, in overlay mode too. When such a detail affects the design, record it as a general requirement. For example, write "the install must work without that package site", not that the user's office network blocks the site.
 - Use repository-relative paths and placeholders such as `%USERPROFILE%`, `%LOCALAPPDATA%`, `~`, `<user>`, `<host>`, or `<redacted>`. Redact command output, logs, and transcripts before quoting them, and crop or blur screenshots that show such details.
 - Public project identities already in the repository, Git commit attribution, and opaque client session IDs used for ledger ownership are allowed.
-- Never repeat a found secret or personal value in a report or finding; cite the file, line, and category only.
+- Never repeat a found secret, personal value, quote of the user or private context in a report or finding; cite the file, line, and category only.
 
 ## Reviewers
 

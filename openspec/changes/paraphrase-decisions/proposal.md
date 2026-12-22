@@ -24,7 +24,7 @@ None.
 ### Modified Capabilities
 
 - `roles`: the user's words are no longer kept exact; how decisions and permissions are recorded; private context in the hygiene rules and in QA's check.
-- `ledger`: the row that allows unattended work holds a paraphrase, not the user's own words.
+- `ledger`: the row that allows unattended work holds a paraphrase, not the user's own words; the PM may redact any hygiene finding in older text.
 
 ## Non-goals
 

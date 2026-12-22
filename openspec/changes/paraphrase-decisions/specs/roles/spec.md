@@ -50,11 +50,19 @@ When the user allows unattended work, the PM SHALL record each named change, eac
 
 ### Requirement: QA reads for quotes and private context
 
-QA's hygiene check SHALL include reading the text that the change adds, for quotes of the user and private context. QA SHALL report a hit as a hygiene finding, by file, line and category, without repeating the text. Text that was there before the change SHALL NOT be a finding.
+QA's hygiene check SHALL include reading the text that the change adds to any record, for quotes of the user and private context. The records include the roadmap, the main specs and, in overlay mode, the change folder in the store. QA SHALL report a hit as a hygiene finding, by file, line and category, without repeating the text. Text that was there before the change SHALL NOT be a finding.
 
 #### Scenario: A new record quotes the user
 - **WHEN** a planning file of the change quotes the user
 - **THEN** QA reports a hygiene finding with the file and line, and the finding does not repeat the quote
+
+#### Scenario: A roadmap line outside the review target
+- **WHEN** the change adds a line to the roadmap, and the review target does not name the roadmap
+- **THEN** QA reads that line too
+
+#### Scenario: Records in overlay mode
+- **WHEN** the change folder is in the store of an overlay, outside Git
+- **THEN** QA reads all text of that folder
 
 #### Scenario: An old quote in a changed file
 - **WHEN** a change adds a line to a file that has an older quote of the user

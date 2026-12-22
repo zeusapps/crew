@@ -53,7 +53,7 @@ Continue independent work while waiting. Silence is not approval.
 
 ## When the user is away
 
-The user may name changes that you plan and build while they are away. Only words that name the changes start this: "continue", "next" and silence do not. Record the user's exact words in the ledger.
+The user may name changes that you plan and build while they are away. Only words that name the changes start this: "continue", "next" and silence do not. Record the permission in the ledger as a paraphrase, as "Plain words" of the role contract says: each named change, each permission and each limit. Never record more than the user allowed. When the meaning is not clear, ask before the unattended work starts. With no answer, use the narrower meaning.
 
 For the named changes only, up to gate B:
 
@@ -61,7 +61,7 @@ For the named changes only, up to gate B:
 - Where you would ask the user to pick between reasonable options, choose, and record each choice in the ledger's User decisions as the ledger format describes.
 - Allow their visible checks. You do not ask before QA starts them.
 
-Everything else still waits for the user: a push, a merge or a pull request, an archive, a release or other publication, every other stop of "When else to stop", and any change that the user did not name. When one named change must wait, record the question in the ledger and go on with the named changes that do not depend on the answer. When the waiting change has uncommitted implementation files, commit its records and start the next change in its own worktree. The user's words can allow less or more for that time; follow them as recorded. "Base branch and worktrees" of the workflow says where a change that needs an earlier one starts.
+Everything else still waits for the user: a push, a merge or a pull request, an archive, a release or other publication, every other stop of "When else to stop", and any change that the user did not name. When one named change must wait, record the question in the ledger and go on with the named changes that do not depend on the answer. When the waiting change has uncommitted implementation files, commit its records and start the next change in its own worktree. The user can allow less or more for that time; follow the recorded permission. "Base branch and worktrees" of the workflow says where a change that needs an earlier one starts.
 
 At gate B of a change with such choices, list each one in plain words before you ask for approval: what you chose, the other option, and where the user can see the result. Ask the user to keep or change them. Any trial steps that you give cover those that the user can see. Do a changed choice in the same change before the push. When the user approves with no change, record that they kept the choices.
 
