@@ -30,6 +30,8 @@ Older files hold quotes that this change does not remove. A check of whole files
 
 A hit is `critical`, as for the other hygiene categories. The PM redacts its own records, as "Commits" of the workflow says. The ledger's rule that older text never changes gets the same exception for every hygiene finding (ANALYSIS-001).
 
+The PM commits records before the first QA report and after the last one. A quote in the first kind would stay in the history after a later redaction, and nobody would read the second kind. So the PM reads its new text itself, in "Commits" of `roles/workflow.md` (ANALYSIS-003). "Planning and authorization" there says that the contract's rules cover every record of the PM (ANALYSIS-004).
+
 ### 4. Public projects may be named
 
 Records of an adoption need the name of the project and its change. The contract already allows public project identities that are in the repository. Only private projects are filtered.

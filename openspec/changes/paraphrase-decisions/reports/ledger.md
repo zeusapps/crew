@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-22 21:22
-- Stage: Gate B
-- Target: `head=3c77aee baseline=e034623 files=21 diff=efbc469e1637 untracked=0/e3b0c44298fc`, accepted
-- Waiting for the user: push and merge; the three deferred suggestions
-- Next: after the approval, push, merge into `main` and archive
+- Updated (UTC): 2026-12-22 21:40
+- Stage: 6. Close
+- Target: `head=d7dea36 baseline=e034623 files=27 diff=56c4832d7371 untracked=2/c39b1ecf937f`, accepted
+- Waiting for the user: nothing
+- Next: merge into `main`, push, scan the history, and make the repository public
 
 ## Current orchestrator
 
@@ -25,6 +25,9 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | --- | --- | --- |
 | 2026-12-22 | Plan this change on a new local branch. Paraphrase the permissions for unattended work too | The planning files, committed as `3c77aee` |
 | 2026-12-22 21:10 | Gate A: plan approved | Build and review on the change branch. No push and no merge |
+| 2026-12-22 21:33 | Gate B: do ANALYSIS-003 and ANALYSIS-004 in this change, then archive, merge and push. Make the repository public | Fix 2 and a recheck, then the closing steps. ANALYSIS-005 stays deferred |
+| 2026-12-22 21:34 | Add an MIT license before the repository becomes public | Build 2 adds the license and the notice for the OpenSpec skills, before the last review |
+| 2026-12-22 21:40 | Publish the repository with its older records and commit author details as they are. The PM had named these before the user answered | No cleanup of files or history before the visibility change |
 
 ## Runs
 
@@ -36,16 +39,20 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Fix 1 | developer | Claude Code 2.1.356 / claude-sonnet-5-6 | none | Fix round 1: QA-001, ANALYSIS-001, ANALYSIS-002 | `e034623` + `diff=e80cd635437e` | 2026-12-22 21:17 | 2026-12-22 21:18 | handed off | hand-back in History | none |
 | QA 2 | qa | Claude Code 2.1.356 / claude-sonnet-5-6 | none | Recheck of QA-001, ANALYSIS-001, ANALYSIS-002, ANALYSIS-006 and regression; the full Pester suite | `e034623` + `diff=efbc469e1637` | 2026-12-22 21:18 | 2026-12-22 21:22 | handed off: 4 verified, 0 new | `qa-002.md` | QA-021-030 |
 | Analysis 2 | code-analyzer | Claude Code 2.1.356 / claude-opus-5-6 | none | Recheck of ANALYSIS-001, ANALYSIS-002, ANALYSIS-006, QA-001 and regression | `e034623` + `diff=efbc469e1637` | 2026-12-22 21:18 | 2026-12-22 21:22 | handed off: 4 verified, 0 new | `analysis-002.md` | ANALYSIS-021-030 |
+| Fix 2 | developer | Claude Code 2.1.356 / claude-sonnet-5-6 | none | Task 1.4: ANALYSIS-003, ANALYSIS-004 | `e034623` + `diff=efbc469e1637` | 2026-12-22 21:33 | 2026-12-22 21:34 | handed off | hand-back in History | none |
+| Build 2 | developer | Claude Code 2.1.356 / claude-sonnet-5-6 | none | License files and the README section | `e034623` + `diff=6c6597429b99` | 2026-12-22 21:34 | 2026-12-22 21:35 | handed off | hand-back in History | none |
+| QA 3 | qa | Claude Code 2.1.356 / claude-sonnet-5-6 | none | Recheck of ANALYSIS-003 and ANALYSIS-004, the license files, regression; the full Pester suite | `e034623` + `diff=56c4832d7371 untracked=2/c39b1ecf937f` | 2026-12-22 21:35 | 2026-12-22 21:40 | handed off: 2 verified, 0 new | `qa-003.md` | QA-031-040 |
+| Analysis 3 | code-analyzer | Claude Code 2.1.356 / claude-opus-5-6 | none | Recheck of ANALYSIS-003 and ANALYSIS-004, regression | `e034623` + `diff=56c4832d7371 untracked=2/c39b1ecf937f` | 2026-12-22 21:35 | 2026-12-22 21:40 | handed off: 2 verified, 0 new | `analysis-003.md` | ANALYSIS-031-040 |
 
 ## Findings
 
-Open 0 · deferred 3 · verified 4 · dismissed 0 · duplicate 2
+Open 0 · deferred 1 · verified 6 · dismissed 0 · duplicate 2
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ANALYSIS-003 | [Analysis 1](analysis-001.md) | 1.3 | suggestion | no | deferred | unassigned | n/a |
-| ANALYSIS-004 | [Analysis 1](analysis-001.md) | 1.1 | suggestion | no | deferred | unassigned | n/a |
 | ANALYSIS-005 | [Analysis 1](analysis-001.md) | 1.3 | suggestion | no | deferred | unassigned | n/a |
+| ANALYSIS-003 | [Analysis 1](analysis-001.md) | 1.3 | suggestion | no | verified | Fix 2 | [QA 3](qa-003.md), [Analysis 3](analysis-003.md) |
+| ANALYSIS-004 | [Analysis 1](analysis-001.md) | 1.1 | suggestion | no | verified | Fix 2 | [QA 3](qa-003.md), [Analysis 3](analysis-003.md) |
 | QA-001 | [QA 1](qa-001.md) | 1.3 | warning | yes: QA does not read some records | verified | Fix 1 | [QA 2](qa-002.md), [Analysis 2](analysis-002.md) |
 | ANALYSIS-001 | [Analysis 1](analysis-001.md) | 1.1, 2.1 | warning | yes: two rules contradict each other | verified | Fix 1 | [QA 2](qa-002.md), [Analysis 2](analysis-002.md) |
 | ANALYSIS-002 | [Analysis 1](analysis-001.md) | 1.3 | warning | yes: QA reads no record in overlay mode | verified | Fix 1 | [QA 2](qa-002.md), [Analysis 2](analysis-002.md) |
@@ -82,15 +89,32 @@ Open 0 · deferred 3 · verified 4 · dismissed 0 · duplicate 2
 - QA 2 and Analysis 2 verified QA-001, ANALYSIS-001, ANALYSIS-002 and ANALYSIS-006, with no regression. The Pester suite passed again, 156 of 156.
 - The PM repeated the hygiene search and the reading over the text written after QA 2: this ledger, `tasks.md` and the roadmap status.
 
+### 2026-12-22 21:33 · Gate B and Fix 2
+
+- The user approved the closing steps and asked for ANALYSIS-003 and ANALYSIS-004 first. The PM added a requirement, task 1.4 and design text for them.
+
+### 2026-12-22 21:34 · Fix 2 returned, Build 2 started
+
+- Fix 2 added one sentence for each finding in `roles/workflow.md`. `build.ps1 -Verify` passed.
+- Build 2 adds the license. The holder is the GitHub organization name, as in another public repository of the same owner. The repository holds copies of OpenSpec's MIT skills, so their notice is needed too.
+
+### 2026-12-22 21:40 · Last rechecks passed, closing
+
+- QA 3 and Analysis 3 verified ANALYSIS-003 and ANALYSIS-004, and found the license files correct. The Pester suite passed, 156 of 156.
+- Both asked for the user's decision on the older records before publication. User decisions has it.
+- The PM read the text written after QA 3 (this ledger, `tasks.md`, the roadmap status) and repeated the hygiene search over it.
+
 ## Follow-ups
 
-None yet.
+| ID | What | Moved to |
+| --- | --- | --- |
+| ANALYSIS-005 | Merge the two hygiene bullets of `roles/qa.md` | `docs/roadmap.md`, small changes |
 
 ## Completion
 
-- Current reports: [QA 2](qa-002.md) and [Analysis 2](analysis-002.md), for the target in Now; [QA 1](qa-001.md) and [Analysis 1](analysis-001.md) for the parts that Fix 1 did not change
+- Current reports: [QA 3](qa-003.md) and [Analysis 3](analysis-003.md), for the target in Now; the earlier reports for the parts that did not change after them
 - Acceptance: satisfied. Each scenario of both deltas maps to a sentence of the rules
-- Findings: 9 in all: 4 verified, 3 deferred, 2 duplicate
+- Findings: 9 in all: 6 verified, 1 deferred, 2 duplicate
 - Gaps not verified: a live session in Claude Code, in Codex and in overlay mode; macOS
 - Commit: the commit on `change/paraphrase-decisions` that holds this entry. CI run: none
-- OpenSpec tasks: 5 of 5
+- OpenSpec tasks: 6 of 6

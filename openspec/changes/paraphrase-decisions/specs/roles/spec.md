@@ -67,3 +67,15 @@ QA's hygiene check SHALL include reading the text that the change adds to any re
 #### Scenario: An old quote in a changed file
 - **WHEN** a change adds a line to a file that has an older quote of the user
 - **THEN** QA checks the added line and reports no finding for the older quote
+
+### Requirement: The PM reads its records before a commit
+
+Before the PM commits text that no QA report covers, it SHALL read that text for quotes of the user and private context, as part of its hygiene search. The PM's instructions SHALL say that the contract's rules on user decisions and private context apply to every record of the PM.
+
+#### Scenario: A plan before the first review
+- **WHEN** the PM commits the planning files at gate A
+- **THEN** it has read them for quotes and private context, and commits only files that pass
+
+#### Scenario: An ordinary decision
+- **WHEN** the user answers a question at a gate, with no unattended work
+- **THEN** the PM records the answer as a paraphrase, under the same rules

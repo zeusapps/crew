@@ -66,7 +66,7 @@ Small changes, from the reviews of `switchyard-fixes`. Not started:
 
 A small change outside the steps, from a review of this repository's history on 2026-12-22:
 
-- Records paraphrase the user's decisions and hold no private context. Permissions for unattended work keep their named changes and limits. QA reads the text that a change adds for both. Older records stay as they are. Built and reviewed with change `paraphrase-decisions`; not merged yet.
+- Records paraphrase the user's decisions and hold no private context. Permissions for unattended work keep their named changes and limits. QA reads the text that a change adds for both, and the PM reads its own records before a commit. Older records stay as they are. Done: change `paraphrase-decisions`, merged on 2026-12-22 with the user's approval and archived. One suggestion is left: merge the two hygiene bullets of `roles/qa.md` (ANALYSIS-005).
 
 To do in Switchyard, as its own change there: use the "Slow suite" name, move the smoke test and the real-window checks to "Visible checks", and remove the local rule for required checks from `AGENTS.md`.
 
