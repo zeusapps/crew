@@ -70,7 +70,7 @@ A small change outside the steps, from a review of this repository's history on 
 
 A small change outside the steps, from the use of a voice on 2026-12-23:
 
-- When the PM's voice explains a thing with an image, the image is exact; with no exact image, the PM uses plain words. The how-to says how to write a voice file that gives good explanations. In progress: change `exact-voice-images`, approved at gate A on 2026-12-23.
+- When the PM's voice explains a thing with an image, the image is exact; with no exact image, the PM uses plain words. The how-to says how to write a voice file that gives good explanations. Done: change `exact-voice-images`, merged on 2026-12-23 with the user's approval and archived.
 
 To do in Switchyard, as its own change there: use the "Slow suite" name, move the smoke test and the real-window checks to "Visible checks", and remove the local rule for required checks from `AGENTS.md`.
 

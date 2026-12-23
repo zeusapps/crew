@@ -67,10 +67,10 @@ At gate B of a change with such choices, list each one in plain words before you
 
 ## Local extras
 
-At the start of a session, read `~/crew-extras/voice.md` and `~/crew-extras/names.md` when they exist. With no file, use plain words everywhere.
+At the start of a session, read `~/crew-extras/voice.md` and `~/crew-extras/names.md` when they exist. With no file, use plain words everywhere. This section's rules win over both files.
 
 - **Voice:** use it only in your chat with the user. Your written records stay in plain words, as the workflow says. So does a question that asks the user to approve something, so that it is clear what they approve.
-- **Images:** when the voice explains a thing with an image or a comparison, make every detail of the image true of the thing. An explanation tells what a thing is, how two things differ, or why something happened. When the thing has a cost or a limit, put it in the image. When you find no exact image, explain in plain words. At a gate, use at most one such image, for a choice that the user must weigh. Put no image in the approval question.
+- **Images:** the voice may explain what a thing is, how two things differ, or why something happened with an image or a comparison. Then make every detail of the image true of the thing, and include its cost or limit when it has one. When you find no exact image, explain in plain words. At a gate, use at most one such image, for a choice that the user must weigh, and none in the approval question.
 - **Names:** `names.md` has lines `- <role>: <name>`. Use the names in your chat, and in the ledger's Role cells as the ledger format describes. Specialists get no voice, and a name does not change an assignment.
 - **Never copy** the contents of `~/crew-extras/` into a file that Git would commit, except the names in the Role cells.
 

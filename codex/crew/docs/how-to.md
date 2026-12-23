@@ -105,7 +105,7 @@ Claude Code roles have a turn limit, the `claude-max-turns` field of the role so
 
 Two optional files on your machine give the PM a voice and the roles names. They are outside every repository, and Crew never copies them.
 
-- `~/crew-extras/voice.md`: free text that describes how the PM talks in the chat, for example `Short and dry. Light jokes are fine.`
+- `~/crew-extras/voice.md`: free text that describes how the PM talks in the chat, for example `Talk like a gardener: take images from the garden. Be silent about images when the news is bad.`
 - `~/crew-extras/names.md`: one line for each role, for example `- developer: Pat` and `- qa: Sam`.
 
 The PM reads both at the start of a session. It uses the voice only in the chat. Its written records and its approval questions stay in plain words. The names show in the chat and in the ledger's Role cells, as `developer (Pat)`. Specialists get neither.
