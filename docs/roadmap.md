@@ -18,7 +18,7 @@ Background and measurements: the analysis document "One agent kit for every proj
 | 4a. OpenSpec 2 | Crew moves from OpenSpec 1.13.1 to 2.4.1 first, then gives the pilot the same version. The `/opsx:` commands stay in Claude Code through a small `opsx` plugin, as the user asked on 2026-12-20 | Done: merged on 2026-12-20 with the user's approval. Switchyard, WorkLog and Bell Tower keep 1.13.1 skills until each is updated; `crew check` warns there |
 | 5. Pilot in Bell Tower | Bell Tower uses the kit instead of its own copy (the user chose Bell Tower over Switchyard on 2026-12-20), as "Adoption in a repository" says: its agent files compared with Crew's and the differences turned into rules, the replaced files kept; one change from start to finish; session figures compared | Done: Bell Tower adopted the kit with change `adopt-crew` in Bell Tower, merged on 2026-12-20 with the user's approval (tag `pre-crew` before it) and archived on 2026-12-21. The change `silence-alert-on-navigation` ran under Crew from plan to archive on 2026-12-20 and 2026-12-21: one developer, one QA and one analyzer run (developer and QA on sonnet, analyzer on sonnet with effort high, as Bell Tower's profile says), no fix round, six user decisions. Token cost not measured |
 | 6. Overlay mode | Change state in `~/agent-work/<repo>`, team commit rules; trial on the work machine. On the work machine almost every change runs in its own worktree and starts from `develop` (the user, 2026-12-21), so the state outside the repository must work from any worktree of it | Built: change `overlay-mode`, merged on 2026-12-21 with the user's approval. `crew overlay`, overlay-aware `crew check`, `commits.flow: pull-request`. Next: the user's trial on the work machine |
-| 7. Roll-out | Switchyard and WorkLog; the order is decided after the pilot | In progress. Switchyard adopted the kit with change `adopt-crew` there (its step 8f), merged on 2026-12-21 with the user's approval and archived the same day. The tag `pre-crew` is on `715dfb2`. Its first change under Crew, `show-author-avatars` (step 8g), followed the profile: reviews only at the end, the full browser suite only in QA, one fix round. The gaps that Switchyard found are fixed in Crew with change `switchyard-fixes`. WorkLog is left |
+| 7. Roll-out | Switchyard and WorkLog; the order is decided after the pilot | In progress. Switchyard adopted the kit with change `adopt-crew` there (its step 8f), merged on 2026-12-21 with the user's approval and archived the same day. The tag `pre-crew` is on `715dfb2`. Its first change under Crew, `show-author-avatars` (step 8g), followed the profile: reviews only at the end, the full browser suite only in QA, one fix round. The gaps that Switchyard found are fixed in Crew with change `switchyard-fixes`. WorkLog adopted the kit with change `adopt-crew` there on 2026-12-23: merged into its `main` on the machine with the user's approval and archived, not pushed yet by the user's decision. The tag `pre-crew` is on `734c9dc`, local. Its comparison had 28 rows: 16 rules moved to the profile, 5 dropped, 5 already in Crew, 2 proposals for Crew. Left: the user's checks in a new session in both clients, and the push |
 
 Later, after the pilot: OpenSpec presets (2.4) as a way to share one OpenSpec setup across the user's projects; a ledger script for routine edits, reading rare rules only when needed, and a trial of the analyzer at the final target only.
 
@@ -71,6 +71,19 @@ A small change outside the steps, from a review of this repository's history on 
 A small change outside the steps, from the use of a voice on 2026-12-23:
 
 - When the PM's voice explains a thing with an image, the image is exact; with no exact image, the PM uses plain words. The how-to says how to write a voice file that gives good explanations. Done: change `exact-voice-images`, merged on 2026-12-23 with the user's approval and archived.
+
+Small changes, from WorkLog's adoption (`adopt-crew` in WorkLog, 2026-12-23). Not started:
+
+- Let the PM commit a finished task group on the change branch when its checks pass, and its reviews when the setting asks for them. Such a commit is local and is not an approval. Today the implementation is one commit at the end (CMP-012).
+- Before a search for the cause of a runtime failure, read the logs, exit codes and crash records of the processes that the check owns, and cite them. A long check has a time limit for the whole run (CMP-022, CMP-023).
+- The comparison of an adoption also checks which paths the old rules treated as an interface. WorkLog's host folder was lost as one and found only in the review (ANALYSIS-002 of `adopt-crew` there).
+- A profile's "Safety" item that binds the PM names the limits it means. A sentence that binds the PM to the whole list forbids the PM's own approved push (ANALYSIS-001 of `adopt-crew` there). The profile template can say so.
+
+Learned in WorkLog (change `adopt-crew` there, 2026-12-23):
+
+- `openspec update` adds the repository to OpenSpec's own list of projects in its folder under the user's local application data. It writes no skill there when `skillsScope: project` is set.
+- A session of the old workflow that is open in the checkout commits on the adoption branch after the PM switches to it. Ask the user about open sessions before the branch is made, or use a worktree.
+- **Cost:** 4 developer runs, 3 QA runs, 4 analyzer runs (comparison, final review, two rechecks) and 5 rows of user decisions; no product code changed.
 
 To do in Switchyard, as its own change there: use the "Slow suite" name, move the smoke test and the real-window checks to "Visible checks", and remove the local rule for required checks from `AGENTS.md`.
 
