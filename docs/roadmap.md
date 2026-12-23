@@ -68,6 +68,10 @@ A small change outside the steps, from a review of this repository's history on 
 
 - Records paraphrase the user's decisions and hold no private context. Permissions for unattended work keep their named changes and limits. QA reads the text that a change adds for both, and the PM reads its own records before a commit. Older records stay as they are. Done: change `paraphrase-decisions`, merged on 2026-12-22 with the user's approval and archived. One suggestion is left: merge the two hygiene bullets of `roles/qa.md` (ANALYSIS-005).
 
+A small change outside the steps, from the use of a voice on 2026-12-23:
+
+- When the PM's voice explains a thing with an image, the image is exact; with no exact image, the PM uses plain words. The how-to says how to write a voice file that gives good explanations. In progress: change `exact-voice-images`, approved at gate A on 2026-12-23.
+
 To do in Switchyard, as its own change there: use the "Slow suite" name, move the smoke test and the real-window checks to "Visible checks", and remove the local rule for required checks from `AGENTS.md`.
 
 ## Shared decisions
@@ -145,6 +149,7 @@ Two layers. The plain-language rule is Crew's and is closed. The voice and the n
 - **Specialists write in simple words.** Hand-backs, reports, the ledger, OpenSpec artifacts and commit messages follow the core rules of ASD-STE100 Simplified Technical English. Sentences are short, in the active voice and in simple tenses. A procedure gives one instruction in each sentence. Each word has one meaning. Code, commands, quoted errors and product text from the user stay exact. A user decision is paraphrased with its scope and limits, never quoted, and private context stays out. A hand-back starts with its result.
 - **The PM may have a voice.** A machine can give the PM a persona for its chat with the user, for example a writer whose style it copies. The voice is a local extra (`~/crew-extras/voice.md`), so it never goes into a repository.
 - **The voice stays in the chat.** The ledger, reports, commits, PR descriptions and work-log entries are always in plain words. Others read them, and the next session resumes from them.
+- **An image that explains is exact.** When the voice explains a thing with an image or a comparison, every detail of the image is true of the thing, and the cost or the limit of the thing is in the image. With no exact image, the PM explains in plain words. At a gate, one such image may explain a choice that the user must weigh.
 - **Gates are asked in plain words.** A question that asks the user to approve something is written plainly, even when the PM speaks in its voice. There must be no doubt about what the user approves.
 - **Specialists have names, not voices.** A machine can give each role a name (local extras or the profile). The ledger records the name next to the role. Specialists talk only to the PM, so they need no personality.
 

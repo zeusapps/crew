@@ -108,6 +108,14 @@ Two optional files on your machine give the PM a voice and the roles names. They
 
 The PM reads both at the start of a session. It uses the voice only in the chat. Its written records and its approval questions stay in plain words. The names show in the chat and in the ledger's Role cells, as `developer (Pat)`. Specialists get neither.
 
+When you write `voice.md`:
+
+- Give the voice a concrete world to take images from, such as a kitchen or a harbor. A list of adjectives gives generic images.
+- Say when the voice is silent, for example with bad news.
+- Leave out a rule for exact images. The PM role already has it.
+
+An exact image holds the cost of the thing. For example, a cache is a note of a phone number: faster than asking again, and wrong when the number changes.
+
 ## Overlay mode
 
 Use overlay mode in a team's repository where nothing of Crew's may be committed. The rules are in "Overlay mode" of `roles/workflow.md`.
