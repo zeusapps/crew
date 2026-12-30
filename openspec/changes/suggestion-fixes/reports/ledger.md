@@ -6,10 +6,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 14:48
-- Stage: Gate B. The push of the three branches is approved. The merge is not: the session that made the read of 2026-12-30 judges the result first
+- Updated (UTC): 2026-12-30 15:29
+- Stage: Gate B. Accepted by the user. The merge, the push of `main` and the archive wait for the user's word
 - Target: baseline `bebe077`, identity `files=13 diff=96d12c886243 untracked=0`; committed on `change/suggestion-fixes`
-- Waiting for the user: the verdict of the session that made the read of 2026-12-30, then the approval of the merge, after `overlay-readiness` and `pull-request-delivery`; and the points to check (History, acceptance entry)
+- Waiting for the user: the approval of the merge into `main`, of the push of `main` and of the archive, after `overlay-readiness` and `pull-request-delivery`
 - Next: at the close of this change: the roadmap status "done", and the deferred findings in Follow-ups
 
 ## Current orchestrator
@@ -26,6 +26,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-30 | Plan every item of the read of 2026-12-30 now, in one go, so that none is lost | This change is planned together with `overlay-readiness` and `pull-request-delivery` |
 | 2026-12-30 10:37 | Gate A: the plans of `overlay-readiness`, `pull-request-delivery` and `suggestion-fixes` are approved. Build all three before the next check by the user. The session that made the read of 2026-12-30 then judges the result and says whether another round of fixes is needed | Build may start. The choices that the Plan entry lists are approved with the plan. One stop for the user, at gate B, after all three |
 | 2026-12-30 14:48 | Gate B, in part: push the three branches to `origin`, with nothing merged into `main` until the session that made the read of 2026-12-30 has judged the result | The PM pushes `change/overlay-readiness`, `change/pull-request-delivery` and `change/suggestion-fixes`. The merge, the archive and the closing records wait for the user |
+| 2026-12-30 15:29 | Gate B: the three changes are accepted, after the session that made the read of 2026-12-30 judged them. With the acceptance came a follow-up of three items from that session. Before it is planned, the user wants a review of the approach: Crew must be a foundation that each repository adjusts to its needs, such as its branches, its host, its set of agents, its flow, its rules for accepting a change and its rules for comments on a pull request | The changes are accepted. The merge into `main`, the push of `main` and the archive still need the user's word. The follow-up is not planned yet; the review of the approach comes first |
 
 ## Runs
 
@@ -145,6 +146,12 @@ Open 0 · deferred 5 · verified 6 · dismissed 0 · duplicate 1
 - The user approved the push of the three branches to `origin`, with nothing merged into `main` until the session that made the read of 2026-12-30 has judged the result.
 - The PM pushes `change/overlay-readiness` at `3664dba`, `change/pull-request-delivery` at `bebe077`, and `change/suggestion-fixes` at the commit that holds this entry. The newest copy of the three ledgers is on `change/suggestion-fixes`.
 - The merge into `main`, the archive and the closing records wait for the user.
+### 2026-12-30 15:29 · The user accepted the three changes
+
+- The user accepted the three changes. The session that made the read of 2026-12-30 had judged the pushed branches.
+- A follow-up of three items came with the acceptance: rules for automated reviewers on a pull request, and two additions to `crew overlay` (turn off an `agent` setting of the user for the checkout, and fill the base branch of a new profile from the repository's default branch). One result came with it: on Claude Code 2.1.358 for Windows, an empty `agent` in the checkout's local settings overrides an `agent` of the user's own settings file.
+- The user wants a review of the approach before the follow-up is planned: Crew must be a foundation that each repository adjusts to its needs. The first item of the follow-up would add rules for one way of working to Crew, with an exception to the rule that an add-on never relaxes the base.
+- The acceptance is not yet an approval of the merge, the push of `main` or the archive. The PM asks for it.
 
 ## Follow-ups
 
