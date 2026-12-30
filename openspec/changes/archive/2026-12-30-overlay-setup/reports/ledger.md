@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 18:48
+- Updated (UTC): 2026-12-30 18:50
 - Stage: 6. Close
-- Target: baseline `236a524`; the accepted target before the commit: `head=cea1bb5 baseline=236a524 files=8 diff=d6be5a5d54b7 untracked=0/e3b0c44298fc`
+- Target: the change commit `50ad97c`, merged into `main`; the closing records change no implementation file
 - Waiting for the user: nothing
-- Next: The push of the change branch, the merge into `main` by fast-forward, the archive, the push of `main`
+- Next: nothing; the change is archived
 
 ## Current orchestrator
 
@@ -119,6 +119,12 @@ Open 0 · deferred 2 · verified 1 · dismissed 0 · duplicate 1
 - The user accepted the change and approved the push, the merge and the archive. The decision is in User decisions.
 - This record is committed on `change/core-and-policies`, which is stacked on this change, so that the history stays linear. The change commit of this change is `50ad97c`.
 
+### 2026-12-30 18:50 · Close
+
+- The PM pushed `change/overlay-setup` at `50ad97c` and merged it into `main` by fast-forward, then `core-and-policies` on top of it.
+- The archive, on `main`: the delta of `crew-check` changes the requirement "A profile that is still the template" and adds one scenario; the delta of `overlay-mode` adds the two requirements on the `agent` of the user's own settings and on the base branch of a new profile. `openspec validate --specs` passes for the 11 main specs after the merge of the deltas.
+- The two deferred findings are in `docs/roadmap.md`, in the list "From `overlay-setup`". The roadmap gets its status with the archive of `core-and-policies`.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -134,3 +140,6 @@ Open 0 · deferred 2 · verified 1 · dismissed 0 · duplicate 1
 - Gaps not verified: macOS; a real Claude Code session with an empty `agent` (the result for the user's own settings file is a report from another repository, and the how-to says so); a console that is not UTF-8 with a default branch outside ASCII (ANALYSIS-002, deferred)
 - Commit: the commit on `change/overlay-setup` that holds this entry. CI run: none (Crew has no CI check)
 - OpenSpec tasks: 7 of 7
+- Pushed: `change/overlay-setup` at `50ad97c`, on 2026-12-30, with the user's approval
+- Merged: into `main` by fast-forward on 2026-12-30, with the user's approval, before `core-and-policies`. CI run: none (Crew has no CI check)
+- Archived: 2026-12-30 as `archive/2026-12-30-overlay-setup`, with the two deltas merged into the main specs
