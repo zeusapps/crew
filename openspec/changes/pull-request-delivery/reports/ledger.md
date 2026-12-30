@@ -6,7 +6,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 12:24
+- Updated (UTC): 2026-12-30 14:34
 - Stage: Gate B. The PM asks now, for the three changes together, as the user asked
 - Target: baseline `3664dba`, identity `files=19 diff=e3eaef9a7cd2 untracked=0`; committed on `change/pull-request-delivery`
 - Waiting for the user: approval of the push and the merge, after `overlay-readiness`; and three points to check (History, acceptance entry)
@@ -167,6 +167,13 @@ Open 0 · deferred 10 · verified 6 · dismissed 0 · duplicate 3
 - `pull-request-delivery` and `suggestion-fixes` are built and committed on their branches, each on top of the earlier one. The newest copy of this ledger is on `change/suggestion-fixes`, the top branch of the three.
 - The PM checked the top of the three once more: `build.ps1 -Verify` passed, and `openspec validate --strict` passed for the three changes.
 - The PM asks the user at gate B for the three changes together. Nothing is pushed or merged.
+### 2026-12-30 14:34 · Check of each branch tip, asked by the user
+
+- The user asked for a check of each branch on its own, and of `main` as a whole, before the push. The PM ran it on Windows in a temporary worktree outside the repository, with a detached head, one tip after the other. No specialist run was active. No branch moved and no commit was made. The worktree is removed.
+- A merge of each of the three branches into `main`, computed with `git merge-tree` and not made, has no conflict and gives the tree of that branch's tip. So `main` after each merge is that branch's tip, and `main` after all three merges is the tip of `change/suggestion-fixes`.
+- This change's tip, `bebe077`: the full Pester suite, 175 passed and 0 failed (Build 19, Check 105, Install 9, Migrate 27, Overlay 15); `build.ps1 -Verify` passed; `openspec validate --strict` passed for this change and for `overlay-readiness`; `crew check` reports only that there is no profile, which is right for Crew's own repository; the runs left no file in the checkout.
+- This is the first run of the full suite on the final code of this change. The full suite of QA 1 ran before Fix 1 and Fix 2, which changed no script and no test; after them, only `tests/Build.Tests.ps1` ran. The PM's report to the user at gate B said that the full suite passed on the final code of each change. That was wrong at the time; the PM told the user, and this run now shows it.
+- The top of the three, `1c66a4d`, which is `main` after all three merges: the full suite, 177 passed and 0 failed; `build.ps1 -Verify` passed; `openspec validate --strict` passed for the three changes; `crew check` reports only that there is no profile; no file left behind.
 
 ## Follow-ups
 
@@ -181,3 +188,4 @@ Open 0 · deferred 10 · verified 6 · dismissed 0 · duplicate 3
 - Gaps not verified: a live pull request, with `gh` and with a project skill; a session of Claude Code or Codex that follows the new rules; macOS
 - Commit: the commit on `change/pull-request-delivery` that holds this entry. CI run: none
 - OpenSpec tasks: 7 of 7
+- Full suite on the final code: 175 passed, 0 failed, run by the PM at the tip `bebe077` on Windows (History, 2026-12-30 14:34)
