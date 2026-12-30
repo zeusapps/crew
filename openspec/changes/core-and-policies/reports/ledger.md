@@ -6,10 +6,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 15:57
+- Updated (UTC): 2026-12-30 16:03
 - Stage: Gate A. The plan waits for the user's approval
 - Target: baseline `236a524`; no implementation yet
-- Waiting for the user: approval of the plan, and the points to check that the Plan entry lists
+- Waiting for the user: approval of the plan, the points to check that the Plan entry lists, and the order of this change and `overlay-setup`
 - Next: After the approval: a worktree for the change, then Build 1 for group 1
 
 ## Current orchestrator
@@ -61,6 +61,12 @@ No review has run yet.
 - The build runs in a worktree of its own, because sessions on this machine read the kit from the main checkout.
 - The PM read the planning files, the brief and this ledger for home paths, account and machine names, addresses, and names of a tool of one project: no hit. The user's words are paraphrased.
 
+### 2026-12-30 16:03 · The second plan, and a correction of this plan
+
+- The PM planned the two additions to `crew overlay` of the follow-up as the change `overlay-setup`, on its own branch from `main`. Both plans wait at gate A together. So the line "Not in this plan" of the Plan entry now means: planned as `overlay-setup`, and not built.
+- The order of the two plans: both change `scripts/crew.ps1`, the two test files and the how-to, so they are built one after the other. The PM's recommendation: `overlay-setup` first, because it is small. This change then starts from its result: its branch moves to that commit before the build, which is safe because the branch holds planning files only.
+- A correction before gate A: the proposal, the `policies` delta and the design's table said that the `team` policy answers who builds. That disagreed with the plan's own non-goal, that the developer stays Crew's, and with "The move", which gives `team` only the rules on reviews. The three places now say that `team` answers who reviews a change and when another role runs. `openspec validate core-and-policies --strict` passed after the edit.
+- For the user to check at gate A, with the points of the Plan entry: a project's own builder role is not in this plan. A project chooses its reviewers and its other roles through its own `team` policy and the roles that its profile registers. The core's text names the developer in many rules, so a builder of the project needs its own change.
 ## Follow-ups
 
 | ID | What | Moved to |

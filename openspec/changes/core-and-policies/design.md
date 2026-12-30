@@ -40,7 +40,7 @@ Alternative: a new kind of add-on that may replace a section. Rejected: the PM w
 
 | Policy | It answers | Options of Crew's default |
 | --- | --- | --- |
-| `team` | Who builds. Who reviews a task group and the finished change, and when another role runs | `review.groups`, `review.final` |
+| `team` | Who reviews a task group and the finished change, and when another role runs | `review.groups`, `review.final` |
 | `triage` | Which findings get a fix, how many rounds, and what happens to the rest | `review.fixRounds`, `review.suggestions` |
 | `approvals` | What the user approves, what the PM may do on its own, what it may decide while the user is away, and when else it stops | `commits.pullRequestApproval` |
 | `delivery` | Where a change starts, how it reaches the base branch, who does the host's part, and which check must pass first | `commits.flow`, `commits.ciCheck`, `commits.pullRequestSkill` |

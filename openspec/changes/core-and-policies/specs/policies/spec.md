@@ -24,7 +24,7 @@ The kit SHALL hold one file for each of the policies `team`, `triage`, `approval
 
 ### Requirement: Each policy answers the questions of its part
 
-The workflow SHALL list what each policy answers. `team`: who builds and who reviews, and when. `triage`: which findings get a fix, and how many rounds. `approvals`: where the PM stops for the user, and what it may do on its own. `delivery`: where a change starts and how it reaches the base branch. `feedback`: what the PM does with comments and failed checks after delivery. `close`: what happens after the change is in the base branch.
+The workflow SHALL list what each policy answers. `team`: who reviews a change, and when another role runs. `triage`: which findings get a fix, and how many rounds. `approvals`: where the PM stops for the user, and what it may do on its own. `delivery`: where a change starts and how it reaches the base branch. `feedback`: what the PM does with comments and failed checks after delivery. `close`: what happens after the change is in the base branch.
 
 #### Scenario: A user writes a policy
 - **WHEN** a user wants to write their own `feedback` policy

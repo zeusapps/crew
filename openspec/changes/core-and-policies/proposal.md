@@ -15,7 +15,7 @@ The user decided on 2026-12-30 that Crew must be a foundation that each reposito
   - A **policy** says how one part of the work is done. Crew ships a default for each of six policies. A project can replace a policy with its own file.
   - The **project's own content** stays as it is: the profile with its settings, skills, roles and add-ons.
 - **Six policies**, each a file in a new `policies/` folder of the kit:
-  - `team`: who builds and who reviews, and when.
+  - `team`: who reviews a change, and when another role runs.
   - `triage`: which findings get a fix, and how many rounds.
   - `approvals`: where the PM stops for the user, and what it may do on its own.
   - `delivery`: where a change starts and how it reaches the base branch.
