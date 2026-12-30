@@ -269,6 +269,202 @@ Describe 'crew check' {
         $text | Should -Match 'error: \.agents/addons/brand-new: .*name of a Crew addon'
     }
 
+    Context 'policies' {
+        BeforeAll {
+            # The valid profile with these policies, and these entries in place of the addons line.
+            function Set-Policies([string]$Policies, [string]$More = '') {
+                $entry = '"addons": [], "policies": ' + $Policies + ', ' + $More
+                Write-Profile $script:Fixture ($script:ValidSettings.Replace('"addons": [],', $entry))
+            }
+            function Write-Policy([string]$Name, [string]$Text = "---`nname: $Name`ndescription: d`n---`n`n# Own`n") {
+                Write-File $script:Fixture ".agents/policies/$Name.md" $Text
+            }
+        }
+
+        It 'accepts the policies setting with a valid file of the project' {
+            Set-Policies '["feedback"]'
+            Write-Policy 'feedback'
+            $result = Invoke-Check $script:Fixture
+            $result.Text | Should -Match 'no problems' -Because $result.Text
+            $result.Code | Should -Be 0
+        }
+
+        It 'accepts each of the policies of the kit' {
+            $names = @(Get-ChildItem -LiteralPath (Join-Path $script:Repo 'policies') -Filter '*.md' -File | ForEach-Object BaseName)
+            $names.Count | Should -BeGreaterThan 0
+            foreach ($name in $names) { Write-Policy $name }
+            # No ciCheck: it is an option of the delivery policy, which the profile replaces.
+            $policies = ConvertTo-Json -InputObject $names -Compress
+            Write-Profile $script:Fixture ($script:ValidSettings.Replace('"addons": [],', "`"addons`": [], `"policies`": $policies,").Replace(', "ciCheck": "Validate"', ''))
+            (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
+        }
+
+        It 'reports a policy name that Crew does not define, and lists Crew''s policies' {
+            Set-Policies '["reviews"]'
+            $result = Invoke-Check $script:Fixture
+            $result.Code | Should -Be 1
+            $result.Text | Should -Match "error: \.agents/profile\.md: The policy 'reviews' in 'policies' is not one of Crew's policies\. Use one of: approvals, close, delivery, feedback, team, triage"
+        }
+
+        It 'reports a policies setting that is not a list of names' {
+            Write-Policy 'close'
+            foreach ($bad in '"close"', '[1]', '{ "close": true }') {
+                Set-Policies $bad
+                $result = Invoke-Check $script:Fixture
+                $result.Code | Should -Be 1 -Because $bad
+                $result.Text | Should -Match "error: \.agents/profile\.md: The setting 'policies' must be a list of policy names" -Because $bad
+                $result.Text | Should -Not -Match 'not in use' -Because $bad
+            }
+        }
+
+        It 'reports a listed policy with no file, and names the file' {
+            Set-Policies '["feedback"]'
+            $result = Invoke-Check $script:Fixture
+            $result.Code | Should -Be 1
+            $result.Text | Should -Match "error: \.agents/profile\.md: The policy 'feedback' is in 'policies', but the file '\.agents/policies/feedback\.md' is missing"
+        }
+
+        It 'reports a policy file with another name in its front matter' {
+            Set-Policies '["feedback"]'
+            Write-Policy 'feedback' "---`nname: comments`ndescription: d`n---`n"
+            $result = Invoke-Check $script:Fixture
+            $result.Code | Should -Be 1
+            $result.Text | Should -Match "error: \.agents/policies/feedback\.md: The front matter name 'comments' is not the file's name 'feedback'"
+        }
+
+        It 'reports a policy file that lacks front matter, a name or a description' {
+            Set-Policies '["close", "feedback", "triage"]'
+            Write-Policy 'close' "# Close`n"
+            Write-Policy 'feedback' "---`ndescription: d`n---`n"
+            Write-Policy 'triage' "---`nname: triage`n---`n"
+            $result = Invoke-Check $script:Fixture
+            $result.Code | Should -Be 1
+            $result.Text | Should -Match 'error: \.agents/policies/close\.md: The policy has no front matter'
+            $result.Text | Should -Match "error: \.agents/policies/feedback\.md: The front matter lacks the required key 'name'"
+            $result.Text | Should -Match "error: \.agents/policies/triage\.md: The front matter lacks the required key 'description'"
+        }
+
+        It 'warns about a policy file that the profile does not list, and says how to turn it on' {
+            Write-Policy 'close'
+            $result = Invoke-Check $script:Fixture
+            $result.Code | Should -Be 0
+            $result.Text | Should -Match "warning: \.agents/policies/close\.md: The file is not in use\. The profile does not list 'close' in 'policies'\. Add the name to turn the file on"
+        }
+
+        It 'warns about an unlisted file that has no policy name, and says to rename it' {
+            Write-Policy 'reviews'
+            $result = Invoke-Check $script:Fixture
+            $result.Code | Should -Be 0
+            $result.Text | Should -Match "warning: \.agents/policies/reviews\.md: The file is not in use\. 'reviews' is not one of Crew's policies\. Rename the file"
+        }
+
+        It 'warns about each setting of a replaced policy that the file does not name' {
+            $settings = [ordered]@{
+                team = 'review.groups', 'review.final'; triage = 'review.fixRounds', 'review.suggestions'
+                approvals = @('commits.pullRequestApproval'); delivery = 'commits.flow', 'commits.ciCheck', 'commits.pullRequestSkill'
+            }
+            $json = $script:ValidSettings.Replace('"addons": [],', '"addons": [], "policies": ["team", "triage", "approvals", "delivery"], "review": { "groups": [], "final": ["qa"], "fixRounds": 2, "suggestions": "defer" },')
+            $json = $json.Replace('"ciCheck": "Validate"', '"ciCheck": "Validate", "flow": "pull-request", "pullRequestApproval": "ask", "pullRequestSkill": "fixtures"')
+            Write-Profile $script:Fixture $json
+            foreach ($name in $settings.Keys) { Write-Policy $name }
+            $result = Invoke-Check $script:Fixture
+            $result.Code | Should -Be 0 -Because $result.Text
+            foreach ($name in $settings.Keys) {
+                foreach ($setting in $settings[$name]) {
+                    $result.Text | Should -Match "warning: \.agents/profile\.md: $([regex]::Escape($setting)) has no effect: the project replaces the '$name' policy"
+                }
+            }
+            @($result.Text -split "`n" | Where-Object { $_ -match 'has no effect' }).Count | Should -Be 8
+
+            # A setting that the file names has its effect.
+            foreach ($name in $settings.Keys) { Write-Policy $name "---`nname: $name`ndescription: d`n---`n`nSettings: $($settings[$name] -join ', ').`n" }
+            (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
+        }
+
+        It 'reports no warning for a setting that the project''s file names' {
+            $json = $script:ValidSettings.Replace('"addons": [],', '"addons": [], "policies": ["delivery"],').Replace('"ciCheck": "Validate"', '"flow": "merge"')
+            Write-Profile $script:Fixture $json
+            Write-Policy 'delivery' "---`nname: delivery`ndescription: d`n---`n`nThe flow is commits.flow.`n"
+            $result = Invoke-Check $script:Fixture
+            $result.Text | Should -Match 'no problems' -Because $result.Text
+        }
+
+        It 'accepts unchanged copies of the default policies, with every setting set' {
+            $names = 'approvals', 'close', 'delivery', 'feedback', 'team', 'triage'
+            foreach ($name in $names) {
+                Write-Policy $name (Get-Content -LiteralPath (Join-Path $script:Repo "policies/$name.md") -Raw)
+            }
+            $policies = ConvertTo-Json -InputObject $names -Compress
+            $json = $script:ValidSettings.Replace('"addons": [],', "`"addons`": [], `"policies`": $policies, `"review`": { `"groups`": [`"qa`"], `"final`": [`"qa`"], `"fixRounds`": 2, `"suggestions`": `"defer`" },")
+            $json = $json.Replace('"ciCheck": "Validate"', '"ciCheck": "Validate", "flow": "pull-request", "pullRequestApproval": "ask", "pullRequestSkill": "fixtures"')
+            Write-Profile $script:Fixture $json
+            $result = Invoke-Check $script:Fixture
+            $result.Text | Should -Match 'no problems' -Because $result.Text
+            $result.Code | Should -Be 0
+        }
+
+        It 'does not ask for the pull-request flow of standing approval when the project replaces delivery' {
+            $json = $script:ValidSettings.Replace('"addons": [],', '"addons": [], "policies": ["delivery"],').Replace('"ciCheck": "Validate"', '"pullRequestApproval": "standing"')
+            Write-Profile $script:Fixture $json
+            Write-Policy 'delivery'
+            $result = Invoke-Check $script:Fixture
+            $result.Text | Should -Match 'no problems' -Because $result.Text
+            $result.Code | Should -Be 0
+        }
+
+        It 'does not check fixRounds when the project''s triage names it' {
+            Set-Policies '["triage"]' '"review": { "fixRounds": 0 },'
+            Write-Policy 'triage' "---`nname: triage`ndescription: d`n---`n`nWith review.fixRounds 0, fix nothing.`n"
+            $result = Invoke-Check $script:Fixture
+            $result.Text | Should -Match 'no problems' -Because $result.Text
+            $result.Code | Should -Be 0
+        }
+
+        It 'checks no value of a setting of a replaced policy, and keeps the check that review.groups is a list' {
+            $json = $script:ValidSettings.Replace('"addons": [],', '"addons": [], "policies": ["team", "triage", "approvals", "delivery"], "review": { "groups": ["developer"], "final": [], "suggestions": "all" },')
+            $json = $json.Replace('"ciCheck": "Validate"', '"flow": "trunk", "pullRequestApproval": "always", "pullRequestSkill": "none"')
+            Write-Profile $script:Fixture $json
+            foreach ($name in 'team', 'triage', 'approvals', 'delivery') { Write-Policy $name }
+            $result = Invoke-Check $script:Fixture
+            $result.Code | Should -Be 0 -Because $result.Text
+            $result.Text | Should -Not -Match 'error:' -Because $result.Text
+
+            Write-Profile $script:Fixture $json.Replace('"groups": ["developer"]', '"groups": "qa"')
+            $result = Invoke-Check $script:Fixture
+            $result.Code | Should -Be 1 -Because $result.Text
+            $result.Text | Should -Match "'review\.groups' entry must be a list of role names"
+        }
+
+        It 'asks for qa in review.final only when the project does not replace team' {
+            Set-Policies '["team"]' '"review": { "final": ["code-analyzer"] },'
+            Write-Policy 'team'
+            $result = Invoke-Check $script:Fixture
+            $result.Code | Should -Be 0 -Because $result.Text
+            $result.Text | Should -Not -Match "must name 'qa'"
+            $result.Text | Should -Match 'warning: \.agents/profile\.md: review\.final has no effect'
+
+            Set-Policies '["triage"]' '"review": { "final": ["code-analyzer"] },'
+            Write-Policy 'triage'
+            Remove-Item -LiteralPath (Join-Path $script:Fixture '.agents/policies/team.md')
+            $result = Invoke-Check $script:Fixture
+            $result.Code | Should -Be 1
+            $result.Text | Should -Match "'review\.final' entry must name 'qa'"
+        }
+
+        It 'takes Crew''s policy names from the kit policies folder, not from a table' {
+            $kit = Join-Path $script:Work ([guid]::NewGuid().ToString('N'))
+            New-Item -ItemType Directory -Path (Join-Path $kit 'scripts') | Out-Null
+            Copy-Item -LiteralPath $script:Script -Destination (Join-Path $kit 'scripts')
+            Copy-Item -LiteralPath (Join-Path $script:Repo 'openspec-version.txt') -Destination $kit
+            Copy-Item -LiteralPath (Join-Path $script:Repo 'templates') -Destination $kit -Recurse
+            Write-File $kit 'policies/brand-new.md' "---`nname: brand-new`ndescription: d`n---`n"
+            Set-Policies '["brand-new"]'
+            Write-Policy 'brand-new'
+            $text = & pwsh -NoProfile -File (Join-Path $kit 'scripts/crew.ps1') check $script:Fixture -OpenSpecVersion $script:Pin -OpenSpecDryRun $script:NoChange 2>&1 | Out-String
+            $text | Should -Match 'no problems' -Because $text
+        }
+    }
+
     It 'reports a reviewer that is not on, with the add-on to turn on' {
         Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', '"review": { "final": ["qa", "bug-hunter"] }')
         $result = Invoke-Check $script:Fixture

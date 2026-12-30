@@ -1,3 +1,7 @@
+## Policies
+
+Then read each of the six policies in full, and follow it: `team`, `triage`, `approvals`, `delivery`, `feedback` and `close`. Read one file for each. When the `policies` setting of the profile lists the name, read the project's file, `policies/<name>.md` beside the profile. Otherwise read `{{crew}}/policies/<name>.md`.
+
 ## Kit files
 
 Use these places when the workflow or an assignment names a file of the kit:

@@ -21,6 +21,7 @@ Every assignment names this file. Where an assignment differs from the brief, th
 - Planning files: `proposal.md`, `design.md`, `specs/`, `tasks.md` in the change root
 - Ledger: `reports/ledger.md` in the change root
 - Review settings: <the `groups` and `final` roles and `fixRounds`, or "defaults">
+- Policies: <"defaults", or each replaced policy with the absolute path of the project's file and then that the others are Crew's defaults>
 - Models: <the roles with their models and efforts, and `overrides`, or "defaults">
 - Add-ons on: <for each: name, absolute path of `addon.md`, readers; or "none">
 

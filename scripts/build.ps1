@@ -4,7 +4,7 @@
 Makes the Claude Code plugin files and the Codex files from the sources.
 
 .DESCRIPTION
-Sources: roles/*.md, roles/pm-output-style.md, skills/, templates/*.md, addons/*/addon.md and scripts/.
+Sources: roles/*.md, roles/pm-output-style.md, skills/, templates/*.md, addons/*/addon.md, policies/*.md and scripts/.
 Generated: plugin/ (except plugin/.claude-plugin/), opsx/commands/ and codex/. Generated files are committed.
 Without -Verify the build writes the files and removes generated files that no source makes any more.
 With -Verify it writes nothing, names each file that differs, is missing or should not exist,
@@ -26,7 +26,7 @@ $ErrorActionPreference = 'Stop'
 # --- Tables: add a row here to copy one more file -------------------------------------------------
 # From: source file (a wildcard is allowed, then To is a folder). To: path inside the kit folder.
 # Every row is copied into codex/crew/. Claude: false for a file that the plugin does not need.
-# Mark: false for a file that is copied as its text, with no generated comment (templates, add-ons and the version pin).
+# Mark: false for a file that is copied as its text, with no generated comment (templates, add-ons, policies and the version pin).
 $CopyTable = @(
     @{ From = 'roles/contract.md'; To = 'roles/contract.md'; Claude = $true }
     @{ From = 'roles/workflow.md'; To = 'roles/workflow.md'; Claude = $true }
@@ -35,6 +35,7 @@ $CopyTable = @(
     @{ From = 'docs/ledger.md'; To = 'docs/ledger.md'; Claude = $true }
     @{ From = 'templates/*.md'; To = 'templates'; Claude = $true; Mark = $false }
     @{ From = 'addons/*/addon.md'; To = 'addons'; Claude = $true; Mark = $false }
+    @{ From = 'policies/*.md'; To = 'policies'; Claude = $true; Mark = $false }
     @{ From = 'scripts/review-identity.ps1'; To = 'bin/review-identity.ps1'; Claude = $true }
     @{ From = 'scripts/crew.ps1'; To = 'bin/crew.ps1'; Claude = $true }
     @{ From = 'openspec-version.txt'; To = 'openspec-version.txt'; Claude = $true; Mark = $false }
@@ -69,7 +70,7 @@ $NotRoles = @('contract', 'pm', 'workflow', 'pm-output-style')
 
 # Folders that the build owns. Everything in them is generated.
 $GeneratedFolders = @('plugin/agents', 'plugin/output-styles', 'plugin/skills', 'plugin/roles',
-    'plugin/templates', 'plugin/addons', 'plugin/bin', 'plugin/docs', 'opsx/commands', 'codex')
+    'plugin/templates', 'plugin/addons', 'plugin/policies', 'plugin/bin', 'plugin/docs', 'opsx/commands', 'codex')
 
 $CrewVariable = @{ claude = '${CLAUDE_PLUGIN_ROOT}'; codex = '~/.crew' }
 $KitFolder = @{ claude = 'plugin'; codex = 'codex/crew' }

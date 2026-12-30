@@ -1,5 +1,5 @@
 ---
-description: Loads the delegation workflow and the places of Crew's kit files. Use before the first repository work in a session where you act as the PM.
+description: Loads the delegation workflow, the policies and the places of Crew's kit files. Use before the first repository work in a session where you act as the PM.
 ---
 
 # PM

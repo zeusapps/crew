@@ -9,11 +9,16 @@ Reports where a repository breaks Crew's rules: a missing or invalid profile, pr
 or add-ons that use a Crew name or the `crew` prefix, roles that the profile does not register, settings that
 Crew does not define (the old keys optionalRoles and reviewTier get a message with the key to use), add-ons
 that the profile turns on but no folder holds, an addon.md with wrong front matter, an add-on whose profile
-section is missing, a review setting with a role that is not a reviewer that is on, a review.final without qa,
+section is missing, a `policies` setting that is not a list of names, a policy name that is not one of Crew's, a
+listed policy whose file is missing or whose front matter lacks name or description or gives another name than the
+file's, a review setting with a role that is not a reviewer that is on, a review.final without qa (unless the project
+replaces the team policy),
 a review.fixRounds outside 1 to 5, a review.suggestions other than defer or fix-small, a models setting that is not one
 object, names a role that is not on, or holds an unknown model, effort or overrides value, OpenSpec versions that
 differ, a missing OpenSpec workflow skill, and a missing `skillsScope: project` in openspec/config.yaml. It warns when the profile is still the kit's
-templates/profile.md (line endings, trailing spaces and the value of commits.defaultBranch left out). It warns when a Claude Code settings file sets
+templates/profile.md (line endings, trailing spaces and the value of commits.defaultBranch left out). It warns about a
+project's policy file that the profile does not list, and about a setting that has no effect because the project
+replaces its policy and the project's file does not name the setting. It warns when a Claude Code settings file sets
 `agent` to a value that is not empty: it reads .claude/settings.local.json and .claude/settings.json of the
 repository and then ~/.claude/settings.json, and the first file that has the key decides. It does not see managed
 settings or the --agent flag. For OpenSpec skills without a generatedBy line (OpenSpec 2),
@@ -24,15 +29,20 @@ commits.defaultBranch set, it warns when the branch is neither a local branch no
 It reports an error when commits.flow is a value other than merge or pull-request, when commits.pullRequestSkill is
 not the name of a skill in the profile's skills list, when commits.pullRequestApproval is a value other than ask or
 standing, and when either of these two entries is set while commits.flow is not pull-request.
+It checks the value of a setting of review or commits only while Crew's default of that setting's policy is in force,
+and a check that joins two settings only while both policies are defaults. The checks that review.groups and
+review.final are lists, and the check for unknown keys, always apply.
 When the repository's Git configuration has crew.overlay (overlay mode, see overlay below), it reads the profile from <overlay>/profile.md,
 the changes from <overlay>/store/openspec/changes, and the OpenSpec skills, config and dry run from the store; problem lines name the
-overlay's files by absolute path. A project's add-ons are then in <overlay>/addons/, and an .agents/addons/ folder in
-the checkout is an error. It reports an error for each tracked Crew file (.agents/profile.md, .claude/settings.local.json,
+overlay's files by absolute path. A project's add-ons are then in <overlay>/addons/ and its policies in
+<overlay>/policies/, and an .agents/addons/ or .agents/policies/ folder in the checkout is an error. It reports an error for each tracked Crew file (.agents/profile.md, .claude/settings.local.json,
 AGENTS.override.md, files under openspec/), and a warning for a missing client file, skill copy or exclude line in the checked checkout, with
 the advice to run crew overlay there. Without crew.overlay, nothing of this applies.
 It reads and never writes.
 Crew's add-ons are the folders of <kit>/addons/. A project's add-ons are in .agents/addons/<name>/addon.md, or in
 <overlay>/addons/<name>/addon.md in overlay mode.
+Crew's policies are the files of <kit>/policies/. A project's policy is .agents/policies/<name>.md, or
+<overlay>/policies/<name>.md in overlay mode.
 Each problem is one line: "<error|warning>: <file>: <what to do>". File paths are relative to the repository.
 Exit code: 0 for no problem or warnings only, 1 for at least one error, 2 for a usage error.
 
@@ -149,7 +159,7 @@ $Headings = @('Product', 'Commands', 'Layout', 'Product rules', 'Scope of robust
     'Settings and extensions')
 
 # The keys of the settings block (design decision 5).
-$SettingsKeys = @('addons', 'review', 'models', 'platforms', 'clients', 'commits', 'roles', 'skills')
+$SettingsKeys = @('addons', 'policies', 'review', 'models', 'platforms', 'clients', 'commits', 'roles', 'skills')
 $EntryKeys = @{
     platforms = @('name', 'checks')
     commits   = @('defaultBranch', 'ciCheck', 'flow', 'pullRequestSkill', 'pullRequestApproval')
@@ -165,6 +175,14 @@ $OldKeys = @{
 # The front matter of an addon.md: flat `key: value` lines.
 $AddonRequired = @('name', 'description', 'readers')
 $AddonOptional = @('role', 'section')
+# The settings that are options of a default policy. Under a replaced policy, such a setting has no effect unless the
+# project's policy file names it.
+$PolicySettings = [ordered]@{
+    team      = @('review.groups', 'review.final')
+    triage    = @('review.fixRounds', 'review.suggestions')
+    approvals = @('commits.pullRequestApproval')
+    delivery  = @('commits.flow', 'commits.ciCheck', 'commits.pullRequestSkill')
+}
 # Reviewers that need no add-on.
 $BaseReviewers = @('qa', 'code-analyzer')
 # The values of the `models` setting: what Claude Code's subagent start accepts, and the `overrides` values.
@@ -236,6 +254,12 @@ function Get-ProjectAddonRoot {
 
 function Get-ProjectAddonFolders {
     return @(Get-Folders '.' (Get-ProjectAddonRoot))
+}
+
+# The folder of the project's own policies: beside the profile, as the add-on folder is.
+function Get-ProjectPolicyRoot {
+    if ($script:OverlayDir) { return (Join-Path $script:OverlayDir 'policies') }
+    return (Join-Path $script:Repo '.agents/policies')
 }
 
 # The one piece of advice for a checkout that overlay mode has not set up (or set up fully).
@@ -368,17 +392,24 @@ function Read-Profile {
     return [pscustomobject]@{ Names = $names.ToArray(); Settings = $settings; Headings = $found }
 }
 
-# Reads the flat front matter of an addon.md. Returns the keys, or $null after it reports a problem.
-function Read-AddonMeta([string]$Path, [string]$Shown, [string]$Folder) {
+# The lines between the two '---' of a file's front matter, or $null when the file has none.
+function Get-FrontMatterLines([string]$Path) {
     $lines = (Get-Content -LiteralPath $Path -Raw) -split "`r?`n"
     $end = if ($lines[0] -ceq '---') { [array]::IndexOf($lines, '---', 1) } else { -1 }
-    if ($end -lt 0) {
+    if ($end -lt 0) { return $null }
+    return , @($lines | Select-Object -Skip 1 -First ($end - 1))
+}
+
+# Reads the flat front matter of an addon.md. Returns the keys, or $null after it reports a problem.
+function Read-AddonMeta([string]$Path, [string]$Shown, [string]$Folder) {
+    $front = Get-FrontMatterLines $Path
+    if ($null -eq $front) {
         Add-Problem 'error' $Shown "The add-on has no front matter. Start the file with '---', the keys name, description and readers, and '---'."
         return $null
     }
     $meta = @{}
     $ok = $true
-    foreach ($line in @($lines | Select-Object -Skip 1 -First ($end - 1))) {
+    foreach ($line in $front) {
         if ($line.Trim() -eq '') { continue }
         if ($line -cnotmatch '^([a-z][a-z-]*):\s*(.+)$') {
             Add-Problem 'error' $Shown "The front matter line '$line' is not a 'key: value' line. Fix it."; $ok = $false; continue
@@ -395,6 +426,81 @@ function Read-AddonMeta([string]$Path, [string]$Shown, [string]$Folder) {
         Add-Problem 'error' $Shown "The front matter name '$($meta['name'])' is not the folder name '$Folder'. Make them equal."; $ok = $false
     }
     if ($ok) { return $meta } else { return $null }
+}
+
+# The errors of one listed policy file: front matter with a name and a description, and the name of the file.
+function Test-PolicyFile([string]$Path, [string]$Shown, [string]$Policy) {
+    $front = Get-FrontMatterLines $Path
+    if ($null -eq $front) {
+        Add-Problem 'error' $Shown "The policy has no front matter. Start the file with '---', the keys name and description, and '---'."
+        return
+    }
+    $meta = @{}
+    foreach ($line in $front) {
+        if ($line -cmatch '^([a-z][a-z-]*):\s*(.*\S)\s*$') { $meta[$Matches[1]] = $Matches[2] }
+    }
+    foreach ($key in 'name', 'description') {
+        if (-not $meta.ContainsKey($key)) { Add-Problem 'error' $Shown "The front matter lacks the required key '$key'. Add it." }
+    }
+    if ($meta.ContainsKey('name') -and $meta['name'] -cne $Policy) {
+        Add-Problem 'error' $Shown "The front matter name '$($meta['name'])' is not the file's name '$Policy'. Make them equal."
+    }
+}
+
+# The names of Crew's policies that the profile replaces.
+function Get-ReplacedPolicies($Profile) {
+    $list = $Profile.Settings['policies']
+    if (-not (Test-StringList $list)) { return @() }
+    return @($list | Where-Object { $CrewNames['policy'] -ccontains $_ } | Select-Object -Unique)
+}
+
+# The `policies` setting, the project's policy files, and the settings that a replaced policy leaves with no effect.
+function Test-Policies($Profile) {
+    $file = $script:ProfileShown
+    $settings = $Profile.Settings
+    $crew = @($CrewNames['policy'])
+    $projectDir = Get-ProjectPolicyRoot
+    # Names are compared case-sensitively, so that the result is the same on every file system.
+    $found = @(if (Test-Path -LiteralPath $projectDir -PathType Container) { Get-ChildItem -LiteralPath $projectDir -Filter '*.md' -File | Sort-Object Name })
+    $foundNames = @($found | ForEach-Object BaseName)
+
+    $listed = @()
+    if ($settings.Contains('policies')) {
+        if (-not (Test-StringList $settings['policies'])) {
+            Add-Problem 'error' $file "The setting 'policies' must be a list of policy names. Fix the json."
+            return
+        }
+        $listed = @($settings['policies'] | Select-Object -Unique)
+    }
+    foreach ($name in $listed) {
+        if ($crew -cnotcontains $name) {
+            Add-Problem 'error' $file "The policy '$name' in 'policies' is not one of Crew's policies. Use one of: $($crew -join ', '), or remove the name."
+            continue
+        }
+        $path = Join-Path $projectDir "$name.md"
+        $shown = Get-Relative $path
+        if ($foundNames -cnotcontains $name) {
+            Add-Problem 'error' $file "The policy '$name' is in 'policies', but the file '$shown' is missing. Add it, for example as a copy of the kit's policies/$name.md, or remove the name."
+            continue
+        }
+        Test-PolicyFile $path $shown $name
+
+        $text = [string](Get-Content -LiteralPath $path -Raw)
+        foreach ($setting in @($PolicySettings[$name])) {
+            if (-not $setting) { continue }
+            $group, $key = $setting.Split('.')
+            $object = $settings[$group]
+            if ($object -isnot [System.Collections.IDictionary] -or -not $object.Contains($key) -or $text.Contains($setting)) { continue }
+            Add-Problem 'warning' $file "$setting has no effect: the project replaces the '$name' policy, and '$shown' does not name the setting. Name $setting in that file, or remove the entry."
+        }
+    }
+    foreach ($item in $found) {
+        $name = $item.BaseName
+        if ($listed -ccontains $name) { continue }
+        $fix = if ($crew -ccontains $name) { "The profile does not list '$name' in 'policies'. Add the name to turn the file on, or remove the file." }
+        else { "'$name' is not one of Crew's policies. Rename the file to one of: $($crew -join ', '), and list that name in 'policies', or remove the file." }
+        Add-Problem 'warning' (Get-Relative $item.FullName) "The file is not in use. $fix"
+    }
 }
 
 # True when the value is a list of strings.
@@ -425,13 +531,21 @@ function Test-AllowedValue($Object, [string]$Name, [string]$Key, [string[]]$Allo
     Add-Problem 'error' $script:ProfileShown "$Name.$Key is $shown. Use one of: $($Allowed -join ', ')."
 }
 
+# True when no replaced policy owns the setting. Only then does Crew check the value of the setting.
+function Test-DefaultInForce($Profile, [string]$Setting) {
+    $replaced = Get-ReplacedPolicies $Profile
+    return -not @($replaced | Where-Object { $PolicySettings[$_] -ccontains $Setting })
+}
+
 # The commit flow: the values of commits, and the pull request entries, which need the pull-request flow.
 function Test-Flow($Profile) {
     $commits = $Profile.Settings['commits']
     if ($commits -isnot [System.Collections.IDictionary]) { return }
-    Test-AllowedValue $commits 'commits' 'flow' $FlowValues
-    Test-AllowedValue $commits 'commits' 'pullRequestApproval' $ApprovalValues
-    if ($commits.Contains('pullRequestSkill')) {
+    $flowChecked = Test-DefaultInForce $Profile 'commits.flow'
+    $approvalChecked = Test-DefaultInForce $Profile 'commits.pullRequestApproval'
+    if ($flowChecked) { Test-AllowedValue $commits 'commits' 'flow' $FlowValues }
+    if ($approvalChecked) { Test-AllowedValue $commits 'commits' 'pullRequestApproval' $ApprovalValues }
+    if ((Test-DefaultInForce $Profile 'commits.pullRequestSkill') -and $commits.Contains('pullRequestSkill')) {
         $skill = $commits['pullRequestSkill']
         $registered = @(foreach ($entry in @($Profile.Settings['skills'])) {
                 if ($entry -is [System.Collections.IDictionary] -and $entry.Contains('name')) { [string]$entry['name'] }
@@ -441,9 +555,10 @@ function Test-Flow($Profile) {
             Add-Problem 'error' $script:ProfileShown "commits.pullRequestSkill is $shown, which is not the name of a skill in the profile's skills list. Register the skill in 'skills', or remove the entry."
         }
     }
-    if ($commits['flow'] -ceq 'pull-request') { return }
+    # These checks join two settings: each needs the default of both policies.
+    if (-not $flowChecked -or $commits['flow'] -ceq 'pull-request') { return }
     foreach ($key in 'pullRequestSkill', 'pullRequestApproval') {
-        if ($commits.Contains($key)) {
+        if ((Test-DefaultInForce $Profile "commits.$key") -and $commits.Contains($key)) {
             Add-Problem 'error' $script:ProfileShown "commits.$key needs the pull-request flow. Set commits.flow to 'pull-request', or remove the entry."
         }
     }
@@ -553,6 +668,7 @@ function Test-Addons([string]$Kit, $Profile) {
         if (-not (Test-StringList $review[$key])) {
             Add-Problem 'error' $file "The 'review.$key' entry must be a list of role names. Fix the json."; continue
         }
+        if (-not (Test-DefaultInForce $Profile "review.$key")) { continue }
         foreach ($role in @($review[$key])) {
             if ($allowed -ccontains $role) { continue }
             $owner = @($roleOf.Keys | Where-Object { $roleOf[$_] -ceq $role })
@@ -560,16 +676,17 @@ function Test-Addons([string]$Kit, $Profile) {
             Add-Problem 'error' $file "The role '$role' in 'review.$key' is not a reviewer that is on. $fix"
         }
     }
-    if ($review.Contains('final') -and $review['final'] -is [System.Collections.IList] -and @($review['final']) -cnotcontains 'qa') {
+    # Only Crew's default team policy asks for qa.
+    if ((Test-DefaultInForce $Profile 'review.final') -and $review.Contains('final') -and $review['final'] -is [System.Collections.IList] -and @($review['final']) -cnotcontains 'qa') {
         Add-Problem 'error' $file "The 'review.final' entry must name 'qa': every change gets one independent QA review. Add 'qa'."
     }
-    if ($review.Contains('fixRounds')) {
+    if ((Test-DefaultInForce $Profile 'review.fixRounds') -and $review.Contains('fixRounds')) {
         $rounds = $review['fixRounds']
         if (($rounds -isnot [int] -and $rounds -isnot [long]) -or $rounds -lt 1 -or $rounds -gt 5) {
             Add-Problem 'error' $file "The 'review.fixRounds' entry must be a whole number from 1 to 5. Fix the number."
         }
     }
-    Test-AllowedValue $review 'review' 'suggestions' $SuggestionValues
+    if (Test-DefaultInForce $Profile 'review.suggestions') { Test-AllowedValue $review 'review' 'suggestions' $SuggestionValues }
 }
 
 function Get-Version([string]$Text) {
@@ -1170,6 +1287,9 @@ function Test-Overlay {
     if (Test-Path -LiteralPath (Join-Path $script:Repo '.agents/addons') -PathType Container) {
         Add-Problem 'error' '.agents/addons' "Overlay mode keeps the project's add-ons in the overlay. Move the add-ons of this folder to '$(Get-ProjectAddonRoot)' and delete the folder."
     }
+    if (Test-Path -LiteralPath (Join-Path $script:Repo '.agents/policies') -PathType Container) {
+        Add-Problem 'error' '.agents/policies' "Overlay mode keeps the project's policies in the overlay. Move the files of this folder to '$(Get-ProjectPolicyRoot)' and delete the folder."
+    }
 
     if (-not (Test-Path -LiteralPath $script:StoreRoot -PathType Container)) {
         Add-Problem 'warning' $script:StoreRoot "The overlay has no store folder. $fix"
@@ -1207,6 +1327,7 @@ function Invoke-Check {
     $pin = Get-Pin $kit
 
     $CrewNames['addon'] = @(Get-ChildItem -LiteralPath (Join-Path $kit 'addons') -Directory -ErrorAction SilentlyContinue | ForEach-Object Name | Sort-Object)
+    $CrewNames['policy'] = @(Get-ChildItem -LiteralPath (Join-Path $kit 'policies') -Filter '*.md' -File -ErrorAction SilentlyContinue | ForEach-Object BaseName | Sort-Object)
     # Overlay mode: the repository's Git configuration names the overlay folder.
     $overlay = $null
     if ((Test-Path -LiteralPath (Join-Path $script:Repo '.git')) -and (Get-Command git -ErrorAction SilentlyContinue)) {
@@ -1219,7 +1340,7 @@ function Invoke-Check {
     }
     $profile = Read-Profile
     $registered = if ($profile) { $profile.Names } else { $null }
-    if ($profile) { Test-Addons $kit $profile; Test-BaseBranch $profile; Test-Flow $profile }
+    if ($profile) { Test-Addons $kit $profile; Test-Policies $profile; Test-BaseBranch $profile; Test-Flow $profile }
     if ($overlay) { Test-Overlay }
     Test-AgentSetting
 

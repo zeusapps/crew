@@ -62,7 +62,7 @@ One row per decision, newest last. Gate A and gate B are rows here too.
 | 2026-12-16 10:12 | Gate A: plan approved, build it one area at a time | Areas 1 to 4 may start |
 | 2026-12-17 09:30 | Stop after the area 3 commit | No area 4 until the user says so |
 
-A choice that the PM makes in the user's place (see "When the user is away" in the PM role) has its own row:
+A choice that the PM makes in the user's place (see "When the user is away" in the `approvals` policy) has its own row:
 
 - The row starts with `In the user's place:`.
 - It gives the choice and the main other option.

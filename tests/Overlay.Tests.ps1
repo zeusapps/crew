@@ -530,3 +530,72 @@ Describe 'crew overlay: the base branch of a new profile' {
         [regex]::Matches((Get-Content -LiteralPath $script:TemplatePath -Raw), '"defaultBranch"\s*:').Count | Should -Be 1
     }
 }
+
+Describe 'crew check: policies and overlay mode' {
+    BeforeAll {
+        function Invoke-PolicyCheck([string]$Checkout) {
+            $out = & pwsh -NoProfile -File $script:Script check $Checkout -OpenSpecVersion $script:Pin -OpenSpecDryRun '{"changes":[],"notes":[],"failures":[],"asks":[]}' 2>&1 | Out-String
+            return [pscustomobject]@{ Code = $LASTEXITCODE; Text = $out }
+        }
+
+        # Adds "policies": ["feedback"] to a profile.
+        function Add-FeedbackPolicy([string]$ProfileFile) {
+            $text = [System.IO.File]::ReadAllText($ProfileFile)
+            $text | Should -Match '"addons": \[\]'
+            [System.IO.File]::WriteAllText($ProfileFile, $text.Replace('"addons": []', '"addons": [], "policies": ["feedback"]'))
+        }
+
+        function Write-FeedbackPolicy([string]$Folder) {
+            New-Item -ItemType Directory -Force -Path $Folder | Out-Null
+            [System.IO.File]::WriteAllText((Join-Path $Folder 'feedback.md'), "---`nname: feedback`ndescription: d`n---`n`n# Feedback`n")
+        }
+    }
+
+    It 'takes a policy from the overlay, in the main checkout and in a worktree' {
+        $c = New-Case
+        (Invoke-Overlay $c.Repo $c.Root).Code | Should -Be 0
+        $overlay = Join-Path $c.Root $c.Name
+        Add-FeedbackPolicy (Join-Path $overlay 'profile.md')
+        Write-FeedbackPolicy (Join-Path $overlay 'policies')
+        $r = Invoke-PolicyCheck $c.Repo
+        $r.Code | Should -Be 0 -Because $r.Text
+        $r.Text | Should -Not -Match 'polic' -Because $r.Text
+
+        $tree = Join-Path $c.Case 'tree'
+        Invoke-Git $c.Repo @('worktree', 'add', '-q', '-b', 'change/x', $tree) | Out-Null
+        (Invoke-Overlay $tree $c.Root).Code | Should -Be 0
+        $r = Invoke-PolicyCheck $tree
+        $r.Code | Should -Be 0 -Because $r.Text
+        $r.Text | Should -Not -Match 'polic' -Because $r.Text
+    }
+
+    It 'reports an .agents/policies folder left in the checkout, tracked or not, and does not take a file from it' {
+        $c = New-Case
+        (Invoke-Overlay $c.Repo $c.Root).Code | Should -Be 0
+        $overlay = [System.IO.Path]::GetFullPath((Join-Path $c.Root $c.Name))
+        Add-FeedbackPolicy (Join-Path $overlay 'profile.md')
+        Write-FeedbackPolicy (Join-Path $c.Repo '.agents/policies')
+        $expected = 'error: \.agents/policies: .*Move the files of this folder to ''' + [regex]::Escape((Join-Path $overlay 'policies'))
+        $missing = [regex]::Escape("The policy 'feedback' is in 'policies', but the file '$(Join-Path $overlay 'policies' 'feedback.md')' is missing")
+        $r = Invoke-PolicyCheck $c.Repo
+        $r.Code | Should -Be 1
+        $r.Text | Should -Match $expected
+        $r.Text | Should -Match $missing
+        Invoke-Git $c.Repo @('add', '-f', '.agents/policies') | Out-Null
+        $r = Invoke-PolicyCheck $c.Repo
+        $r.Code | Should -Be 1
+        $r.Text | Should -Match $expected
+    }
+
+    It 'takes a policy from .agents/policies in a repository with no overlay' {
+        $c = New-Case
+        $agents = Join-Path $c.Repo '.agents'
+        New-Item -ItemType Directory -Path $agents | Out-Null
+        Copy-Item -LiteralPath (Join-Path $script:Repo 'templates/profile.md') -Destination (Join-Path $agents 'profile.md')
+        Add-FeedbackPolicy (Join-Path $agents 'profile.md')
+        Write-FeedbackPolicy (Join-Path $agents 'policies')
+        $r = Invoke-PolicyCheck $c.Repo
+        $r.Code | Should -Be 0 -Because $r.Text
+        $r.Text | Should -Not -Match 'polic' -Because $r.Text
+    }
+}

@@ -23,7 +23,7 @@ BeforeAll {
     # A pristine copy of the sources, built once.
     $script:Pristine = Join-Path $script:Work 'pristine'
     New-Item -ItemType Directory -Path $script:Pristine | Out-Null
-    foreach ($folder in 'roles', 'templates', 'addons', 'skills', 'scripts') {
+    foreach ($folder in 'roles', 'templates', 'addons', 'policies', 'skills', 'scripts') {
         Copy-Item -LiteralPath (Join-Path $script:Repo $folder) -Destination $script:Pristine -Recurse
     }
     Copy-Item -LiteralPath (Join-Path $script:Repo 'openspec-version.txt') -Destination $script:Pristine
@@ -129,7 +129,7 @@ Describe 'build.ps1' {
     It 'marks each generated file and names sources that exist' {
         $files = Get-ChildItem -LiteralPath (Join-Path $script:Tree 'plugin'), (Join-Path $script:Tree 'codex'), (Join-Path $script:Tree 'opsx') -Recurse -File |
             Where-Object { $_.Name -notin 'plugin.json', 'openspec-version.txt' } |   # the pin holds only the version
-            Where-Object { $_.Directory.Name -ne 'templates' -and $_.Name -ne 'addon.md' }   # templates and add-ons are copied with no mark
+            Where-Object { $_.Directory.Name -ne 'templates' -and $_.Directory.Name -ne 'policies' -and $_.Name -ne 'addon.md' }   # templates, add-ons and policies are copied with no mark
         $files.Count | Should -BeGreaterThan 10
         foreach ($file in $files) {
             $text = Get-Content -LiteralPath $file.FullName -Raw
@@ -174,6 +174,55 @@ Describe 'build.ps1' {
                 [System.IO.File]::ReadAllText($copy) | Should -BeExactly $text.Replace('{{crew}}', $pair[1])
                 (Get-Content -LiteralPath $copy -TotalCount 1) | Should -BeExactly '---' -Because 'the front matter stays on the first line'
             }
+        }
+    }
+
+    It 'copies each policy file unchanged into both client folders, and verify reports a hand edit of a copy' {
+        $sources = @(Get-ChildItem -LiteralPath (Join-Path $script:Tree 'policies') -Filter '*.md' -File)
+        $sources.Count | Should -BeGreaterThan 0
+        foreach ($source in $sources) {
+            $text = ([System.IO.File]::ReadAllText($source.FullName) -replace "`r`n", "`n").TrimEnd() + "`n"
+            foreach ($pair in @(@('plugin/policies', '${CLAUDE_PLUGIN_ROOT}'), @('codex/crew/policies', '~/.crew'))) {
+                $copy = Join-Path $script:Tree "$($pair[0])/$($source.Name)"
+                Test-Path -LiteralPath $copy | Should -BeTrue -Because "$($pair[0]) has $($source.Name)"
+                [System.IO.File]::ReadAllText($copy) | Should -BeExactly $text.Replace('{{crew}}', $pair[1])
+                (Get-Content -LiteralPath $copy -TotalCount 1) | Should -BeExactly '---' -Because 'the front matter stays on the first line'
+            }
+        }
+        $name = $sources[0].Name
+        foreach ($folder in 'plugin/policies', 'codex/crew/policies') {
+            Add-Content -LiteralPath (Join-Path $script:Tree "$folder/$name") -Value 'Edited by hand.'
+        }
+        $result = Invoke-CrewBuild $script:Tree -Verify
+        $result.Code | Should -Be 1
+        $result.Text | Should -Match ([regex]::Escape("plugin/policies/$name"))
+        $result.Text | Should -Match ([regex]::Escape("codex/crew/policies/$name"))
+    }
+
+    It 'copies a new policy file of the kit, with the kit folder filled in, and removes the copies with it' {
+        $source = Join-Path $script:Tree 'policies/brand-new.md'
+        [System.IO.File]::WriteAllText($source, "---`nname: brand-new`ndescription: d`n---`n`nSee {{crew}}/roles/workflow.md.`n")
+        (Invoke-CrewBuild $script:Tree).Code | Should -Be 0
+        foreach ($pair in @(@('plugin/policies', '${CLAUDE_PLUGIN_ROOT}'), @('codex/crew/policies', '~/.crew'))) {
+            $copy = Join-Path $script:Tree "$($pair[0])/brand-new.md"
+            Test-Path -LiteralPath $copy | Should -BeTrue -Because $pair[0]
+            [System.IO.File]::ReadAllText($copy) | Should -BeExactly "---`nname: brand-new`ndescription: d`n---`n`nSee $($pair[1])/roles/workflow.md.`n"
+        }
+        Remove-Item -LiteralPath $source
+        (Invoke-CrewBuild $script:Tree).Code | Should -Be 0
+        Test-Path -LiteralPath (Join-Path $script:Tree 'plugin/policies/brand-new.md') | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $script:Tree 'codex/crew/policies/brand-new.md') | Should -BeFalse
+    }
+
+    It 'gives both pm skills the rule for the place of each policy file, with the paths of their kit folder' {
+        foreach ($pair in @(@('plugin/skills/pm/SKILL.md', '${CLAUDE_PLUGIN_ROOT}'), @('codex/skills/crew-pm/SKILL.md', '~/.crew'))) {
+            $text = Get-Content -LiteralPath (Join-Path $script:Tree $pair[0]) -Raw
+            foreach ($name in 'team', 'triage', 'approvals', 'delivery', 'feedback', 'close') {
+                $text | Should -Match ('`' + $name + '`') -Because "$($pair[0]) lists $name"
+            }
+            $text | Should -Match ([regex]::Escape("$($pair[1])/roles/workflow.md")) -Because $pair[0]
+            $rule = 'When the `policies` setting of the profile lists the name, read the project''s file, `policies/<name>.md` beside the profile. Otherwise read `' + $pair[1] + '/policies/<name>.md`.'
+            $text | Should -Match ([regex]::Escape($rule)) -Because $pair[0]
         }
     }
 

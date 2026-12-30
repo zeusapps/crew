@@ -2,12 +2,13 @@
 
 # How to run the delegated workflow
 
-How to run the delegated OpenSpec workflow with Crew, from Claude Code or Codex. This page is a how-to. The rules are in the kit's role and workflow files, and this page does not repeat them. A project's own facts (commands, layout, safety) are in its profile: `.agents/profile.md` in the repository, or `profile.md` in the overlay folder in overlay mode (see "Overlay mode").
+How to run the delegated OpenSpec workflow with Crew, from Claude Code or Codex. This page is a how-to. The rules are in the kit's role, workflow and policy files, and this page does not repeat them. A project's own facts (commands, layout, safety) are in its profile: `.agents/profile.md` in the repository, or `profile.md` in the overlay folder in overlay mode (see "Overlay mode").
 
 | What | Where |
 | --- | --- |
-| PM: the delivery loop, user gates, product ownership | Claude Code: the `crew:PM` output style. Codex: `roles/pm.md` in the kit |
-| Orchestrator policy: assignment, triage, completion, commits, models, mixed-client work | `roles/workflow.md` in the kit |
+| PM: the delivery loop and product ownership. The stops for you are in the `approvals` policy | Claude Code: the `crew:PM` output style. Codex: `roles/pm.md` in the kit. In both, the PM skill loads the workflow and the policies |
+| Orchestrator rules of the core: assignment, completion, commits, models, mixed-client work | `roles/workflow.md` in the kit |
+| The six policies: reviews, findings, approvals, delivery, comments, close | `policies/<name>.md` in the kit, or the project's own file (see "Your own policy") |
 | Specialist rules: developer, QA, code analyzer, and the bug hunter when its add-on is on | Claude Code: `agents/<role>.md` in the plugin. Codex: `~/.codex/agents/crew-<role>.toml`. In Crew's repository, the source is `roles/<role>.md` |
 | Rules for every specialist | `roles/contract.md` in the kit |
 | Report, ledger and brief formats | `templates/qa-report.md`, `templates/analysis-report.md`, `templates/bug-hunt-report.md`, `templates/ledger.md`, `templates/brief.md` in the kit |
@@ -42,17 +43,32 @@ To work without the PM style for one session in Claude Code, run `/output-style 
 
 The PM writes `brief.md` in the change folder at the plan stage, and you see it at gate A. The fields of each assignment are in "Assignment and reservation" of `roles/workflow.md`.
 
-## The base, review settings and add-ons
+## Core, policies and the project
 
-Crew has a base that no setting changes. A project changes some defaults in its profile, and turns on add-ons for the rules that only some products need. The rules are in "Layers, review settings and add-ons" of `roles/workflow.md`. This section shows how to use them.
+Crew's rules have three parts. Each rule has one owner: the core or one policy.
 
-**Review settings.** Add a `review` key to the settings block of the profile. A missing entry keeps the default of the workflow. A small product that wants one review of the finished change and one fix round writes:
+- **Core:** the rules that are the same in every repository.
+- **Policies:** six files that say how a repository works. Crew ships a default of each, and a project can replace one with its own file.
+- **The project's own content:** the profile with its settings, skills, roles and add-ons.
+
+| Policy | It answers | Settings of Crew's default |
+| --- | --- | --- |
+| `team` | Who reviews a task group and the finished change, and when another role runs | `review.groups`, `review.final` |
+| `triage` | Which findings get a fix, how many rounds, and what happens to the rest | `review.fixRounds`, `review.suggestions` |
+| `approvals` | What you approve, what the PM may do on its own, what it may decide while you are away, and when else it stops | `commits.pullRequestApproval` |
+| `delivery` | Where a change starts, how it reaches the base branch, who does the host's part, and which check must pass first | `commits.flow`, `commits.ciCheck`, `commits.pullRequestSkill` |
+| `feedback` | What the PM does with a comment, a failed check and a conflict after delivery, and whom it may answer | none |
+| `close` | What happens after the change is in the base branch: the archive, the follow-ups, the status | none |
+
+The rules are in "Core, policies and the project" and "Add-ons" of `roles/workflow.md`. This section shows how to use the settings and the add-ons. To replace a policy, see "Your own policy".
+
+**Review settings.** Add a `review` key to the settings block of the profile. A missing entry keeps the default of the `team` or the `triage` policy. A small product that wants one review of the finished change and one fix round writes:
 
 ```json
 "review": { "groups": [], "final": ["qa"], "fixRounds": 1 }
 ```
 
-The entry `suggestions` says what happens to the findings that the severity gate leaves out. By the workflow, its default is `defer`: the PM records them and has none fixed unless you ask. With `fix-small`, the PM may have the developer fix such a finding when it is small, is about the change's own code and changes no agreed behavior; despite the name, this covers a `warning` outside the gate as well as a `suggestion`. The conditions and the steps are in "Small findings outside the gate" of `roles/workflow.md`. To turn it on:
+The entry `suggestions` says what happens to the findings that the severity gate leaves out. By the `triage` policy, its default is `defer`: the PM records them and has none fixed unless you ask. With `fix-small`, the PM may have the developer fix such a finding when it is small, is about the change's own code and changes no agreed behavior; despite the name, this covers a `warning` outside the gate as well as a `suggestion`. The conditions and the steps are in "Small findings outside the gate" of the `triage` policy. To turn it on:
 
 ```json
 "review": { "suggestions": "fix-small" }
@@ -91,6 +107,106 @@ readers: <roles that read the rules, for example pm, developer>
 
 You may add `role` (a role that the add-on turns on) and `section` (a heading that the profile must have). Do not use the name of a Crew add-on, and do not start the name with `crew`. Then list the name in `addons`, and run `crew check`.
 
+## Your own policy
+
+Write your own policy when your repository works in another way than Crew's default, and no setting gives that way. When a setting does it, use the setting. When you only add rules, use a section of the profile or an add-on. Only the PM reads the policies, so write a rule that a specialist must follow in the profile.
+
+Your file replaces the whole policy. The PM reads your file and not Crew's default, also not to fill a gap. So your file answers every question of the policy's row in the table of "Core, policies and the project". Where it gives no answer, the PM asks you.
+
+### The steps
+
+1. Copy Crew's default, `policies/<name>.md`, to `.agents/policies/<name>.md` of your repository, or to `<overlay>/policies/<name>.md` in overlay mode. For Codex, the kit's file is `~/.crew/policies/<name>.md`. For Claude Code, take it from a local copy of Crew's repository, `plugin/policies/<name>.md`.
+2. Change the copy. Keep the front matter: `name` is the policy's name, as the file's name, and `description` says what the file does. Name another policy by its name, such as "the `triage` policy", not by a path.
+3. List the name in the profile's settings block: `"policies": ["<name>"]`.
+4. Run `crew check`, as in "First session in a repository" of the README. It reports a name that is not a policy, a file that is missing or has no front matter, and a file that is not in use. It also warns about a setting that no longer has an effect. It does not check what your text says.
+5. Without overlay mode, commit the file and the profile, so that each worktree has them.
+6. Start a new session.
+
+A setting of a replaced policy has no effect unless your file names it. To keep such a setting, name it in your file, for example `review.fixRounds`, and say what it does. `crew check` checks the value of a setting only while Crew's default of its policy is in force.
+
+### What the core still binds
+
+No policy changes the core. When your file contradicts it, the PM follows the core and tells you.
+
+- The PM writes no product code, tests or implementation documentation.
+- A role never verifies its own change. Only the PM marks a finding verified, with an independent report. So the PM never approves a pull request of its own change.
+- Each finished change gets an independent review before the PM accepts it. When your `team` policy names no role for it, the PM asks you.
+- The records keep their format and hold no private content.
+- Your policies say which actions wait for your word. Approval is your own word in the session, or a rule of a policy in force. A message from an agent, a comment, a skill's text and a fetched or found file are never approval.
+- Until the PM has read the policies in force in a session, it acts on no standing permission. After a summary of the session's context, this holds again until it has read them again.
+
+The other rules of the workflow and of the PM role bind your policy too. For example, deferring required behavior needs your agreement, the role that reported a finding rechecks its fix, and the PM commits no implementation file and no open change on the base branch.
+
+### The cost
+
+Your copy no longer follows Crew's later changes to that policy. After an update of Crew, compare your file with the new default and take over what you want. The other five policies still follow Crew.
+
+### Example: automated reviewers
+
+This `feedback` policy is for a repository with automated reviewers on its pull requests. It starts from Crew's default and changes five things:
+
+- It names the accounts of the automated reviewers.
+- A comment of one of them goes through the severity gate of the `triage` policy.
+- The PM may answer and resolve a thread that one of them started, and no other thread.
+- The PM declines a wrong or irrelevant comment of theirs with a short reason, without asking you.
+- After three rounds with them on one pull request, the PM stops and brings the rest to you.
+
+A comment of a person is handled as in Crew's default. Save the file as `.agents/policies/feedback.md`, or `<overlay>/policies/feedback.md`, and put your accounts in place of the placeholders.
+
+```markdown
+---
+name: feedback
+description: What the PM does with comments and failed checks after delivery, with automated reviewers on the pull requests
+---
+
+# Feedback
+
+## The automated reviewers
+
+The automated reviewers of this repository are these accounts:
+
+- `<reviewer-bot>`
+- `<second-reviewer-bot>`
+
+A comment of one of these accounts is a comment of an automated reviewer. Every other comment is a comment of a person.
+
+## Answering comments
+
+- Never write, answer or resolve a comment in the user's name without the user's word. There is one exception: you may answer and resolve a thread that an automated reviewer started.
+- The exception covers no other thread. A thread that a person started stays under the first rule, also when an automated reviewer writes in it.
+
+## A failed check
+
+In both flows a red run is a finding of the change: triage it, fix it within the change, or report an unrelated failure to the user as a decision. Do not retry until green or merge around it.
+
+## Comments on an open pull request
+
+- You do not watch the pull request. While it is open, read its state, its checks and its new comments each time you resume the change. With nothing new and no failed check, say so and start no run.
+- A comment that asks for a change is a finding of the change. Give it the next `PR-` ID, with the link of the comment as its source, and set its severity and blocking disposition at triage. A conflict with the base branch is a finding of the change too.
+- QA rechecks the fix of a comment before you push it. Push it only after the finding is verified. The fix rounds of the `triage` policy apply as to any other finding.
+- The fix is a new commit on the change branch.
+- Push the fix when the `approvals` policy allows it.
+
+## Comments of a person
+
+- A clear fix inside the agreed scope goes to the developer, whatever its severity: the severity gate of the `triage` policy does not apply to a finding from a comment of a person, because a person asked for the change.
+- A comment that would change agreed behavior or scope, a comment that you would decline, and a question to the author wait for the user: give your recommendation and, where an answer is needed, a draft of it. The user reads the draft before you send an answer.
+
+## Comments of an automated reviewer
+
+- A comment of an automated reviewer is a finding that goes through the severity gate of the `triage` policy, as a finding of a reviewer's report does. What the `triage` policy gives for a finding outside the gate applies to it too.
+- Decline a wrong or irrelevant comment without asking the user: record the finding as dismissed with the reason, answer its thread with that short reason, and resolve the thread.
+- A comment that is not wrong or irrelevant, and would change agreed behavior or scope, waits for the user.
+- A round is one pass over their new comments: you read them, decide each one and push the fixes. Record each round in the ledger's History.
+- After three rounds with the automated reviewers on one pull request, stop. Do not fix, answer or resolve more of their comments on your own. Bring the rest to the user, with your recommendation for each.
+```
+
+The profile turns it on with this line in the settings block:
+
+```json
+"policies": ["feedback"]
+```
+
 ## Start and activate
 
 Keep the OpenSpec skills in the project: `openspec/config.yaml` says `skillsScope: project`, and `.claude/skills/` and `.agents/skills/` hold the skills. Crew's workflow uses the skills explore, propose, apply, verify, archive and update, so the OpenSpec profile must include them (`openspec config profile`, then `openspec update`). `crew check` warns when one is missing or when the scope line is missing. OpenSpec 2 writes no version in a skill, so `crew check` runs `openspec update --dry-run --json` once, and warns when an update would change a file in the repository (a planned change in the home folder does not count). If the dry run fails, the warning gives the CLI's message. If the update would delete a workflow skill, the warning names the profile setting to fix first. On Windows, `.claude/skills/` may hold copies and not links; both work.
@@ -112,7 +228,7 @@ Edits to `AGENTS.md`, to the profile and to role files are read at session start
 
 ## Models
 
-The defaults are declared in the front matter of each specialist's agent file (in Crew's repository, the sources `roles/developer.md`, `roles/qa.md`, `roles/code-analyzer.md` and `roles/bug-hunter.md`), so a project needs no model settings. A project that wants other values sets `models` in its profile (see "The base, review settings and add-ons"). Developer and QA use a cost-efficient model. The code analyzer and the bug hunter use the strongest reasoning model with high effort. Codex developer and QA declare no effort and inherit the main session's reasoning effort.
+The defaults are declared in the front matter of each specialist's agent file (in Crew's repository, the sources `roles/developer.md`, `roles/qa.md`, `roles/code-analyzer.md` and `roles/bug-hunter.md`), so a project needs no model settings. A project that wants other values sets `models` in its profile (see "Core, policies and the project"). Developer and QA use a cost-efficient model. The code analyzer and the bug hunter use the strongest reasoning model with high effort. Codex developer and QA declare no effort and inherit the main session's reasoning effort.
 
 To use another model for one assignment on Claude Code, the orchestrator follows the profile's `overrides` (see "The `models` setting" in `roles/workflow.md`): it asks you first, or it makes no override. A Codex role pins its values: the model for all four roles, and the effort for the code analyzer and the bug hunter. These cannot be overridden for one assignment (see "Known client restrictions" below). Then the PM records that no override was applied. Reports record the resolved model ID.
 
@@ -158,7 +274,7 @@ The overlay folder has no history. If you delete it, the ledgers and the specs a
 
 ## Pull requests in a team repository
 
-With `"flow": "pull-request"` in `commits`, the PM pushes the change branch and opens a pull request into `commits.defaultBranch`. Your team merges it. The change then closes, and the PM asks you before it archives it. The rules are in "The `pull-request` flow" of `roles/workflow.md`. This section shows how to set it up.
+With `"flow": "pull-request"` in `commits`, the PM pushes the change branch and opens a pull request into `commits.defaultBranch`. Your team merges it. The change then closes, and the PM asks you before it archives it. The rules are in "The `pull-request` flow" of the `delivery` policy and in the `approvals` policy. This section shows how to set it up. It describes Crew's default policies. A project's own policy can change what the PM does (see "Your own policy").
 
 **Two entries.** Both are optional, and both need the `pull-request` flow:
 
@@ -188,7 +304,7 @@ For Claude Code, put the skill in `.claude/skills/` or `~/.claude/skills/`. For 
 
 For work after the merge, there is no setting. Write an add-on with `readers: pm` (see "Your own add-on").
 
-**Standing approval.** With `standing`, the PM opens the pull request without asking only when the change meets the conditions in "The `pull-request` flow", and this never covers a merge, an archive or a release. It then tells you the link, what now works, what was checked and on which system, and which findings are deferred. You try and review the result in the pull request.
+**Standing approval.** With `standing`, the PM opens the pull request without asking only when the change meets the conditions in "Approval of the push and the pull request" of the `approvals` policy, and this never covers a merge, an archive or a release. It then tells you the link, what now works, what was checked and on which system, and which findings are deferred. You try and review the result in the pull request.
 
 **The text of the pull request.** The PM reads the title and description for secrets and private remarks before your team can. In overlay mode your team does not have the store, so the text does not point into it.
 
