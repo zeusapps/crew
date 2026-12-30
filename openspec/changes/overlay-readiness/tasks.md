@@ -38,4 +38,6 @@ The PM does groups 1 and 5. Groups 2, 3 and 4 are three developer assignments, o
   - Later, only if the user wants it: a review of another person's pull request, with a base, a head and a worktree and no change folder. It is its own workflow.
   - Not wanted: an import of older specs, changes and review files; Git history for the overlay store; support in Crew for one host, tracker, work journal, browser tool or product stack.
 
+  Add to the open line about the base branch that `crew overlay` writes into a new profile (QA-041 of `overlay-mode`): the template warning of this change must then leave the seeded value out of its comparison.
+
   Verify: each line of this task is in the roadmap, and the roadmap text agrees with `roles/workflow.md` and `docs/how-to.md`.

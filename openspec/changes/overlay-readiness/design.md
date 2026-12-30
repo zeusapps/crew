@@ -116,3 +116,4 @@ The how-to's "Overlay mode" section says:
 - [`crew check` reads a file in the home folder] → It reads one key of one file and writes nothing. The tests point the home variables at a temporary folder.
 - [The new allowance for repository terms is read too widely] → The contract keeps the ban on details that the repository does not hold, with the test of decision 7 and a scenario for each side.
 - [A team repository tracks agent files of its own] → Not covered. The roadmap records it as a known limit.
+- [The roadmap has an open item that makes `crew overlay` write the repository's own base branch into the new profile. Such a profile no longer equals the template, and the warning of decision 3 would stay silent] → This change does not build that item. Task 5.1 adds to its roadmap line that the comparison must then leave the seeded value out.
