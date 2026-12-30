@@ -13,7 +13,7 @@ section is missing, a review setting with a role that is not a reviewer that is 
 a review.fixRounds outside 1 to 5, a review.suggestions other than defer or fix-small, a models setting that is not one
 object, names a role that is not on, or holds an unknown model, effort or overrides value, OpenSpec versions that
 differ, a missing OpenSpec workflow skill, and a missing `skillsScope: project` in openspec/config.yaml. It warns when the profile is still the kit's
-templates/profile.md (line endings and trailing spaces left out). It warns when a Claude Code settings file sets
+templates/profile.md (line endings, trailing spaces and the value of commits.defaultBranch left out). It warns when a Claude Code settings file sets
 `agent` to a value that is not empty: it reads .claude/settings.local.json and .claude/settings.json of the
 repository and then ~/.claude/settings.json, and the first file that has the key decides. It does not see managed
 settings or the --agent flag. For OpenSpec skills without a generatedBy line (OpenSpec 2),
@@ -59,6 +59,12 @@ crew:PM and the overlay folder in permissions.additionalDirectories; other setti
 (the Crew PM line for Codex, and the instruction to follow AGENTS.md) and copies of the openspec skill folders into
 .claude/skills/ and .agents/skills/, and adds these paths once to .git/info/exclude. Run it again in each new
 worktree, and after an OpenSpec update: it keeps the profile and the store, and refreshes the rest.
+When ~/.claude/settings.json sets `agent` to a value that is not empty, and neither .claude/settings.local.json nor
+.claude/settings.json of the checkout has an `agent` key, it writes `"agent": ""` into the local settings and says
+which agent it turned off. An `agent` of the local file or of the repository's own settings file stays.
+When it writes a new profile, it sets commits.defaultBranch to the repository's default branch, read from origin/HEAD
+in the local repository, with no call to the remote. With no origin/HEAD, the value of the template stays, and the
+command says so. It never changes a profile that exists.
 It never changes a tracked file, .gitignore or a commit. It stops with an error, before it writes anything, when
 the repository tracks a path that it would write, when AGENTS.override.md exists and is not Crew's, when
 .claude/settings.local.json is not a JSON object, or when the openspec command is missing or is not the pinned
@@ -241,9 +247,16 @@ function Get-OpenSpecVersionResult {
     return (Invoke-OpenSpecCli @('--version'))
 }
 
-# The text of a profile for the comparison with the template: line endings and trailing spaces are left out.
+# The text of a profile with the value of commits.defaultBranch replaced. `crew overlay` fills the base branch into a new
+# profile, and the comparison with the template leaves it out.
+function Set-DefaultBranch([string]$Text, [string]$Branch) {
+    $value = ConvertTo-Json -InputObject $Branch -Compress
+    return [regex]::Replace($Text, '("defaultBranch"\s*:\s*)"(?:[^"\\]|\\.)*"', { param($match) $match.Groups[1].Value + $value })
+}
+
+# The text of a profile for the comparison with the template: line endings, trailing spaces and the base branch are left out.
 function Get-ComparedText([string]$Path) {
-    $lines = [System.IO.File]::ReadAllText($Path) -split "`r?`n"
+    $lines = (Set-DefaultBranch ([System.IO.File]::ReadAllText($Path)) '') -split "`r?`n"
     return (@($lines | ForEach-Object { $_.TrimEnd() }) -join "`n").TrimEnd("`n")
 }
 
@@ -256,23 +269,29 @@ function Test-TemplateProfile([string]$Path, [string]$Shown) {
     }
 }
 
-# Warns when a Claude Code settings file sets `agent`: the main session may then not be the PM. The files are read in the
-# order of their precedence, and the first one that has the key decides. A file that is not a JSON object is skipped.
-function Test-AgentSetting {
+# The Claude Code settings file that decides the `agent` of a checkout, or $null when no file has the key. The files are
+# read in the order of their precedence, and the first one that has the key decides. A file that is not a JSON object is
+# skipped. Own is true for the user's own file.
+function Get-AgentSetting([string]$Checkout) {
     $files = @(
-        @{ Path = (Join-Path $script:Repo '.claude/settings.local.json'); Shown = '.claude/settings.local.json' }
-        @{ Path = (Join-Path $script:Repo '.claude/settings.json'); Shown = '.claude/settings.json' }
-        @{ Path = (Join-Path $HOME '.claude/settings.json'); Shown = '~/.claude/settings.json' }
+        @{ Path = (Join-Path $Checkout '.claude/settings.local.json'); Shown = '.claude/settings.local.json'; Own = $false }
+        @{ Path = (Join-Path $Checkout '.claude/settings.json'); Shown = '.claude/settings.json'; Own = $false }
+        @{ Path = (Join-Path $HOME '.claude/settings.json'); Shown = '~/.claude/settings.json'; Own = $true }
     )
     foreach ($file in $files) {
         if (-not (Test-Path -LiteralPath $file.Path -PathType Leaf)) { continue }
         try { $settings = ConvertFrom-Json -InputObject (Get-Content -LiteralPath $file.Path -Raw) -AsHashtable -NoEnumerate } catch { continue }
         if ($settings -isnot [System.Collections.IDictionary] -or @($settings.Keys) -cnotcontains 'agent') { continue }
-        $agent = "$($settings['agent'])"
-        if ($agent.Trim()) {
-            Add-Problem 'warning' $file.Shown "The setting 'agent' names '$agent', so the main session runs as that agent and may then not be the PM. To turn it off for this checkout, set `"agent`": `"`" in .claude/settings.local.json."
-        }
-        return
+        return [pscustomobject]@{ Shown = $file.Shown; Own = $file.Own; Agent = "$($settings['agent'])" }
+    }
+    return $null
+}
+
+# Warns when a Claude Code settings file sets `agent`: the main session may then not be the PM.
+function Test-AgentSetting {
+    $setting = Get-AgentSetting $script:Repo
+    if ($setting -and $setting.Agent.Trim()) {
+        Add-Problem 'warning' $setting.Shown "The setting 'agent' names '$($setting.Agent)', so the main session runs as that agent and may then not be the PM. To turn it off for this checkout, set `"agent`": `"`" in .claude/settings.local.json."
     }
 }
 
@@ -1249,6 +1268,26 @@ function Invoke-Check {
 
 $OverlayLine = 'In Codex, the main agent is the PM and uses the `crew-pm` skill before the first repository work. Read and follow `AGENTS.md` in this folder: it holds the team''s instructions.'
 
+# The repository's default branch as origin/HEAD of the local repository names it, or $null. No call to the remote.
+function Get-DefaultBranch([string]$Folder) {
+    $head = Invoke-Git $Folder @('symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD') -AllowFail | Select-Object -First 1
+    if ($head -match 'origin/(.+)$') { return $Matches[1] }
+    return $null
+}
+
+# Writes a new profile from the kit's template, with the repository's default branch as its base branch.
+function New-OverlayProfile([string]$Kit, [string]$Checkout, [string]$ProfileFile) {
+    $template = Join-Path $Kit 'templates/profile.md'
+    $branch = Get-DefaultBranch $Checkout
+    if ($branch) {
+        [System.IO.File]::WriteAllText($ProfileFile, (Set-DefaultBranch ([System.IO.File]::ReadAllText($template)) $branch))
+        [Console]::Out.WriteLine("crew overlay: the new profile has the base branch '$branch', read from origin/HEAD.")
+    } else {
+        Copy-Item -LiteralPath $template -Destination $ProfileFile
+        [Console]::Out.WriteLine("crew overlay: this repository has no origin/HEAD, so the new profile keeps the base branch of the template. Check commits.defaultBranch in $ProfileFile.")
+    }
+}
+
 # Runs the setup. A stop (Stop-Crew) writes "error: <message>" and gives exit code 1.
 function Invoke-Overlay([string]$Checkout) {
     try { return (Invoke-OverlayCore $Checkout) } catch {
@@ -1312,8 +1351,9 @@ function Invoke-OverlayCore([string]$Checkout) {
     if (Test-Path -LiteralPath $settingsPath -PathType Leaf) {
         $raw = Get-Content -LiteralPath $settingsPath -Raw
         if ($raw.Trim()) {
-            try { $settings = $raw | ConvertFrom-Json -ErrorAction Stop } catch { Stop-Crew "'.claude/settings.local.json' is not valid JSON ($($_.Exception.Message)). Fix it, then run crew overlay again." }
-            if ($settings -isnot [pscustomobject]) { Stop-Crew "'.claude/settings.local.json' is not a JSON object. Fix it, then run crew overlay again." }
+            try { $settings = ConvertFrom-Json -InputObject $raw -NoEnumerate -ErrorAction Stop } catch { Stop-Crew "'.claude/settings.local.json' is not valid JSON ($($_.Exception.Message)). Fix it, then run crew overlay again." }
+            # [pscustomobject] also matches a wrapped text or number. The full type name matches an object only.
+            if ($settings -isnot [System.Management.Automation.PSCustomObject]) { Stop-Crew "'.claude/settings.local.json' is not a JSON object. Fix it, then run crew overlay again." }
         }
     }
     $overridePath = Join-Path $top 'AGENTS.override.md'
@@ -1345,7 +1385,7 @@ function Invoke-OverlayCore([string]$Checkout) {
     New-Item -ItemType Directory -Force -Path $folder | Out-Null
     $profileFile = Join-Path $folder 'profile.md'
     if (-not (Test-Path -LiteralPath $profileFile -PathType Leaf)) {
-        Copy-Item -LiteralPath (Join-Path $kit 'templates/profile.md') -Destination $profileFile
+        New-OverlayProfile $kit $top $profileFile
     }
     if (-not $registeredRoot) {
         $setup = Invoke-OpenSpecCli @('store', 'setup', $storeId, '--path', $storeRoot, '--no-init-git', '--json')
@@ -1373,8 +1413,14 @@ function Invoke-OverlayCore([string]$Checkout) {
     if ($settings.permissions.PSObject.Properties['additionalDirectories']) { $dirs = @($settings.permissions.additionalDirectories) }
     if (-not ($dirs | Where-Object { "$_" -ceq $folder })) { $dirs += $folder }
     $settings.permissions | Add-Member -NotePropertyName additionalDirectories -NotePropertyValue @($dirs) -Force
+    # An `agent` of the user's own settings makes the main session another agent than the PM. A key in one of the
+    # checkout's files decides before the user's file, so it stays.
+    $agent = Get-AgentSetting $top
+    $turnOff = $agent -and $agent.Own -and $agent.Agent.Trim()
+    if ($turnOff) { $settings | Add-Member -NotePropertyName agent -NotePropertyValue '' -Force }
     [System.IO.File]::WriteAllText($settingsPath, (($settings | ConvertTo-Json -Depth 20) + "`n"))
     [System.IO.File]::WriteAllText($overridePath, $OverlayLine + "`n")
+    if ($turnOff) { [Console]::Out.WriteLine("crew overlay: turned off the agent '$($agent.Agent)' of $($agent.Shown) for this checkout: .claude/settings.local.json now has `"agent`": `"`".") }
 
     # Skill copies: Crew's workflow skills for both clients, replaced on each run.
     foreach ($client in $OverlayClientSkills) {

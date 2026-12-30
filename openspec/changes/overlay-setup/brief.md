@@ -4,9 +4,9 @@ Every assignment names this file. Where an assignment differs from the brief, th
 
 ## Change
 
-- Change root: `D:\Code\ZeusApps.Crew\openspec\changes\overlay-setup`
+- Change root: `D:\Code\ZeusApps.Crew\.worktrees\overlay-setup\openspec\changes\overlay-setup`
 - Branch: `change/overlay-setup`
-- Worktree: not made yet. The PM makes it before the first assignment and writes its path here. No specialist works in the main checkout, because sessions on this machine read the kit from it
+- Worktree: `D:\Code\ZeusApps.Crew\.worktrees\overlay-setup`. Every read, write and command of a specialist is inside this folder. The folder above it, `D:\Code\ZeusApps.Crew`, is the main checkout: sessions on this machine read the kit from it, so no specialist reads or writes the same file there
 - Overlay: none
 - Base commit: `236a524`
 

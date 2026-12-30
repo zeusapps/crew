@@ -245,6 +245,28 @@ Describe 'crew overlay: nothing reaches the team''s history' {
         $r.Code | Should -Be 1
         Test-Path $c.Root | Should -BeFalse
     }
+
+    It 'a local settings file that holds <Text> and no object stops it without writes' -ForEach @(
+        @{ Text = '[{"model":"opus"}]' }
+        @{ Text = '[1]' }
+        @{ Text = '"text"' }
+        @{ Text = '5' }
+    ) {
+        $c = New-Case
+        $local = Join-Path $c.Repo '.claude/settings.local.json'
+        New-Item -ItemType Directory -Path (Split-Path -Parent $local) | Out-Null
+        [System.IO.File]::WriteAllText($local, $Text)
+        # A user with an agent: a command that goes on would turn it off and print a line about it.
+        $user = Join-Path $script:Isolated.HOME '.claude/settings.json'
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $user) | Out-Null
+        [System.IO.File]::WriteAllText($user, '{"agent":"lead"}')
+        try { $r = Invoke-Overlay $c.Repo $c.Root } finally { Remove-Item -LiteralPath $user -Force }
+        $r.Code | Should -Be 1 -Because $r.Text
+        $r.Text | Should -Match 'is not a JSON object'
+        $r.Text | Should -Not -Match 'turned off the agent|base branch'
+        [System.IO.File]::ReadAllText($local) | Should -BeExactly $Text
+        Test-Path $c.Root | Should -BeFalse
+    }
 }
 
 Describe 'crew overlay: a missing OpenSpec' {
@@ -343,5 +365,168 @@ Describe 'crew overlay: one way to stop' {
         $r.Text | Should -Match 'error: The name ''!!!'' has no letter or digit'
         Test-Path $c.Root | Should -BeFalse
         { Invoke-Git $c.Repo @('config', '--get', 'crew.overlay') } | Should -Throw
+    }
+}
+
+Describe 'crew overlay: an agent of the user''s own settings' {
+    BeforeAll {
+        # The user's own settings file, in the temporary home folder. With no text, there is no file.
+        function Set-UserSettings([string]$Text) {
+            $path = Join-Path $script:Isolated.HOME '.claude/settings.json'
+            if (-not $Text) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue; return }
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null
+            [System.IO.File]::WriteAllText($path, $Text)
+        }
+        function Write-Settings([string]$Checkout, [string]$Name, [string]$Text) {
+            New-Item -ItemType Directory -Force -Path (Join-Path $Checkout '.claude') | Out-Null
+            [System.IO.File]::WriteAllText((Join-Path $Checkout ".claude/$Name"), $Text)
+        }
+        function Get-LocalSettings([string]$Checkout) { return (Read-Json (Join-Path $Checkout '.claude/settings.local.json')) }
+        function Test-HasAgent([string]$Checkout) { return @((Get-LocalSettings $Checkout).PSObject.Properties.Name) -ccontains 'agent' }
+        function Invoke-Check([string]$Checkout) {
+            return (& pwsh -NoProfile -File $script:Script check $Checkout -OpenSpecVersion $script:Pin 2>&1 | Out-String)
+        }
+    }
+
+    AfterEach { Set-UserSettings '' }
+
+    It 'a new worktree of a user with an agent gets an empty agent, and crew check reports no agent warning' {
+        Set-UserSettings '{"agent":"lead"}'
+        $c = New-Case
+        (Invoke-Overlay $c.Repo $c.Root).Code | Should -Be 0
+        $tree = Join-Path $c.Case 'tree'
+        Invoke-Git $c.Repo @('worktree', 'add', '-q', '-b', 'change/x', $tree) | Out-Null
+        $r = Invoke-Overlay $tree $c.Root
+        $r.Code | Should -Be 0 -Because $r.Text
+        Test-HasAgent $tree | Should -BeTrue
+        (Get-LocalSettings $tree).agent | Should -BeExactly ''
+        $r.Text | Should -Match "turned off the agent 'lead' of ~/\.claude/settings\.json"
+        $check = Invoke-Check $tree
+        $check | Should -Match 'still the template'
+        $check | Should -Not -Match "setting 'agent'"
+    }
+
+    It 'keeps an agent that the local file already names' {
+        Set-UserSettings '{"agent":"lead"}'
+        $c = New-Case
+        Write-Settings $c.Repo 'settings.local.json' '{"agent":"reviewer"}'
+        $r = Invoke-Overlay $c.Repo $c.Root
+        $r.Code | Should -Be 0 -Because $r.Text
+        (Get-LocalSettings $c.Repo).agent | Should -BeExactly 'reviewer'
+        $r.Text | Should -Not -Match 'turned off the agent'
+        # Without the key, the same checkout gets the empty value.
+        Write-Settings $c.Repo 'settings.local.json' '{}'
+        (Invoke-Overlay $c.Repo $c.Root).Code | Should -Be 0
+        (Get-LocalSettings $c.Repo).agent | Should -BeExactly ''
+    }
+
+    It 'writes no agent key when the repository''s own settings file names an agent, and crew check still warns' {
+        Set-UserSettings '{"agent":"lead"}'
+        $c = New-Case @{ '.claude/settings.json' = "{`"agent`":`"team-lead`"}`n" }
+        $r = Invoke-Overlay $c.Repo $c.Root
+        $r.Code | Should -Be 0 -Because $r.Text
+        Test-HasAgent $c.Repo | Should -BeFalse
+        $r.Text | Should -Not -Match 'turned off the agent'
+        Invoke-Check $c.Repo | Should -Match "warning: \.claude/settings\.json: The setting 'agent' names 'team-lead'"
+        # Without the repository's key, the same checkout gets the empty value.
+        Write-Settings $c.Repo 'settings.json' '{}'
+        (Invoke-Overlay $c.Repo $c.Root).Code | Should -Be 0
+        (Get-LocalSettings $c.Repo).agent | Should -BeExactly ''
+    }
+
+    It 'writes no agent key for a user with no agent: no key, an empty value, no file, or not a JSON object' {
+        $c = New-Case
+        foreach ($text in '{"model":"opus"}', '{"agent":""}', '', '["agent"]', '{ not json') {
+            Set-UserSettings $text
+            $r = Invoke-Overlay $c.Repo $c.Root
+            $r.Code | Should -Be 0 -Because "$text $($r.Text)"
+            Test-HasAgent $c.Repo | Should -BeFalse -Because "the user's file is '$text'"
+        }
+        # With an agent, the same checkout gets the empty value.
+        Set-UserSettings '{"agent":"lead"}'
+        (Invoke-Overlay $c.Repo $c.Root).Code | Should -Be 0
+        (Get-LocalSettings $c.Repo).agent | Should -BeExactly ''
+    }
+
+    It 'run again: the empty agent stays, and the other settings are kept' {
+        Set-UserSettings '{"agent":"lead"}'
+        $c = New-Case
+        Write-Settings $c.Repo 'settings.local.json' '{"model":"opus"}'
+        (Invoke-Overlay $c.Repo $c.Root).Code | Should -Be 0
+        $first = Get-LocalSettings $c.Repo
+        $r = Invoke-Overlay $c.Repo $c.Root
+        $r.Code | Should -Be 0 -Because $r.Text
+        Test-HasAgent $c.Repo | Should -BeTrue
+        (Get-LocalSettings $c.Repo).agent | Should -BeExactly ''
+        $second = Get-LocalSettings $c.Repo
+        $second.model | Should -Be 'opus'
+        $second.outputStyle | Should -Be $first.outputStyle
+        @($second.permissions.additionalDirectories) | Should -Be @($first.permissions.additionalDirectories)
+        $r.Text | Should -Not -Match 'turned off the agent'
+    }
+}
+
+Describe 'crew overlay: the base branch of a new profile' {
+    BeforeAll {
+        # Writes origin/HEAD and its branch into the local repository. No remote exists, so nothing can be called.
+        function Set-OriginHead([string]$Repo, [string]$Branch) {
+            Invoke-Git $Repo @('update-ref', "refs/remotes/origin/$Branch", 'HEAD') | Out-Null
+            Invoke-Git $Repo @('symbolic-ref', 'refs/remotes/origin/HEAD', "refs/remotes/origin/$Branch") | Out-Null
+        }
+        function Get-ProfilePath($Case) { return (Join-Path $Case.Root "$($Case.Name)/profile.md") }
+        $script:TemplatePath = Join-Path $script:Repo 'templates/profile.md'
+    }
+
+    It 'fills the default branch of origin/HEAD, and crew check reports no base branch warning' {
+        $c = New-Case
+        Set-OriginHead $c.Repo 'develop'
+        $r = Invoke-Overlay $c.Repo $c.Root
+        $r.Code | Should -Be 0 -Because $r.Text
+        $expected = (Get-Content -LiteralPath $script:TemplatePath -Raw).Replace('"defaultBranch": "main"', '"defaultBranch": "develop"')
+        Get-Content -LiteralPath (Get-ProfilePath $c) -Raw | Should -BeExactly $expected
+        $r.Text | Should -Match "base branch 'develop', read from origin/HEAD"
+        $check = & pwsh -NoProfile -File $script:Script check $c.Repo -OpenSpecVersion $script:Pin 2>&1 | Out-String
+        $check | Should -Match 'still the template'
+        $check | Should -Not -Match 'commits\.defaultBranch'
+    }
+
+    It 'keeps a slash in the name of the default branch' {
+        $c = New-Case
+        Set-OriginHead $c.Repo 'release/next'
+        $r = Invoke-Overlay $c.Repo $c.Root
+        $r.Code | Should -Be 0 -Because $r.Text
+        Get-Content -LiteralPath (Get-ProfilePath $c) -Raw | Should -Match '"defaultBranch": "release/next"'
+    }
+
+    It 'keeps the base branch of the template and says to check it when there is no origin/HEAD' {
+        foreach ($withBranch in $false, $true) {
+            $c = New-Case
+            # A branch of origin without origin/HEAD.
+            if ($withBranch) { Invoke-Git $c.Repo @('update-ref', 'refs/remotes/origin/develop', 'HEAD') | Out-Null }
+            $r = Invoke-Overlay $c.Repo $c.Root
+            $r.Code | Should -Be 0 -Because $r.Text
+            Get-Content -LiteralPath (Get-ProfilePath $c) -Raw | Should -BeExactly (Get-Content -LiteralPath $script:TemplatePath -Raw)
+            $r.Text | Should -Match 'no origin/HEAD.*Check commits\.defaultBranch'
+        }
+    }
+
+    It 'never changes a profile that exists' {
+        $c = New-Case
+        Set-OriginHead $c.Repo 'develop'
+        (Invoke-Overlay $c.Repo $c.Root).Code | Should -Be 0
+        $own = "My own profile.`n`"defaultBranch`": `"trunk`"`n"
+        [System.IO.File]::WriteAllText((Get-ProfilePath $c), $own)
+        $r = Invoke-Overlay $c.Repo $c.Root
+        $r.Code | Should -Be 0 -Because $r.Text
+        Get-Content -LiteralPath (Get-ProfilePath $c) -Raw | Should -BeExactly $own
+        $r.Text | Should -Not -Match 'base branch'
+        # Only a new profile is filled.
+        Remove-Item -LiteralPath (Get-ProfilePath $c)
+        (Invoke-Overlay $c.Repo $c.Root).Code | Should -Be 0
+        Get-Content -LiteralPath (Get-ProfilePath $c) -Raw | Should -Match '"defaultBranch": "develop"'
+    }
+
+    It 'the profile template has the key defaultBranch exactly once' {
+        [regex]::Matches((Get-Content -LiteralPath $script:TemplatePath -Raw), '"defaultBranch"\s*:').Count | Should -Be 1
     }
 }

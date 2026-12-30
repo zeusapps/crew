@@ -938,6 +938,16 @@ Describe 'crew check: a profile that is still the template' {
         Write-File $script:Fixture '.agents/profile.md' $script:Template.Replace("## Safety`n", "## Safety`n`nNever touch the real data.`n")
         (Invoke-Check $script:Fixture).Text | Should -Not -Match 'still the template'
     }
+
+    It 'warns for a new profile with a filled base branch' {
+        Remove-Item -LiteralPath (Join-Path $script:Fixture '.claude/agents') -Recurse
+        $filled = $script:Template.Replace('"defaultBranch": "main"', '"defaultBranch": "develop"')
+        $filled | Should -Not -BeExactly $script:Template
+        Write-File $script:Fixture '.agents/profile.md' $filled
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 0 -Because $result.Text
+        $result.Text | Should -Match 'warning: \.agents/profile\.md: The profile is still the template\. Fill every section'
+    }
 }
 
 Describe 'crew check: a settings file that sets agent' {

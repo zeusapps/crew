@@ -30,7 +30,7 @@ Small changes, from the reviews of step 2:
 - Keep Pester result files out of the repository: a test run can leave `testResults.xml` at the root, with the computer and account names, and nothing ignores it (F-2 of `addons`). Not started.
 - Drop the `generatedBy` comparison in `crew check` once no repository has OpenSpec 1.x skills; the dry run of `openspec update` already finds them. Needs a spec change (F-1 of `openspec-2`). Not started.
 - Make `Get-Help scripts/crew.ps1` show the help: `#Requires -Version 7.0` comes before the `<#` block, so PowerShell does not read it (F-2 of `openspec-2`). Not started.
-- Seed the profile's `commits.defaultBranch` from the repository's default branch in `crew overlay`; today it says `main`, so a repository with only `develop` gets a warning until the user edits the profile (QA-041 of `overlay-mode`). Not started. When it is built, the warning for a profile that is still the template (change `overlay-readiness`) must leave the seeded value out of its comparison.
+- Seed the profile's `commits.defaultBranch` from the repository's default branch in `crew overlay`; today it says `main`, so a repository with only `develop` gets a warning until the user edits the profile (QA-041 of `overlay-mode`). Built: change `overlay-setup`, whose plan the user approved on 2026-12-30; not merged yet. The command reads the branch from `origin/HEAD` of the local repository, and the warning for a profile that is still the template (change `overlay-readiness`) leaves the value out of its comparison.
 - Make the leftover-folder test of `tests/Overlay.Tests.ps1` set `TMPDIR` too, so it checks the cleanup on macOS (ANALYSIS-041 of `overlay-mode`). Not started.
 - Speed up `tests/Overlay.Tests.ps1`, about 1 minute (ANALYSIS-008 of `overlay-mode`). Not started.
 - A `models` setting in the profile: the model and effort of each role for that project, and whether the PM may ask the user to run a role on another model or effort (`ask`, the default, or `never`; the PM never overrides on its own judgment). The PM passes them on each run in Claude Code; a role that the setting does not name keeps its default. The user wants to be thrifty in pet projects and generous at work (2026-12-20). Claude Code only: the user runs Codex only locally and Claude Code is the main driver, so Codex keeps the role defaults, a recorded exception to the parity rule. Done: change `models-setting`, merged on 2026-12-20 with the user's approval, before the pilot as the user decided.
@@ -140,14 +140,18 @@ Small changes, from the reviews of the three changes of 2026-12-30. Not started.
   - One bullet repeats the recheck rule of the role contract (ANALYSIS-007).
   - `templates/brief.md` names three review entries and not `suggestions` (ANALYSIS-009).
   - The second condition names one task group, and a finished change has several (ANALYSIS-010).
+- From `overlay-setup`, a later change of the same day. These are about `scripts/crew.ps1` and its tests, which the split does not move:
+  - A default branch with letters outside ASCII goes wrong into a new profile when the console is not UTF-8. The cause is in the script's Git helper, so a fix belongs there, for every caller (ANALYSIS-002).
+  - Four runs in the new tests of `crew overlay` repeat what other tests show, and one check command is written twice (ANALYSIS-003).
+  - Older than the change, seen by both reviewers and not raised as a finding: a local settings file of zero bytes ends `crew overlay` with an unclear PowerShell message. Nothing is written.
 
 A decision of the user on 2026-12-30, after the three changes, with the follow-up of the session that made the read:
 
 - Crew must be a foundation that each repository adjusts to its needs: its branches, its host, its set of agents, its flow, its rules for accepting a change and its rules for comments on a pull request. The three changes answered one repository by adding settings and rule text to the base, and the follow-up asked for more of the same. So the base splits into three parts: a core that is the same in every repository; policies, each with a default that Crew ships and that a project can replace with its own file; and the project's own content (the profile, skills and add-ons). What needs the user's approval before it leaves the machine is a policy too. The user's example: a message of the PM to an automated reviewer needs no reading by the user, and a message to a person does. Not started: to plan as the next change. It rewrites "Closed for change, open for extension" below.
 - Follow-up, item 1: rules for automated reviewers on a pull request. Not built in Crew: it becomes that repository's own policy when the split is built.
-- Follow-up, item 2: `crew overlay` turns off an `agent` setting of the user for the checkout, so that a new worktree needs no edit by hand. Not started.
-- Follow-up, item 3: `crew overlay` fills the base branch of a new profile. It is the item of `overlay-mode` in the small changes of step 2 above. Not started.
-- A result of that session: on Claude Code 2.1.358 for Windows, an empty `agent` in the checkout's local settings overrides an `agent` of the user's own settings file. The how-to still lists this as not tried.
+- Follow-up, item 2: `crew overlay` turns off an `agent` setting of the user for the checkout, so that a new worktree needs no edit by hand. Built: change `overlay-setup`; not merged yet. The command turns off only an `agent` of the user's own settings file. An `agent` of the repository's own tracked settings stays, and `crew check` keeps its warning for it.
+- Follow-up, item 3: `crew overlay` fills the base branch of a new profile. It is the item of `overlay-mode` in the small changes of step 2 above. Built: change `overlay-setup`; not merged yet.
+- A result of that session: on Claude Code 2.1.358 for Windows, an empty `agent` in the checkout's local settings overrides an `agent` of the user's own settings file. The how-to records it as a report from that repository (change `overlay-setup`); nobody tried it in Crew's own repository.
 
 ## Shared decisions
 
