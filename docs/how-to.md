@@ -1,6 +1,6 @@
 # How to run the delegated workflow
 
-How to run the delegated OpenSpec workflow with Crew, from Claude Code or Codex. This page is a how-to. The rules are in the kit's role and workflow files, and this page does not repeat them. A project's own facts (commands, layout, safety) are in its profile, `.agents/profile.md` in the repository.
+How to run the delegated OpenSpec workflow with Crew, from Claude Code or Codex. This page is a how-to. The rules are in the kit's role and workflow files, and this page does not repeat them. A project's own facts (commands, layout, safety) are in its profile: `.agents/profile.md` in the repository, or `profile.md` in the overlay folder in overlay mode (see "Overlay mode").
 
 | What | Where |
 | --- | --- |
@@ -9,7 +9,7 @@ How to run the delegated OpenSpec workflow with Crew, from Claude Code or Codex.
 | Specialist rules: developer, QA, code analyzer, and the bug hunter when its add-on is on | Claude Code: `agents/<role>.md` in the plugin. Codex: `~/.codex/agents/crew-<role>.toml`. In Crew's repository, the source is `roles/<role>.md` |
 | Rules for every specialist | `roles/contract.md` in the kit |
 | Report, ledger and brief formats | `templates/qa-report.md`, `templates/analysis-report.md`, `templates/bug-hunt-report.md`, `templates/ledger.md`, `templates/brief.md` in the kit |
-| Project facts | The profile, `.agents/profile.md` in the repository |
+| Project facts | The profile: `.agents/profile.md` in the repository, or `profile.md` in the overlay folder in overlay mode |
 
 The kit is the plugin's folder for Claude Code and `~/.crew` for Codex. Each specialist's file already holds the role contract.
 
@@ -29,6 +29,8 @@ The main session is the PM from its first message, so there is no command to run
 | --- | --- |
 | Claude Code | The repository selects the PM output style with `"outputStyle": "crew:PM"` in its `.claude/settings.json`. The style tells the session to use the `crew:pm` skill before the first repository work. The style is part of the system prompt and does not apply to the specialists. The plugin does not force the style. |
 | Codex | Codex has no output styles. The repository's `AGENTS.md` makes the main agent the PM and starts the `crew-pm` skill. The line in `AGENTS.md` is: "In Codex, the main agent is the PM and uses the `crew-pm` skill before the first repository work." Tried with Codex in one repository. Codex answers as itself, for example to "who are you?", until the first repository work, and then acts as the PM. |
+
+If "who are you?" does not answer as the PM in Claude Code, run `crew check`. A settings file may set `agent`, which makes another agent the main session. The check warns about this and names the file. It reads `.claude/settings.local.json` and `.claude/settings.json` of the repository, then `~/.claude/settings.json`, and the first file that has the key decides. To turn the setting off for one repository, add `"agent": ""` to its `.claude/settings.local.json`, start a new session and ask again. The check does not see managed settings or the `--agent` flag, so look there too. In Codex, an answer as Codex before the first repository work is expected (see the table above).
 
 To work without the PM style for one session in Claude Code, run `/output-style default`. This saves your choice in `.claude/settings.local.json`. Run `/output-style crew:PM` to come back. Claude Code reads style files at startup, so restart it after a style file changes.
 
@@ -60,7 +62,7 @@ The defaults and the rules are in "The `models` setting" of `roles/workflow.md`.
 
 **Azure.** The add-on `azure` is for a product that runs on Azure. Add an "Azure" section to the profile. It names the subscriptions and resource groups in scope, and the roles that may run `az`. Without the section, `crew check` reports an error. The add-on's rules cover approval, secrets and output.
 
-**Your own add-on.** Make the folder `.agents/addons/<name>/` in the repository, and write `addon.md` in it. The file starts with this front matter, and then the rules in plain words:
+**Your own add-on.** Make the folder `.agents/addons/<name>/` in the repository, or `<overlay>/addons/<name>/` in overlay mode, and write `addon.md` in it. The file starts with this front matter, and then the rules in plain words:
 
 ```
 ---
@@ -122,11 +124,20 @@ Use overlay mode in a team's repository where nothing of Crew's may be committed
 
 1. Run `crew overlay <checkout>`. It makes the overlay folder, `~/agent-work/<name>/` (`-OverlayRoot <folder>` keeps overlays elsewhere), with `profile.md` and an OpenSpec store in `store/` (no Git). It records `crew.overlay` and `crew.store` in the repository's local Git configuration, which every worktree reads.
 2. In the checkout it writes `.claude/settings.local.json` (the output style and access to the overlay), `AGENTS.override.md` (for Codex), and copies of the OpenSpec skills in `.claude/skills/` and `.agents/skills/`. It hides them in `.git/info/exclude`. It never changes a tracked file, `.gitignore` or a commit.
-3. Run it again in each new worktree, and after an OpenSpec update. It keeps the profile and the store, and refreshes the rest.
-4. Start Codex with `--add-dir <overlay folder>`, so that its subagents can write the reports in the store.
-5. Check it with two questions in a new session: "who are you?" (the PM) and "which store do you use?" (`crew.store`). `git status` must show only implementation files, and `crew check <checkout>` must report no error.
+3. Fill the profile, `<overlay>/profile.md`. The command writes it from the template. Fill every section with the facts of the project, and set `commits.defaultBranch` and `commits.flow`. `crew check` warns while the profile is still the same as the template. It does not see a profile that is only partly filled.
+4. Run `crew overlay` again in each new worktree, and after an OpenSpec update. It keeps the profile and the store, and refreshes the rest.
+5. Start Codex with `--add-dir <overlay folder>`, so that its subagents can write the reports in the store.
+6. Check it with two questions in a new session: "who are you?" (the PM) and "which store do you use?" (`crew.store`). `git status` must show only implementation files, and `crew check <checkout>` must report no error.
 
-The overlay folder has no history. If you delete it, the ledgers and the specs are lost.
+If "who are you?" does not answer as the PM in Claude Code, check that you ran `crew overlay` in this checkout, and run `crew check`. When it warns about `agent`, add `"agent": ""` to `.claude/settings.local.json` in the checkout. `crew overlay` writes that file, but it keeps the keys that it does not set, so a later run keeps your line. Each worktree has its own file, so add the line in each one. "The loop" says more about this setting.
+
+A project's other content lives outside the team's repository too:
+
+- **Project add-ons:** `<overlay>/addons/<name>/addon.md`. `crew overlay` does not make the `addons` folder. An `.agents/addons/` folder in a checkout is an error in `crew check`: move its add-ons to the overlay.
+- **Your own skills and roles:** the user-level folders of each client, unless the team's repository tracks them. Claude Code: `~/.claude/skills` and `~/.claude/agents`. Codex: `~/.agents/skills` and `~/.codex/agents`. Register them in the profile as usual. `crew check` does not read these folders, so keep the name rules yourself: do not use the name of a Crew role, skill or add-on, and do not start a name with `crew`.
+- **The follow-up list and the roadmaps:** files in the overlay folder. Name them in "Product rules" of the profile.
+
+The overlay folder has no history. If you delete it, the ledgers and the specs are lost, and so are the profile and the add-ons.
 
 ## Entry point rule for Claude Code
 
@@ -153,6 +164,7 @@ Two clients can work on different changes at the same time. Do not have two orch
 Recheck these when a client is upgraded.
 
 - Claude Code 2.1.309 and 2.1.332, native `code-analyzer` subagent, auto mode, observed in another project that uses these roles: writing the assigned report is refused with "Subagents should return findings as text, not write report files. Include this content in your final response instead." Fallback: the analyzer returns the report as text and the orchestrator saves it verbatim, as the section "Reports and evidence" of `roles/workflow.md` describes. The write also fails at times with no refusal message (reported by the user; versions not recorded). The fallback is the same.
+- Claude Code 2.1.358 on Windows, tried on 2026-12-30 in print mode (`claude -p`, no window), with the question "who are you?": the `agent` setting competes with the PM output style. With `"outputStyle": "crew:PM"` and no `agent` in the project settings, the session answered as the PM. With `agent` naming another agent in `.claude/settings.json` as well, it answered as that agent and said that it acted as the PM: both sets of instructions loaded. With `"agent": ""` in `.claude/settings.local.json` over that value, it answered as the PM only, so an empty value in the local file clears the key for that repository. Not tried: the key in the user's own settings file or in managed settings, the `--agent` flag, an interactive session, Codex and macOS. `crew check` warns about the setting (see "The loop").
 - Claude Code 2.1.353 removed the `/agents` command, so the check in "Start and activate" uses two questions.
 - Codex limits the subagents of one session through the user's Codex configuration: `[agents] max_concurrent_threads_per_session` (legacy alias `max_threads`). When it is unset, the default of the multi-agent backend applies. In Bell Tower, Codex said it runs at most three at once. Source: `codex-rs/config/src/config_toml.rs` and `codex-rs/core/src/config/mod.rs`, read through Context7 on 2026-12-21. Crew never changes the user's configuration. The PM keeps under the limit (`roles/workflow.md`).
 - Codex 0.179.0, documentation and source, checked on 2026-12-19, not at run time: a role has no turn limit. The configuration source (`codex-rs/config/src/config_toml.rs`, `AgentsToml`) has no such field. Its only runtime limit, `job_max_runtime_seconds`, is kept only so that old files still load, and does nothing. Fallback: none. The PM watches a Codex run and stops it by hand.

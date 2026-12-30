@@ -12,7 +12,11 @@ that the profile turns on but no folder holds, an addon.md with wrong front matt
 section is missing, a review setting with a role that is not a reviewer that is on, a review.final without qa,
 a review.fixRounds outside 1 to 5, a models setting that is not one object, names a role that is not on, or holds an
 unknown model, effort or overrides value, OpenSpec versions that differ, a missing OpenSpec workflow skill, and a
-missing `skillsScope: project` in openspec/config.yaml. For OpenSpec skills without a generatedBy line (OpenSpec 2),
+missing `skillsScope: project` in openspec/config.yaml. It warns when the profile is still the kit's
+templates/profile.md (line endings and trailing spaces left out). It warns when a Claude Code settings file sets
+`agent` to a value that is not empty: it reads .claude/settings.local.json and .claude/settings.json of the
+repository and then ~/.claude/settings.json, and the first file that has the key decides. It does not see managed
+settings or the --agent flag. For OpenSpec skills without a generatedBy line (OpenSpec 2),
 it runs `openspec update --dry-run --json <repository>` once, and warns when the result lists a change to a file in the repository (a change to a file in the home folder does not count). When the dry run fails, the warning gives the CLI's message.
 For each open change, it warns when the Now block's Stage line of the current ledger does not start with a stage
 number and a dot ("1. " to "6. ") or with "Gate A" or "Gate B". In a Git repository (.git is a folder or a file) with
@@ -20,11 +24,13 @@ commits.defaultBranch set, it warns when the branch is neither a local branch no
 It reports an error when commits.flow is a value other than merge or pull-request.
 When the repository's Git configuration has crew.overlay (overlay mode, see overlay below), it reads the profile from <overlay>/profile.md,
 the changes from <overlay>/store/openspec/changes, and the OpenSpec skills, config and dry run from the store; problem lines name the
-overlay's files by absolute path. It reports an error for each tracked Crew file (.agents/profile.md, .claude/settings.local.json,
+overlay's files by absolute path. A project's add-ons are then in <overlay>/addons/, and an .agents/addons/ folder in
+the checkout is an error. It reports an error for each tracked Crew file (.agents/profile.md, .claude/settings.local.json,
 AGENTS.override.md, files under openspec/), and a warning for a missing client file, skill copy or exclude line in the checked checkout, with
 the advice to run crew overlay there. Without crew.overlay, nothing of this applies.
 It reads and never writes.
-Crew's add-ons are the folders of <kit>/addons/. A project's add-ons are in .agents/addons/<name>/addon.md.
+Crew's add-ons are the folders of <kit>/addons/. A project's add-ons are in .agents/addons/<name>/addon.md, or in
+<overlay>/addons/<name>/addon.md in overlay mode.
 Each problem is one line: "<error|warning>: <file>: <what to do>". File paths are relative to the repository.
 Exit code: 0 for no problem or warnings only, 1 for at least one error, 2 for a usage error.
 
@@ -54,7 +60,7 @@ worktree, and after an OpenSpec update: it keeps the profile and the store, and 
 It never changes a tracked file, .gitignore or a commit. It stops with an error, before it writes anything, when
 the repository tracks a path that it would write, when AGENTS.override.md exists and is not Crew's, when
 .claude/settings.local.json is not a JSON object, or when the openspec command is missing or is not the pinned
-version. A failed OpenSpec command stops it with the CLI's message.
+version; the message gives the command that installs the pinned version. A failed OpenSpec command stops it with the CLI's message.
 Exit code: 0 for a setup, 1 for an error, 2 for a usage error.
 
 The kit folder (the pin file openspec-version.txt) is the parent of the folder that holds this script:
@@ -210,6 +216,16 @@ function Test-Keys($Object, [string[]]$Allowed, [string]$Where) {
     }
 }
 
+# The folder of the project's own add-ons: the overlay's addons/ in overlay mode, else .agents/addons/ of the repository.
+function Get-ProjectAddonRoot {
+    if ($script:OverlayDir) { return (Join-Path $script:OverlayDir 'addons') }
+    return (Join-Path $script:Repo '.agents/addons')
+}
+
+function Get-ProjectAddonFolders {
+    return @(Get-Folders '.' (Get-ProjectAddonRoot))
+}
+
 # The one piece of advice for a checkout that overlay mode has not set up (or set up fully).
 function Get-OverlayAdvice { return "Run crew overlay in this checkout ($script:Repo)." }
 
@@ -217,6 +233,41 @@ function Get-OverlayAdvice { return "Run crew overlay in this checkout ($script:
 function Get-OpenSpecVersionResult {
     if ($OpenSpecVersion) { return [pscustomobject]@{ Code = 0; Text = $OpenSpecVersion } }
     return (Invoke-OpenSpecCli @('--version'))
+}
+
+# The text of a profile for the comparison with the template: line endings and trailing spaces are left out.
+function Get-ComparedText([string]$Path) {
+    $lines = [System.IO.File]::ReadAllText($Path) -split "`r?`n"
+    return (@($lines | ForEach-Object { $_.TrimEnd() }) -join "`n").TrimEnd("`n")
+}
+
+# Warns when the profile is still the kit's template: nobody filled it.
+function Test-TemplateProfile([string]$Path, [string]$Shown) {
+    $template = Join-Path (Split-Path -Parent $PSScriptRoot) 'templates/profile.md'
+    if (-not (Test-Path -LiteralPath $template -PathType Leaf)) { return }
+    if ((Get-ComparedText $Path) -ceq (Get-ComparedText $template)) {
+        Add-Problem 'warning' $Shown 'The profile is still the template. Fill every section with the facts of this project.'
+    }
+}
+
+# Warns when a Claude Code settings file sets `agent`: the main session may then not be the PM. The files are read in the
+# order of their precedence, and the first one that has the key decides. A file that is not a JSON object is skipped.
+function Test-AgentSetting {
+    $files = @(
+        @{ Path = (Join-Path $script:Repo '.claude/settings.local.json'); Shown = '.claude/settings.local.json' }
+        @{ Path = (Join-Path $script:Repo '.claude/settings.json'); Shown = '.claude/settings.json' }
+        @{ Path = (Join-Path $HOME '.claude/settings.json'); Shown = '~/.claude/settings.json' }
+    )
+    foreach ($file in $files) {
+        if (-not (Test-Path -LiteralPath $file.Path -PathType Leaf)) { continue }
+        try { $settings = ConvertFrom-Json -InputObject (Get-Content -LiteralPath $file.Path -Raw) -AsHashtable -NoEnumerate } catch { continue }
+        if ($settings -isnot [System.Collections.IDictionary] -or @($settings.Keys) -cnotcontains 'agent') { continue }
+        $agent = "$($settings['agent'])"
+        if ($agent.Trim()) {
+            Add-Problem 'warning' $file.Shown "The setting 'agent' names '$agent', so the main session runs as that agent and may then not be the PM. To turn it off for this checkout, set `"agent`": `"`" in .claude/settings.local.json."
+        }
+        return
+    }
 }
 
 # Reads the profile. Returns the registered role names, the settings and the headings, or $null when the settings could not be read.
@@ -229,6 +280,7 @@ function Read-Profile {
         return $null
     }
     $lines = (Get-Content -LiteralPath $path -Raw) -split "`r?`n"
+    Test-TemplateProfile $path $file
 
     # Headings, outside code fences.
     $found = [System.Collections.Generic.List[string]]::new()
@@ -355,13 +407,18 @@ function Test-Addons([string]$Kit, $Profile) {
     $settings = $Profile.Settings
     $kitDir = Join-Path $Kit 'addons'
     $kitNames = @($CrewNames['addon'])
-    $projectNames = @(Get-Folders '.agents/addons' | ForEach-Object Name)
+    $projectDir = Get-ProjectAddonRoot
+    $projectNames = @(Get-ProjectAddonFolders | ForEach-Object Name)
+    $projectShown = if ($script:OverlayDir) { "$(Get-Relative $projectDir)$([System.IO.Path]::DirectorySeparatorChar)" } else { '.agents/addons/' }
 
     # Find the file of an add-on: Crew's first, as the name rule keeps the two apart.
     $locate = {
         param($name)
         if ($kitNames -ccontains $name) { return @{ Path = (Join-Path $kitDir "$name/addon.md"); Shown = "kit addons/$name/addon.md" } }
-        if ($projectNames -ccontains $name) { return @{ Path = (Join-Path $script:Repo ".agents/addons/$name/addon.md"); Shown = ".agents/addons/$name/addon.md" } }
+        if ($projectNames -ccontains $name) {
+            $path = Join-Path $projectDir "$name/addon.md"
+            return @{ Path = $path; Shown = (Get-Relative $path) }
+        }
         return $null
     }
 
@@ -372,7 +429,7 @@ function Test-Addons([string]$Kit, $Profile) {
         } else {
             foreach ($name in @($settings['addons'])) {
                 if ($null -eq (& $locate $name)) {
-                    Add-Problem 'error' $file "The add-on '$name' is in 'addons', but neither the kit's addons/ folder nor .agents/addons/ holds it. Add the folder $name/addon.md, or remove the name."
+                    Add-Problem 'error' $file "The add-on '$name' is in 'addons', but neither the kit's addons/ folder nor $projectShown holds it. Add the folder $name/addon.md, or remove the name."
                 } else { $on.Add($name) }
             }
         }
@@ -1061,6 +1118,10 @@ function Test-Overlay {
         Add-Problem 'error' 'openspec' "The repository tracks $($specs.Count) file(s) under openspec/, for example '$($specs[0])', but overlay mode keeps OpenSpec's files in the overlay's store. Remove them from the index with 'git rm -r --cached openspec' and do not commit them."
     }
 
+    if (Test-Path -LiteralPath (Join-Path $script:Repo '.agents/addons') -PathType Container) {
+        Add-Problem 'error' '.agents/addons' "Overlay mode keeps the project's add-ons in the overlay. Move the add-ons of this folder to '$(Get-ProjectAddonRoot)' and delete the folder."
+    }
+
     if (-not (Test-Path -LiteralPath $script:StoreRoot -PathType Container)) {
         Add-Problem 'warning' $script:StoreRoot "The overlay has no store folder. $fix"
     }
@@ -1111,6 +1172,7 @@ function Invoke-Check {
     $registered = if ($profile) { $profile.Names } else { $null }
     if ($profile) { Test-Addons $kit $profile; Test-BaseBranch $profile; Test-Flow $profile }
     if ($overlay) { Test-Overlay }
+    Test-AgentSetting
 
     # Project roles
     $roles = [System.Collections.Generic.List[object]]::new()
@@ -1141,7 +1203,7 @@ function Invoke-Check {
     foreach ($file in Get-Files '.agents/templates' '*.md') {
         Test-Shadow 'template' $file.BaseName (Get-Relative $file.FullName)
     }
-    foreach ($dir in Get-Folders '.agents/addons') { Test-Shadow 'addon' $dir.Name ".agents/addons/$($dir.Name)" }
+    foreach ($dir in Get-ProjectAddonFolders) { Test-Shadow 'addon' $dir.Name (Get-Relative $dir.FullName) }
 
     Test-Ledgers
     Test-Versions $pin
@@ -1230,11 +1292,12 @@ function Invoke-OverlayCore([string]$Checkout) {
     }
 
     # OpenSpec must be there, at the pinned version.
-    if (-not (Get-Command openspec -ErrorAction SilentlyContinue)) { Stop-Crew "The openspec command is not installed. Install OpenSpec $pin." }
+    $install = "Install OpenSpec $pin with: npm install -g @fission-ai/openspec@$pin"
+    if (-not (Get-Command openspec -ErrorAction SilentlyContinue)) { Stop-Crew "The openspec command is not installed. $install" }
     $versionResult = Get-OpenSpecVersionResult
     if ($versionResult.Code -ne 0) { Stop-Crew "openspec --version failed: $(Get-CliMessage $versionResult.Text)" }
     $installed = Get-Version $versionResult.Text
-    if ($installed -ne $pin) { Stop-Crew "OpenSpec $installed is installed, and Crew pins $pin. Install OpenSpec $pin." }
+    if ($installed -ne $pin) { Stop-Crew "OpenSpec $installed is installed, and Crew pins $pin. $install" }
     $list = Invoke-OpenSpecCli @('store', 'list', '--json')
     if ($list.Code -ne 0) { Stop-Crew "openspec store list failed: $(Get-CliMessage $list.Text)" }
     $registeredRoot = $null

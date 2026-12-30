@@ -5,6 +5,7 @@
 BeforeAll {
     $script:Repo = Split-Path -Parent $PSScriptRoot
     $script:Script = Join-Path $script:Repo 'scripts/crew.ps1'
+    $script:Pin = (Get-Content -LiteralPath (Join-Path $script:Repo 'openspec-version.txt') -Raw).Trim()
     $script:Work = Join-Path ([System.IO.Path]::GetTempPath()) ("crew-overlay-tests-" + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $script:Work | Out-Null
 
@@ -260,9 +261,39 @@ Describe 'crew overlay: a missing OpenSpec' {
         } finally { $env:PATH = $oldPath }
         $r.Code | Should -Be 1
         $r.Text | Should -Match 'openspec command is not installed'
+        $r.Text | Should -Match ([regex]::Escape("npm install -g @fission-ai/openspec@$script:Pin"))
         Test-Path $c.Root | Should -BeFalse
         Test-Path (Join-Path $c.Repo '.claude') | Should -BeFalse
         Test-Path (Join-Path $c.Repo 'AGENTS.override.md') | Should -BeFalse
+    }
+}
+
+Describe 'crew overlay: another OpenSpec version' {
+    It 'a newer version stops it: both versions and the install command, and nothing is written' {
+        $c = New-Case
+        $exclude = Join-Path $c.Repo '.git/info/exclude'
+        $excludeBefore = if (Test-Path -LiteralPath $exclude) { Get-Content -LiteralPath $exclude -Raw }
+        $parts = $script:Pin.Split('.')
+        $newer = "$([int]$parts[0] + 1).$($parts[1]).$($parts[2])"
+        # A fake openspec first on PATH.
+        $bin = Join-Path $c.Case 'bin'
+        New-Item -ItemType Directory -Path $bin | Out-Null
+        if ($IsWindows) { [System.IO.File]::WriteAllText((Join-Path $bin 'openspec.cmd'), "@echo off`r`necho $newer`r`n") }
+        else { $file = Join-Path $bin 'openspec'; [System.IO.File]::WriteAllText($file, "#!/bin/sh`necho $newer`n"); & chmod +x $file }
+        $oldPath = $env:PATH
+        try {
+            $env:PATH = "$bin$([System.IO.Path]::PathSeparator)$oldPath"
+            $r = Invoke-Overlay $c.Repo $c.Root
+        } finally { $env:PATH = $oldPath }
+        $r.Code | Should -Be 1 -Because $r.Text
+        $r.Text | Should -Match ([regex]::Escape("OpenSpec $newer is installed, and Crew pins $($script:Pin)."))
+        $r.Text | Should -Match ([regex]::Escape("npm install -g @fission-ai/openspec@$($script:Pin)"))
+        Test-Path $c.Root | Should -BeFalse
+        Test-Path (Join-Path $c.Repo '.claude') | Should -BeFalse
+        Test-Path (Join-Path $c.Repo '.agents') | Should -BeFalse
+        Test-Path (Join-Path $c.Repo 'AGENTS.override.md') | Should -BeFalse
+        { Invoke-Git $c.Repo @('config', '--get', 'crew.overlay') } | Should -Throw
+        $(if (Test-Path -LiteralPath $exclude) { Get-Content -LiteralPath $exclude -Raw }) | Should -Be $excludeBefore
     }
 }
 

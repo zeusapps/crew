@@ -18,4 +18,4 @@ Use these places when the workflow or an assignment names a file of the kit:
 - Templates for reports and the ledger: `${CLAUDE_PLUGIN_ROOT}/templates/`
 - Scripts: `${CLAUDE_PLUGIN_ROOT}/bin/`, among them `review-identity.ps1`
 
-The project's own facts are in its profile, `.agents/profile.md` in the repository.
+The project's own facts are in its profile: `.agents/profile.md` in the repository, or `profile.md` in the overlay folder in overlay mode.

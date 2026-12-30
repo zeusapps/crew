@@ -16,13 +16,29 @@ The kit is installed once per machine. Each repository keeps a short profile. On
   - Developer: builds the assigned tasks inside the assigned paths.
   - QA: tests a finished target and writes a report.
   - Code analyzer: reviews the code for duplication, complexity, architecture and speed, and writes a report.
-- **Base, settings and add-ons:** the base holds the rules that every project follows. The profile can override the review defaults with its `review` setting, for example one review of the finished change for a small product. A project turns on add-ons for the rules that only some products need. A project can write its own add-ons in `.agents/addons/`. [How to run the workflow](docs/how-to.md) lists Crew's add-ons.
+- **Base, settings and add-ons:** the base holds the rules that every project follows. The profile can override the review defaults with its `review` setting, for example one review of the finished change for a small product. A project turns on add-ons for the rules that only some products need. A project can write its own add-ons in `.agents/addons/`, or in the `addons/` folder of the overlay in overlay mode. [How to run the workflow](docs/how-to.md) lists Crew's add-ons.
 - **Templates** (`templates/`): the repository profile, the report templates of the reviewers and the ledger.
 - **Scripts** (`scripts/`):
   - `build.ps1` makes the plugin and the Codex files from the sources.
   - `install.ps1` installs the Codex files for one user.
   - `crew.ps1` runs `crew check`, which reports where a repository breaks Crew's rules.
   - `review-identity.ps1` records the exact state of the files under review.
+
+## What a machine needs
+
+Install these before you install the kit.
+
+- **PowerShell 7,** the command `pwsh`. Windows PowerShell 5.1 is not enough: the scripts are not ported to it. You need `pwsh` for the scripts of the kit, and the specialists run it during their work for the review identity script.
+  - Windows: `winget install --id Microsoft.PowerShell --source winget`
+  - macOS: `brew install powershell`. This needs Homebrew. The Homebrew community supports this formula, not Microsoft. Microsoft prefers its package file, see [Install PowerShell 7 on macOS](https://learn.microsoft.com/en-us/powershell/scripting/install/install-powershell-on-macos).
+- **Git.**
+  - Windows: `winget install --id Git.Git -e --source winget`
+  - macOS: `xcode-select --install`
+- **Node.js** with npm, and **OpenSpec** at the version that [openspec-version.txt](openspec-version.txt) holds. In `pwsh`, from the root of your local copy of this repository:
+
+  ```
+  npm install -g "@fission-ai/openspec@$((Get-Content openspec-version.txt -Raw).Trim())"
+  ```
 
 ## Install for Claude Code
 

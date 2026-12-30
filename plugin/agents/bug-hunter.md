@@ -21,7 +21,7 @@ You are the independent bug hunter for the project described in the profile's "P
 
 ## Role-specific checks
 
-Follow the project's profile, `.agents/profile.md` in the repository: its "Commands", "Layout", "Scope of robustness", "Tests" and "Safety" sections.
+Follow the project's profile, at the path that your brief gives: its "Commands", "Layout", "Scope of robustness", "Tests" and "Safety" sections.
 
 - Run only proportional checks.
 - In a recheck assignment, raise no new findings, and run the trigger again against the corrected target.
@@ -84,10 +84,11 @@ Everything you write that Git would commit (OpenSpec artifacts, reports, evidenc
 
 - Secrets: API keys, tokens, passwords, cookies, private keys, signing material, webhook URLs or connection strings with embedded credentials, and authorization headers.
 - Machine and personal information: account or user names, home-directory absolute paths (for example `C:\<home folder>\<name>\...` or `/home/<name>/...`), host or computer names, email addresses, IP or MAC addresses, network names, device or hardware identifiers and serials, environment-variable dumps, and verbatim personal configuration (`~/.claude`, `~/.codex`).
-- Private context: personal remarks of the user, and details about the user's employer, team, private projects or habits. No written record holds them, in overlay mode too. When such a detail affects the design, record it as a general requirement. For example, write "the install must work without that package site", not that the user's office network blocks the site.
+- Private context: personal remarks of the user, and details about the user's employer, team, private projects or habits. No written record holds them, in overlay mode too. No written record holds data about the product's customers or users. When such a detail affects the design, record it as a general requirement. For example, write "the install must work without that package site", not that the user's office network blocks the site.
 - Use repository-relative paths and placeholders such as `%USERPROFILE%`, `%LOCALAPPDATA%`, `~`, `<user>`, `<host>`, or `<redacted>`. Redact command output, logs, and transcripts before quoting them, and crop or blur screenshots that show such details.
-- Public project identities already in the repository, Git commit attribution, and opaque client session IDs used for ledger ownership are allowed.
-- Never repeat a found secret, personal value, quote of the user or private context in a report or finding; cite the file, line, and category only.
+- Names and terms that the repository already holds are allowed: the product, its parts, and the tools and services that its files name. To test a name, ask whether a reader of the repository can already read it there.
+- Git commit attribution and opaque client session IDs used for ledger ownership are allowed.
+- Never repeat a found secret, personal value, customer or user data, quote of the user or private context in a report or finding; cite the file, line, and category only.
 
 ## Reviewers
 

@@ -10,6 +10,12 @@ BeforeAll {
     $script:Newer = "$([int]$parts[0] + 1).$($parts[1]).$($parts[2])"
     $script:Work = Join-Path ([System.IO.Path]::GetTempPath()) ("crew-check-tests-" + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $script:Work | Out-Null
+    # `crew check` reads ~/.claude/settings.json: every test gets an empty home folder, never the real one.
+    $script:SavedHome = @{ HOME = $env:HOME; USERPROFILE = $env:USERPROFILE }
+    $emptyHome = Join-Path $script:Work 'empty-home'
+    New-Item -ItemType Directory -Path $emptyHome | Out-Null
+    $env:HOME = $emptyHome
+    $env:USERPROFILE = $emptyHome
     $script:ValidSettings = @'
 {
   "addons": [],
@@ -103,6 +109,7 @@ BeforeAll {
 }
 
 AfterAll {
+    foreach ($key in $script:SavedHome.Keys) { [Environment]::SetEnvironmentVariable($key, $script:SavedHome[$key]) }
     Remove-Item -LiteralPath $script:Work -Recurse -Force -ErrorAction SilentlyContinue
 }
 
@@ -845,6 +852,87 @@ Describe 'crew check' {
     }
 }
 
+Describe 'crew check: a profile that is still the template' {
+    BeforeAll {
+        $script:Template = (Get-Content -LiteralPath (Join-Path $script:Repo 'templates/profile.md') -Raw).Replace("`r`n", "`n")
+    }
+    BeforeEach { $script:Fixture = New-Fixture }
+
+    It 'warns for a copy of the template, whatever the line endings and trailing spaces' {
+        # The template registers its own example role, not the fixture's.
+        Remove-Item -LiteralPath (Join-Path $script:Fixture '.claude/agents') -Recurse
+        $text = ($script:Template -split "`n" | ForEach-Object { "$_  " }) -join "`r`n"
+        [System.IO.File]::WriteAllText((Join-Path $script:Fixture '.agents/profile.md'), $text)
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 0 -Because $result.Text
+        $result.Text | Should -Match 'warning: \.agents/profile\.md: The profile is still the template\. Fill every section'
+    }
+
+    It 'reports no template warning when one section has its own text' {
+        Write-File $script:Fixture '.agents/profile.md' $script:Template.Replace("## Safety`n", "## Safety`n`nNever touch the real data.`n")
+        (Invoke-Check $script:Fixture).Text | Should -Not -Match 'still the template'
+    }
+}
+
+Describe 'crew check: a settings file that sets agent' {
+    BeforeEach {
+        $script:Fixture = New-Fixture
+        $script:UserHome = Join-Path $script:Work ([guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $script:UserHome | Out-Null
+        $script:HomeBefore = @{ HOME = $env:HOME; USERPROFILE = $env:USERPROFILE }
+        $env:HOME = $script:UserHome
+        $env:USERPROFILE = $script:UserHome
+    }
+    AfterEach {
+        foreach ($key in $script:HomeBefore.Keys) { [Environment]::SetEnvironmentVariable($key, $script:HomeBefore[$key]) }
+    }
+
+    It 'warns once for the user''s file, and names the file and the agent' {
+        Write-File $script:UserHome '.claude/settings.json' '{ "agent": "lead" }'
+        Write-File $script:Fixture '.claude/settings.json' '{ "model": "opus" }'
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 0 -Because $result.Text
+        @([regex]::Matches($result.Text, "'agent'")).Count | Should -Be 1
+        $result.Text | Should -Match "warning: ~/\.claude/settings\.json: The setting 'agent' names 'lead'.*may then not be the PM"
+    }
+
+    It 'lets an empty value in the local file decide' {
+        Write-File $script:UserHome '.claude/settings.json' '{ "agent": "lead" }'
+        Write-File $script:Fixture '.claude/settings.json' '{ "agent": "team" }'
+        Write-File $script:Fixture '.claude/settings.local.json' '{ "agent": "" }'
+        (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
+    }
+
+    It 'takes the first file that has the key: local, then project' {
+        Write-File $script:UserHome '.claude/settings.json' '{ "agent": "lead" }'
+        Write-File $script:Fixture '.claude/settings.json' '{ "agent": "team" }'
+        $text = (Invoke-Check $script:Fixture).Text
+        $text | Should -Match "warning: \.claude/settings\.json: .*'team'"
+        $text | Should -Not -Match "'lead'"
+        Write-File $script:Fixture '.claude/settings.local.json' '{ "agent": "mine" }'
+        $text = (Invoke-Check $script:Fixture).Text
+        $text | Should -Match "warning: \.claude/settings\.local\.json: .*'mine'"
+        $text | Should -Not -Match "'team'"
+    }
+
+    It 'reports no agent warning when no file has the key' {
+        Write-File $script:UserHome '.claude/settings.json' '{ "model": "opus" }'
+        Write-File $script:Fixture '.claude/settings.local.json' '{}'
+        (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
+    }
+
+    It 'goes on to the next file when a file is not a JSON object' {
+        Write-File $script:UserHome '.claude/settings.json' '{ "agent": "lead" }'
+        Write-File $script:Fixture '.claude/settings.local.json' '{ not json'
+        foreach ($content in '[ { "agent": "x" } ]', '') {
+            Write-File $script:Fixture '.claude/settings.json' $content
+            $result = Invoke-Check $script:Fixture
+            $result.Code | Should -Be 0 -Because $result.Text
+            $result.Text | Should -Match "warning: ~/\.claude/settings\.json: .*'lead'"
+        }
+    }
+}
+
 Describe 'crew check: overlay mode' {
     BeforeAll {
         # The overlay subcommand registers an OpenSpec store: keep the registry, config and home folders in the temporary folder.
@@ -869,7 +957,8 @@ Describe 'crew check: overlay mode' {
         }
 
         # A repository with one commit, set up with `crew overlay`. Returns the checkout and the overlay folder.
-        function New-OverlayCase {
+        # The profile gets one line of its own; -Template leaves it as `crew overlay` wrote it.
+        function New-OverlayCase([switch]$Template) {
             $case = Join-Path $script:Work ([guid]::NewGuid().ToString('N'))
             $name = 'r' + [guid]::NewGuid().ToString('N').Substring(0, 8)
             $repo = Join-Path $case $name
@@ -883,7 +972,13 @@ Describe 'crew check: overlay mode' {
             $root = Join-Path $case 'agent-work'
             $out = & pwsh -NoProfile -File $script:Script overlay $repo -OverlayRoot $root 2>&1 | Out-String
             if ($LASTEXITCODE -ne 0) { throw "crew overlay failed: $out" }
-            return [pscustomobject]@{ Repo = $repo; Overlay = (Join-Path $root $name) }
+            $overlay = Join-Path $root $name
+            if (-not $Template) {
+                $profileFile = Join-Path $overlay 'profile.md'
+                $filled = (Get-Content -LiteralPath $profileFile -Raw) -replace '(?m)^## Product\r?$', "## Product`n`nOur product."
+                [System.IO.File]::WriteAllText($profileFile, $filled)
+            }
+            return [pscustomobject]@{ Repo = $repo; Overlay = $overlay }
         }
     }
 
@@ -896,6 +991,72 @@ Describe 'crew check: overlay mode' {
         $r = Invoke-Check $c.Repo
         $r.Text | Should -Match 'no problems' -Because $r.Text
         $r.Code | Should -Be 0
+    }
+
+    It 'a new overlay, with the profile still the template, gets a warning and exits with success' {
+        $c = New-OverlayCase -Template
+        $r = Invoke-Check $c.Repo
+        $r.Code | Should -Be 0 -Because $r.Text
+        $r.Text | Should -Match ([regex]::Escape("warning: $(Join-Path $c.Overlay 'profile.md'): ") + 'The profile is still the template\. Fill every section')
+    }
+
+    It 'takes a project add-on from the overlay, in the main checkout and in a worktree, with no copy' {
+        $c = New-OverlayCase
+        Write-File $c.Overlay 'addons/release-notes/addon.md' "---`nname: release-notes`ndescription: d`nreaders: pm`n---`n`nRules.`n"
+        $profile = Join-Path $c.Overlay 'profile.md'
+        [System.IO.File]::WriteAllText($profile, (Get-Content -LiteralPath $profile -Raw).Replace('"addons": []', '"addons": ["release-notes"]'))
+        (Get-Content -LiteralPath $profile -Raw) | Should -Match '"addons": \["release-notes"\]'
+        $r = Invoke-Check $c.Repo
+        $r.Text | Should -Match 'no problems' -Because $r.Text
+
+        $tree = Join-Path $script:Work ([guid]::NewGuid().ToString('N'))
+        Invoke-OvGit $c.Repo @('worktree', 'add', '-q', $tree, '-b', 'side')
+        $out = & pwsh -NoProfile -File $script:Script overlay $tree -OverlayRoot (Split-Path -Parent $c.Overlay) 2>&1 | Out-String
+        $LASTEXITCODE | Should -Be 0 -Because $out
+        $r = Invoke-Check $tree
+        $r.Text | Should -Match 'no problems' -Because $r.Text
+        Test-Path -LiteralPath (Join-Path $c.Repo '.agents/addons') | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $tree '.agents/addons') | Should -BeFalse
+    }
+
+    It 'names an overlay add-on with a wrong name by its absolute path' {
+        $c = New-OverlayCase
+        Write-File $c.Overlay 'addons/notes/addon.md' "---`nname: note`ndescription: d`nreaders: pm`n---`n"
+        $r = Invoke-Check $c.Repo
+        $r.Code | Should -Be 1
+        $file = Join-Path $c.Overlay 'addons' 'notes' 'addon.md'
+        $r.Text | Should -Match ([regex]::Escape("error: ${file}: The front matter name 'note'"))
+    }
+
+    It 'reports a Crew add-on name in the overlay' {
+        $c = New-OverlayCase
+        Write-File $c.Overlay 'addons/azure/addon.md' "---`nname: azure`ndescription: d`nreaders: pm`n---`n"
+        $r = Invoke-Check $c.Repo
+        $r.Code | Should -Be 1
+        $folder = Join-Path $c.Overlay 'addons' 'azure'
+        $r.Text | Should -Match ([regex]::Escape("error: ${folder}: The name 'azure' is the name of a Crew addon"))
+    }
+
+    It 'reports an .agents/addons folder left in the checkout, tracked or not' {
+        $c = New-OverlayCase
+        Write-File $c.Repo '.agents/addons/notes/addon.md' "---`nname: notes`ndescription: d`nreaders: pm`n---`n"
+        $expected = 'error: \.agents/addons: .*Move the add-ons of this folder to ''' + [regex]::Escape((Join-Path $c.Overlay 'addons'))
+        $r = Invoke-Check $c.Repo
+        $r.Code | Should -Be 1
+        $r.Text | Should -Match $expected
+        Invoke-OvGit $c.Repo @('add', '-f', '.agents/addons')
+        $r = Invoke-Check $c.Repo
+        $r.Code | Should -Be 1
+        $r.Text | Should -Match $expected
+    }
+
+    It 'does not take an add-on from the checkout' {
+        $c = New-OverlayCase
+        Write-File $c.Repo '.agents/addons/notes/addon.md' "---`nname: notes`ndescription: d`nreaders: pm`n---`n"
+        $profile = Join-Path $c.Overlay 'profile.md'
+        [System.IO.File]::WriteAllText($profile, (Get-Content -LiteralPath $profile -Raw).Replace('"addons": []', '"addons": ["notes"]'))
+        $r = Invoke-Check $c.Repo
+        $r.Text | Should -Match "The add-on 'notes' is in 'addons', but neither"
     }
 
     It 'reads the profile from the overlay and names it by its absolute path' {

@@ -1,6 +1,6 @@
 # Orchestrator workflow for delegated OpenSpec work
 
-This policy is for the orchestrator, the main agent in either Claude Code or Codex, acting as the PM (the PM role). The PM role owns what to work on, the loop and the user gates; this file owns how work is delegated. Specialists do not read it: each follows its role instructions and the project's profile (`.agents/profile.md` in the repository), with the report template for reviewers. Each rule lives in one place; this file owns assignment, review settings, add-ons, triage, completion, commits, model selection, and mixed-client operation.
+This policy is for the orchestrator, the main agent in either Claude Code or Codex, acting as the PM (the PM role). The PM role owns what to work on, the loop and the user gates; this file owns how work is delegated. Specialists do not read it: each follows its role instructions and the project's profile, at the path that the brief gives, with the report template for reviewers. Each rule lives in one place; this file owns assignment, review settings, add-ons, triage, completion, commits, model selection, and mixed-client operation.
 
 ## Planning and authorization
 
@@ -80,7 +80,7 @@ The profile's settings may hold `"models": { "<role>": <model or { "model": <mod
 ### Add-ons
 
 - The profile's `addons` setting lists the add-ons that are on. An add-on that it does not list is off: no agent reads it.
-- A Crew add-on is in `{{crew}}/addons/<name>/addon.md`. A project add-on is in `.agents/addons/<name>/addon.md`. The file's front matter gives the readers of its rules.
+- A Crew add-on is in `{{crew}}/addons/<name>/addon.md`. A project add-on is in `.agents/addons/<name>/addon.md`, or in `<overlay>/addons/<name>/addon.md` in overlay mode. The file's front matter gives the readers of its rules.
 - Put the review settings, and the path and readers of each add-on that is on, in the brief (the models go there too, see "The `models` setting").
 - Start the role that an add-on turns on only when that add-on is on, and only where the `review` setting names it.
 
@@ -96,6 +96,7 @@ The profile's settings may hold `"models": { "<role>": <model or { "model": <mod
 Overlay mode keeps every file of Crew out of a team's repository. `crew overlay <checkout>` sets it up (see `{{crew}}/docs/how-to.md`). You are in overlay mode when `git config --get crew.overlay` gives a folder, the overlay. Then:
 
 - The profile is `<overlay>/profile.md`, not `.agents/profile.md`.
+- Read the project's own add-ons from the overlay too (see "Add-ons"). The brief gives their absolute paths, and no worktree holds a copy.
 - Pass `--store <crew.store>` (`git config --get crew.store`) to every OpenSpec command and every OpenSpec skill.
 - Keep every record of Crew in the store, `<overlay>/store`: the change folder, the brief (with absolute paths), the reports and the ledger. Write none of them in the repository.
 - Your commits to the repository hold only implementation files. `git status` shows no file of Crew.

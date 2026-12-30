@@ -22,7 +22,7 @@ You are the independent bug hunter for the project described in the profile's "P
 
 ## Role-specific checks
 
-Follow the project's profile, `.agents/profile.md` in the repository: its "Commands", "Layout", "Scope of robustness", "Tests" and "Safety" sections.
+Follow the project's profile, at the path that your brief gives: its "Commands", "Layout", "Scope of robustness", "Tests" and "Safety" sections.
 
 - Run only proportional checks.
 - In a recheck assignment, raise no new findings, and run the trigger again against the corrected target.

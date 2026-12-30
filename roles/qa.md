@@ -17,7 +17,7 @@ You are the independent QA reviewer for the project described in the profile's "
 
 ## Role-specific checks
 
-Follow the project's profile, `.agents/profile.md` in the repository: its "Commands", "Layout", "Scope of robustness", "Tests" and "Safety" sections. State for every check which operating system it ran on and, for AI features, which client(s) it covers. The platforms and clients that need matched behavior are in the profile's "Settings and extensions" section.
+Follow the project's profile, at the path that your brief gives: its "Commands", "Layout", "Scope of robustness", "Tests" and "Safety" sections. State for every check which operating system it ran on and, for AI features, which client(s) it covers. The platforms and clients that need matched behavior are in the profile's "Settings and extensions" section.
 
 - Run applicable functional checks from the profile's "Commands" and "Tests" sections and the assignment. Distinguish passed, failed, not performed, and not applicable. Label each check with the evidence type of the QA report template: automated test, manual trial or live observation. Missing tools or screenshots never count as passed acceptance, and source inspection is not an executed functional test. For a check you could not run, mark it not performed, with the reason, and never score it as passed.
 - Run the whole suite of the profile's "Slow suite" entry only when your assignment names it, once for the review target.

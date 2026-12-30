@@ -28,7 +28,7 @@ You are the independent code analyzer for the project described in the profile's
 - Allowed writes: your exact assigned numbered report and supporting evidence within the resolved change root, normal ignored outputs, and disposable analysis data. Request any other change through findings for orchestrator triage and developer implementation.
 ## Role-specific checks
 
-Follow the project's profile, `.agents/profile.md` in the repository: its "Commands", "Layout", "Scope of robustness", "Tests" and "Safety" sections. Judge architectural drift against the profile's "Layout" section and the documents it names.
+Follow the project's profile, at the path that your brief gives: its "Commands", "Layout", "Scope of robustness", "Tests" and "Safety" sections. Judge architectural drift against the profile's "Layout" section and the documents it names.
 
 - Run only proportional checks.
 - Do not report phrasing, duplicated text, or style unless it causes a concrete defect or contradictory rules.

@@ -17,7 +17,7 @@ Background and measurements: the analysis document "One agent kit for every proj
 | 4. Add-ons and review settings | A small base that every project gets; review settings in the profile that override the base's defaults (who reviews, when, and how many fix rounds); add-ons that a project turns on, Crew's first two being the bug hunter and Azure through `az`; a project's own add-ons. Planned again by the user's decision of 2026-12-20 (see "Base, settings and add-ons") | Done: merged on 2026-12-20 with the user's approval, change archived |
 | 4a. OpenSpec 2 | Crew moves from OpenSpec 1.13.1 to 2.4.1 first, then gives the pilot the same version. The `/opsx:` commands stay in Claude Code through a small `opsx` plugin, as the user asked on 2026-12-20 | Done: merged on 2026-12-20 with the user's approval. Switchyard, WorkLog and Bell Tower keep 1.13.1 skills until each is updated; `crew check` warns there |
 | 5. Pilot in Bell Tower | Bell Tower uses the kit instead of its own copy (the user chose Bell Tower over Switchyard on 2026-12-20), as "Adoption in a repository" says: its agent files compared with Crew's and the differences turned into rules, the replaced files kept; one change from start to finish; session figures compared | Done: Bell Tower adopted the kit with change `adopt-crew` in Bell Tower, merged on 2026-12-20 with the user's approval (tag `pre-crew` before it) and archived on 2026-12-21. The change `silence-alert-on-navigation` ran under Crew from plan to archive on 2026-12-20 and 2026-12-21: one developer, one QA and one analyzer run (developer and QA on sonnet, analyzer on sonnet with effort high, as Bell Tower's profile says), no fix round, six user decisions. Token cost not measured |
-| 6. Overlay mode | Change state in `~/agent-work/<repo>`, team commit rules; trial on the work machine. On the work machine almost every change runs in its own worktree and starts from `develop` (the user, 2026-12-21), so the state outside the repository must work from any worktree of it | Built: change `overlay-mode`, merged on 2026-12-21 with the user's approval. `crew overlay`, overlay-aware `crew check`, `commits.flow: pull-request`. Next: the user's trial on the work machine |
+| 6. Overlay mode | Change state in `~/agent-work/<repo>`, team commit rules; trial on the work machine. On the work machine almost every change runs in its own worktree and starts from `develop` (the user, 2026-12-21), so the state outside the repository must work from any worktree of it | Built: change `overlay-mode`, merged on 2026-12-21 with the user's approval. `crew overlay`, overlay-aware `crew check`, `commits.flow: pull-request`. Change `overlay-readiness`, from a read of Crew against a team repository on 2026-12-30, is built and waits for the user's approval of the merge (see the small changes of that read below). Next: the user's trial on the work machine |
 | 7. Roll-out | Switchyard and WorkLog; the order is decided after the pilot | In progress. Switchyard adopted the kit with change `adopt-crew` there (its step 8f), merged on 2026-12-21 with the user's approval and archived the same day. The tag `pre-crew` is on `715dfb2`. Its first change under Crew, `show-author-avatars` (step 8g), followed the profile: reviews only at the end, the full browser suite only in QA, one fix round. The gaps that Switchyard found are fixed in Crew with change `switchyard-fixes`. WorkLog adopted the kit with change `adopt-crew` there on 2026-12-23: merged into its `main` on the machine with the user's approval and archived, not pushed yet by the user's decision. The tag `pre-crew` is on `734c9dc`, local. Its comparison had 28 rows: 16 rules moved to the profile, 5 dropped, 5 already in Crew, 2 proposals for Crew. Left: the user's checks in a new session in both clients, and the push |
 
 Later, after the pilot: OpenSpec presets (2.4) as a way to share one OpenSpec setup across the user's projects; a ledger script for routine edits, reading rare rules only when needed, and a trial of the analyzer at the final target only.
@@ -30,7 +30,7 @@ Small changes, from the reviews of step 2:
 - Keep Pester result files out of the repository: a test run can leave `testResults.xml` at the root, with the computer and account names, and nothing ignores it (F-2 of `addons`). Not started.
 - Drop the `generatedBy` comparison in `crew check` once no repository has OpenSpec 1.x skills; the dry run of `openspec update` already finds them. Needs a spec change (F-1 of `openspec-2`). Not started.
 - Make `Get-Help scripts/crew.ps1` show the help: `#Requires -Version 7.0` comes before the `<#` block, so PowerShell does not read it (F-2 of `openspec-2`). Not started.
-- Seed the profile's `commits.defaultBranch` from the repository's default branch in `crew overlay`; today it says `main`, so a repository with only `develop` gets a warning until the user edits the profile (QA-041 of `overlay-mode`). Not started.
+- Seed the profile's `commits.defaultBranch` from the repository's default branch in `crew overlay`; today it says `main`, so a repository with only `develop` gets a warning until the user edits the profile (QA-041 of `overlay-mode`). Not started. When it is built, the warning for a profile that is still the template (change `overlay-readiness`) must leave the seeded value out of its comparison.
 - Make the leftover-folder test of `tests/Overlay.Tests.ps1` set `TMPDIR` too, so it checks the cleanup on macOS (ANALYSIS-041 of `overlay-mode`). Not started.
 - Speed up `tests/Overlay.Tests.ps1`, about 1 minute (ANALYSIS-008 of `overlay-mode`). Not started.
 - A `models` setting in the profile: the model and effort of each role for that project, and whether the PM may ask the user to run a role on another model or effort (`ask`, the default, or `never`; the PM never overrides on its own judgment). The PM passes them on each run in Claude Code; a role that the setting does not name keeps its default. The user wants to be thrifty in pet projects and generous at work (2026-12-20). Claude Code only: the user runs Codex only locally and Claude Code is the main driver, so Codex keeps the role defaults, a recorded exception to the parity rule. Done: change `models-setting`, merged on 2026-12-20 with the user's approval, before the pilot as the user decided.
@@ -87,6 +87,27 @@ Learned in WorkLog (change `adopt-crew` there, 2026-12-23):
 
 To do in Switchyard, as its own change there: use the "Slow suite" name, move the smoke test and the real-window checks to "Visible checks", and remove the local rule for required checks from `AGENTS.md`.
 
+Small changes, from a read of Crew against a team repository (2026-12-30). The read compared the kit with the agent setup of one team repository. Nobody installed Crew there. The user asked for a plan of every item at once, and approved the three plans on the same day:
+
+- Change `overlay-readiness`. Built on 2026-12-30; it waits for the user's approval of the merge. It holds:
+  - A project's own add-ons live in the overlay's `addons/` folder in overlay mode. `crew check` reads them there, and reports an `.agents/addons/` folder in the checkout as an error.
+  - The specialist roles take the profile's path from the brief.
+  - `crew check` warns for a profile that is still the unchanged template.
+  - The stop of `crew overlay` for another OpenSpec version gives the install command for the pinned version. The stop itself stays (see "OpenSpec versions").
+  - The README says what a machine needs.
+  - `crew check` warns when a Claude Code settings file sets `agent`. A trial on Claude Code 2.1.358 showed that the agent and the PM output style then load together, and that an empty value in `.claude/settings.local.json` clears the key.
+  - Records may use the names and terms that the repository already holds. No record holds data about the product's customers or users.
+- Change `pull-request-delivery`. Planned, not built yet: a project skill for the host's part of a pull request, standing approval for the pull request, and comments on an open pull request as findings.
+- Change `suggestion-fixes`. Planned, not built yet: a setting that lets the PM have small suggestions fixed in the code that the change adds.
+- A newer OpenSpec pin, as its own change by the steps of [the upgrade document](openspec-upgrade.md). Not started. A new machine gets the newest OpenSpec by default, and `crew overlay` stops there until the user installs the pinned version.
+- A known limit, not built: a team repository that tracks agent files of its own. `crew check` reports its roles as not registered, and a role with a Crew name as an error, and the user cannot change those files.
+- To check in the trial of step 6, for adoption in overlay mode:
+  - No Git tag protects files outside Git. The `before-crew/` copies in the store are the only way back, and the store has no history.
+  - The comparison covers the user-level folders and the hidden files of the checkout, which `crew check` does not all see.
+  - `crew overlay` sets the output style, and no tracked settings file is involved.
+- Later, only if the user wants it: a review of another person's pull request, with a base, a head and a worktree and no change folder. It is its own workflow.
+- Not wanted: an import of older specs, changes and review files; Git history for the overlay store; support in Crew for one host, tracker, work journal, browser tool or product stack.
+
 ## Shared decisions
 
 These apply to every step.
@@ -117,7 +138,7 @@ What a project may add:
 | Its own roles (subagents) | The project's `.claude/agents/` and `.codex/agents/`, or local extras | Registered in the profile with a purpose, when the PM uses it and its finding prefix. The review settings say when it reviews. It follows the role contract |
 | Its own skills | The project's `.claude/skills/` and `.agents/skills/` | The PM may use them and name them in assignments. They do not replace a Crew skill |
 | Project rules | The profile | They add requirements, for example the Windows and macOS cases. They never relax a Crew rule |
-| Add-ons | Crew's add-ons in the kit; the project's own in `.agents/addons/` | Turned on by name in the profile. They add rules and never relax one |
+| Add-ons | Crew's add-ons in the kit; the project's own in `.agents/addons/`, or in the overlay's `addons/` folder in overlay mode | Turned on by name in the profile. They add rules and never relax one |
 | Settings | The profile | Only the settings Crew defines: add-ons on, review settings, commit rules, platforms, client parity |
 | Extra checks | The profile | Added to the checks of a role, for example the project's build and test commands |
 | Hooks and tools | The project's own configuration | They do not change what Crew's roles may do |
@@ -135,6 +156,7 @@ The rules for extensions:
 | --- | --- | --- |
 | Kit | Roles, workflow, templates, skills, scripts | This repository, installed per machine |
 | Profile | Product name, commands, layout, platforms, client parity, scope of robustness, safety, add-ons on, review settings, commit rules | `.agents/profile.md` in a personal repository; `~/agent-work/<repo>/profile.md` in overlay mode |
+| Project add-ons | A project's own rules for the roles that each add-on names | `.agents/addons/` in a personal repository; `~/agent-work/<repo>/addons/` in overlay mode |
 | Change state | OpenSpec change, brief, reports, ledger | The change folder in a personal repository; `~/agent-work/<repo>/` in overlay mode |
 | Local extras | Extensions that must not leave one machine, under the same rules as a project's extensions | `~/crew-extras/`, built into the user-level agent folders by the install script |
 
@@ -212,7 +234,7 @@ How a repository moves to Crew, in the pilot (step 5) and in the roll-out (step 
 
 - **No loss of the user's flow.** Before any file is replaced, each local agent file is compared with its Crew counterpart: the roles and agents in `.agents/roles/`, `.claude/agents/` and `.codex/agents/`, the templates, the PM role and output style, `project-facts.md`, `AGENTS.md` and `CLAUDE.local.md`. Each difference that matters becomes one of these, and the user decides each one:
   - already in Crew: nothing to do;
-  - specific to the project: a rule in the profile or in a project add-on in `.agents/addons/`;
+  - specific to the project: a rule in the profile or in a project add-on, in `.agents/addons/` or in the overlay's `addons/` folder in overlay mode;
   - good for every project: a proposal to change Crew itself, as its own change in Crew;
   - out of date: dropped.
   The comparison is a report in the change, with one row for each difference and its decision.
