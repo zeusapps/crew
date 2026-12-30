@@ -28,7 +28,7 @@ The PM does groups 1 and 5. Groups 2, 3 and 4 are three developer assignments, o
 
 ## 5. The roadmap (PM)
 
-- [ ] 5.1 In `docs/roadmap.md`: add to step 6 that this change is done, with the date and the user's approval. In "What a project may add", "What lives where" and "Adoption in a repository", name the overlay's `addons/` folder beside `.agents/addons/`. Add a block "Small changes, from a read of Crew against a team repository (2026-12-30)" with these lines, each with its status:
+- [x] 5.1 In `docs/roadmap.md`: add to step 6 that this change is done, with the date and the user's approval. In "What a project may add", "What lives where" and "Adoption in a repository", name the overlay's `addons/` folder beside `.agents/addons/`. Add a block "Small changes, from a read of Crew against a team repository (2026-12-30)" with these lines, each with its status:
   - Done in this change: project add-ons in the overlay; the profile's path in role text; the warning for an unfilled profile; the install command in the OpenSpec stop; what a machine needs, in the README; the `agent` warning and its trial; names of the repository in records.
   - Planned as `pull-request-delivery`: a project skill for the pull request, standing approval for the pull request, and comments on an open pull request.
   - Planned as `suggestion-fixes`: a setting that lets the PM have small suggestions fixed.

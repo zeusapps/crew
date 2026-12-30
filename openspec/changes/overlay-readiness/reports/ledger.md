@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 15:29
-- Stage: Gate B. Accepted by the user. The merge, the push of `main` and the archive wait for the user's word
-- Target: baseline `47badd2`, identity `files=33 diff=26e123fd044c untracked=0`; committed on `change/overlay-readiness`
-- Waiting for the user: the approval of the merge into `main`, of the push of `main` and of the archive
-- Next: At the close of this change: the roadmap status and task 5.1 (QA-001), and the deferred findings in Follow-ups
+- Updated (UTC): 2026-12-30 15:45
+- Stage: 6. Close
+- Target: the closing records: `head=c1bb8e3 baseline=c1bb8e3 files=2 diff=ba4a29a5a860 untracked=0`, for `docs/roadmap.md` and this change's `tasks.md`. The implementation target did not change: baseline `47badd2`, identity `files=33 diff=26e123fd044c untracked=0`
+- Waiting for the user: nothing
+- Next: the merge into `main`, the archive and the push of `main`
 
 ## Current orchestrator
 
@@ -29,6 +29,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-30 10:37 | Gate A: the plans of `overlay-readiness`, `pull-request-delivery` and `suggestion-fixes` are approved. Build all three before the next check by the user. The session that made the read of 2026-12-30 then judges the result and says whether another round of fixes is needed | Build may start for the three changes. One stop for the user, at gate B, after all three |
 | 2026-12-30 14:48 | Gate B, in part: push the three branches to `origin`, with nothing merged into `main` until the session that made the read of 2026-12-30 has judged the result | The PM pushes `change/overlay-readiness`, `change/pull-request-delivery` and `change/suggestion-fixes`. The merge, the archive and the closing records wait for the user |
 | 2026-12-30 15:29 | Gate B: the three changes are accepted, after the session that made the read of 2026-12-30 judged them. With the acceptance came a follow-up of three items from that session. Before it is planned, the user wants a review of the approach: Crew must be a foundation that each repository adjusts to its needs, such as its branches, its host, its set of agents, its flow, its rules for accepting a change and its rules for comments on a pull request | The changes are accepted. The merge into `main`, the push of `main` and the archive still need the user's word. The follow-up is not planned yet; the review of the approach comes first |
+| 2026-12-30 15:42 | The merge of the three branches into `main`, the push of `main` and the archive are approved. The split of the base into a core, policies and the project's own content is right in principle, with one change: what needs the user's approval before it leaves the machine is a policy that a project can adjust, not a part of the core. A follow-up change is to be planned for the split | The PM closes the three changes: closing records, merge by fast-forward in the order of the stack, archive, push of `main`. Then it plans the follow-up change and stops at gate A |
 
 ## Runs
 
@@ -42,20 +43,21 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | Fix 1 | developer | Claude Code 2.1.358 / claude-sonnet-5-6 | none | ANALYSIS-001 | `47badd2` + `diff=5ec74e07693d` | 2026-12-30 11:12 | 2026-12-30 11:16 | handed off | hand-back in History | none |
 | Analysis 2 | code-analyzer | Claude Code 2.1.358 / claude-opus-5-6 | none | Recheck of ANALYSIS-001 and regression; no Pester run | `47badd2` + `diff=26e123fd044c` | 2026-12-30 11:16 | 2026-12-30 11:18 | handed off: ANALYSIS-001 verified, 0 new | `analysis-002.md` | ANALYSIS-021-030 |
 | QA 2 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Regression after Fix 1; `tests/Check.Tests.ps1` and `tests/Overlay.Tests.ps1` only | `47badd2` + `diff=26e123fd044c` | 2026-12-30 11:16 | 2026-12-30 11:22 | handed off: no regression, 0 new | `qa-002.md` | QA-021-030 |
+| QA 3 | qa | Claude Code 2.1.358 / claude-sonnet-5-6 | none | Recheck of QA-001 at the close: the roadmap status and task 5.1; a hygiene reading of the new roadmap text; no Pester run | `c1bb8e3` + `diff=ba4a29a5a860` | 2026-12-30 15:42 | 2026-12-30 15:45 | handed off: QA-001 verified, 0 new | `qa-003.md` | QA-031-040 |
 
 ## Findings
 
-Open 1 · deferred 5 · verified 1 · dismissed 0 · duplicate 0
+Open 0 · deferred 5 · verified 2 · dismissed 0 · duplicate 0
 
 | ID | Source | Task / requirement | Severity | Blocking | Status | Owner | Verified by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| QA-001 | [QA 1](qa-001.md) | 5.1 | warning | No for gate B. Yes for the close | assigned | PM, at the close | pending |
 | ANALYSIS-002 | [Analysis 1](analysis-001.md) | 2.1 | suggestion | No | deferred | PM | none |
 | ANALYSIS-003 | [Analysis 1](analysis-001.md) | 2.4 | suggestion | No | deferred | PM | none |
 | ANALYSIS-004 | [Analysis 1](analysis-001.md) | 2.3 | suggestion | No | deferred | PM | none |
 | ANALYSIS-005 | [Analysis 1](analysis-001.md) | 2.2, 4.1 | suggestion | No | deferred | PM | none |
 | ANALYSIS-006 | [Analysis 1](analysis-001.md) | 2.2 | suggestion | No | deferred | PM | none |
 | ANALYSIS-001 | [Analysis 1](analysis-001.md) | 2.3, 4.1 | warning | Yes: the advice can lead to an edit of a file that a team tracks | verified | Fix 1 | [Analysis 2](analysis-002.md) |
+| QA-001 | [QA 1](qa-001.md) | 5.1 | warning | No for gate B. Yes for the close | verified | PM, at the close | [QA 3](qa-003.md) |
 
 ## History
 
@@ -161,11 +163,29 @@ Open 1 · deferred 5 · verified 1 · dismissed 0 · duplicate 0
 - A follow-up of three items came with the acceptance: rules for automated reviewers on a pull request, and two additions to `crew overlay` (turn off an `agent` setting of the user for the checkout, and fill the base branch of a new profile from the repository's default branch). One result came with it: on Claude Code 2.1.358 for Windows, an empty `agent` in the checkout's local settings overrides an `agent` of the user's own settings file.
 - The user wants a review of the approach before the follow-up is planned: Crew must be a foundation that each repository adjusts to its needs. The first item of the follow-up would add rules for one way of working to Crew, with an exception to the rule that an add-on never relaxes the base.
 - The acceptance is not yet an approval of the merge, the push of `main` or the archive. The PM asks for it.
+### 2026-12-30 15:42 · The close starts; recheck of QA-001 started
+
+- The user approved the merge of the three branches into `main`, the push of `main` and the archive, and asked for a follow-up change for the split of the base into a core and policies.
+- The PM wrote the closing records in `docs/roadmap.md`: the status "done" for the three changes, with the date and the approval; the 20 deferred findings of the three changes as small changes; and the user's decision on Crew as a foundation, with the three items of the follow-up. Task 5.1 is checked: 13 of 13.
+- QA-001: the roadmap says that this change is done, and task 5.1 is checked. The finding is awaiting verification. QA 3 rechecks it, and reads the new roadmap text for quotes of the user and private context. It runs no Pester test, because the close changes no script, role, template or test.
+- The PM read the new roadmap text for home paths, account and machine names, and addresses: no hit. It names no tool of one project.
+### 2026-12-30 15:45 · QA 3 returned; the close
+
+- QA 3 handed off [its report](qa-003.md): QA-001 passes the recheck, with no new finding. The roadmap says that this change is done, with the date and the approval, and each line of task 5.1 is in the roadmap. The new roadmap text has no hygiene hit, and it contradicts nothing in the workflow or the how-to about today. Its identity before and after is the target's. The PM marks QA-001 as verified, by that report.
+- A note of QA 3: the roadmap says "merged" before `main` holds the change. The records are in the commit that is merged, so the text is true after the merge.
+- The five deferred findings have their rows in Follow-ups.
+- The closing records are in `docs/roadmap.md`: the status "done" for the three changes, with the date and the approval; the deferred findings of the three changes as small changes; and the user's decision on Crew as a foundation, with the three items of the follow-up. QA 3 of `overlay-readiness` (its report `qa-003.md`) read that text for quotes of the user and private context: no hit.
+- The close commit on `change/suggestion-fixes` holds these records. Then the PM merges the three branches into `main` by fast-forward, archives the three changes on `main`, and pushes `main`.
 
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
+| ANALYSIS-002 | The text on the add-on folder says twice which place applies | `docs/roadmap.md`, small changes from the reviews of 2026-12-30 |
+| ANALYSIS-003 | A test builds a stand-in command that it does not need | `docs/roadmap.md`, small changes from the reviews of 2026-12-30 |
+| ANALYSIS-004 | Tests leave `HOME` empty, so Git loses its global configuration in them | `docs/roadmap.md`, small changes from the reviews of 2026-12-30 |
+| ANALYSIS-005 | An unfilled profile that came from an older kit gets no warning | `docs/roadmap.md`, small changes from the reviews of 2026-12-30 |
+| ANALYSIS-006 | The check for the template has a guard that it does not need | `docs/roadmap.md`, small changes from the reviews of 2026-12-30 |
 
 ## Completion
 
@@ -176,3 +196,6 @@ Open 1 · deferred 5 · verified 1 · dismissed 0 · duplicate 0
 - Commit: the commit on `change/overlay-readiness` that holds this entry. CI run: none
 - OpenSpec tasks: 12 of 13. Task 5.1 closes after gate B
 - Full suite on the final code: 170 passed, 0 failed, run by the PM at the tip `3664dba` on Windows (History, 2026-12-30 14:34)
+- Findings at the close: 7 in all: 2 verified, 5 deferred, 0 open. [QA 3](qa-003.md) verified QA-001
+- OpenSpec tasks at the close: 13 of 13
+- Merged: into `main` by fast-forward on 2026-12-30, with the user's approval, in the order `overlay-readiness`, `pull-request-delivery`, `suggestion-fixes`. CI run: none (Crew has no CI check)

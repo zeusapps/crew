@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 15:29
-- Stage: Gate B. Accepted by the user. The merge, the push of `main` and the archive wait for the user's word
+- Updated (UTC): 2026-12-30 15:45
+- Stage: 6. Close
 - Target: baseline `bebe077`, identity `files=13 diff=96d12c886243 untracked=0`; committed on `change/suggestion-fixes`
-- Waiting for the user: the approval of the merge into `main`, of the push of `main` and of the archive, after `overlay-readiness` and `pull-request-delivery`
-- Next: at the close of this change: the roadmap status "done", and the deferred findings in Follow-ups
+- Waiting for the user: nothing
+- Next: the merge into `main`, the archive and the push of `main`
 
 ## Current orchestrator
 
@@ -27,6 +27,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-30 10:37 | Gate A: the plans of `overlay-readiness`, `pull-request-delivery` and `suggestion-fixes` are approved. Build all three before the next check by the user. The session that made the read of 2026-12-30 then judges the result and says whether another round of fixes is needed | Build may start. The choices that the Plan entry lists are approved with the plan. One stop for the user, at gate B, after all three |
 | 2026-12-30 14:48 | Gate B, in part: push the three branches to `origin`, with nothing merged into `main` until the session that made the read of 2026-12-30 has judged the result | The PM pushes `change/overlay-readiness`, `change/pull-request-delivery` and `change/suggestion-fixes`. The merge, the archive and the closing records wait for the user |
 | 2026-12-30 15:29 | Gate B: the three changes are accepted, after the session that made the read of 2026-12-30 judged them. With the acceptance came a follow-up of three items from that session. Before it is planned, the user wants a review of the approach: Crew must be a foundation that each repository adjusts to its needs, such as its branches, its host, its set of agents, its flow, its rules for accepting a change and its rules for comments on a pull request | The changes are accepted. The merge into `main`, the push of `main` and the archive still need the user's word. The follow-up is not planned yet; the review of the approach comes first |
+| 2026-12-30 15:45 | The merge of the three branches into `main`, the push of `main` and the archive are approved. The split of the base into a core, policies and the project's own content is right in principle, with one change: what needs the user's approval before it leaves the machine is a policy that a project can adjust, not a part of the core. A follow-up change is to be planned for the split | The PM closes the three changes: closing records, merge by fast-forward in the order of the stack, archive, push of `main`. Then it plans the follow-up change and stops at gate A |
 
 ## Runs
 
@@ -152,11 +153,22 @@ Open 0 · deferred 5 · verified 6 · dismissed 0 · duplicate 1
 - A follow-up of three items came with the acceptance: rules for automated reviewers on a pull request, and two additions to `crew overlay` (turn off an `agent` setting of the user for the checkout, and fill the base branch of a new profile from the repository's default branch). One result came with it: on Claude Code 2.1.358 for Windows, an empty `agent` in the checkout's local settings overrides an `agent` of the user's own settings file.
 - The user wants a review of the approach before the follow-up is planned: Crew must be a foundation that each repository adjusts to its needs. The first item of the follow-up would add rules for one way of working to Crew, with an exception to the rule that an add-on never relaxes the base.
 - The acceptance is not yet an approval of the merge, the push of `main` or the archive. The PM asks for it.
+### 2026-12-30 15:45 · The close
+
+- The user approved the merge of the three branches into `main`, the push of `main` and the archive, and asked for a follow-up change for the split of the base into a core and policies.
+- The five deferred findings have their rows in Follow-ups.
+- The closing records are in `docs/roadmap.md`: the status "done" for the three changes, with the date and the approval; the deferred findings of the three changes as small changes; and the user's decision on Crew as a foundation, with the three items of the follow-up. QA 3 of `overlay-readiness` (its report `qa-003.md`) read that text for quotes of the user and private context: no hit.
+- The close commit on `change/suggestion-fixes` holds these records. Then the PM merges the three branches into `main` by fast-forward, archives the three changes on `main`, and pushes `main`.
 
 ## Follow-ups
 
 | ID | What | Moved to |
 | --- | --- | --- |
+| ANALYSIS-004 | A finding that meets the conditions and that the PM does not choose has no named state | `docs/roadmap.md`, small changes from the reviews of 2026-12-30 |
+| ANALYSIS-006 | A finding that turns out to be wrong is deferred, not dismissed | `docs/roadmap.md`, small changes from the reviews of 2026-12-30 |
+| ANALYSIS-007 | One bullet repeats the recheck rule of the role contract | `docs/roadmap.md`, small changes from the reviews of 2026-12-30 |
+| ANALYSIS-009 | `templates/brief.md` names three review entries and not `suggestions` | `docs/roadmap.md`, small changes from the reviews of 2026-12-30 |
+| ANALYSIS-010 | The second condition names one task group, and a finished change has several | `docs/roadmap.md`, small changes from the reviews of 2026-12-30 |
 
 ## Completion
 
@@ -167,3 +179,4 @@ Open 0 · deferred 5 · verified 6 · dismissed 0 · duplicate 1
 - Commit: the commit on `change/suggestion-fixes` that holds this entry. CI run: none
 - OpenSpec tasks: 6 of 6
 - Full suite on the final code: 177 passed, 0 failed, run by the PM at the tip `1c66a4d` on Windows (History, 2026-12-30 14:34)
+- Merged: into `main` by fast-forward on 2026-12-30, with the user's approval, in the order `overlay-readiness`, `pull-request-delivery`, `suggestion-fixes`. CI run: none (Crew has no CI check)

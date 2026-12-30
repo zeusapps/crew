@@ -17,7 +17,7 @@ Background and measurements: the analysis document "One agent kit for every proj
 | 4. Add-ons and review settings | A small base that every project gets; review settings in the profile that override the base's defaults (who reviews, when, and how many fix rounds); add-ons that a project turns on, Crew's first two being the bug hunter and Azure through `az`; a project's own add-ons. Planned again by the user's decision of 2026-12-20 (see "Base, settings and add-ons") | Done: merged on 2026-12-20 with the user's approval, change archived |
 | 4a. OpenSpec 2 | Crew moves from OpenSpec 1.13.1 to 2.4.1 first, then gives the pilot the same version. The `/opsx:` commands stay in Claude Code through a small `opsx` plugin, as the user asked on 2026-12-20 | Done: merged on 2026-12-20 with the user's approval. Switchyard, WorkLog and Bell Tower keep 1.13.1 skills until each is updated; `crew check` warns there |
 | 5. Pilot in Bell Tower | Bell Tower uses the kit instead of its own copy (the user chose Bell Tower over Switchyard on 2026-12-20), as "Adoption in a repository" says: its agent files compared with Crew's and the differences turned into rules, the replaced files kept; one change from start to finish; session figures compared | Done: Bell Tower adopted the kit with change `adopt-crew` in Bell Tower, merged on 2026-12-20 with the user's approval (tag `pre-crew` before it) and archived on 2026-12-21. The change `silence-alert-on-navigation` ran under Crew from plan to archive on 2026-12-20 and 2026-12-21: one developer, one QA and one analyzer run (developer and QA on sonnet, analyzer on sonnet with effort high, as Bell Tower's profile says), no fix round, six user decisions. Token cost not measured |
-| 6. Overlay mode | Change state in `~/agent-work/<repo>`, team commit rules; trial on the work machine. On the work machine almost every change runs in its own worktree and starts from `develop` (the user, 2026-12-21), so the state outside the repository must work from any worktree of it | Built: change `overlay-mode`, merged on 2026-12-21 with the user's approval. `crew overlay`, overlay-aware `crew check`, `commits.flow: pull-request`. Change `overlay-readiness`, from a read of Crew against a team repository on 2026-12-30, is built and waits for the user's approval of the merge (see the small changes of that read below). Change `pull-request-delivery`, from the same read, adds the skill and the standing approval for a pull request; it is built and waits for the same approval. Next: the user's trial on the work machine |
+| 6. Overlay mode | Change state in `~/agent-work/<repo>`, team commit rules; trial on the work machine. On the work machine almost every change runs in its own worktree and starts from `develop` (the user, 2026-12-21), so the state outside the repository must work from any worktree of it | Built: change `overlay-mode`, merged on 2026-12-21 with the user's approval. `crew overlay`, overlay-aware `crew check`, `commits.flow: pull-request`. The changes `overlay-readiness`, `pull-request-delivery` and `suggestion-fixes`, from a read of Crew against a team repository on 2026-12-30, are done: merged on 2026-12-30 with the user's approval, after the session that made the read judged them (see the small changes of that read below). Next: the split of the base into a core and policies (see the user's decision of 2026-12-30 below), then the user's trial on the work machine |
 | 7. Roll-out | Switchyard and WorkLog; the order is decided after the pilot | In progress. Switchyard adopted the kit with change `adopt-crew` there (its step 8f), merged on 2026-12-21 with the user's approval and archived the same day. The tag `pre-crew` is on `715dfb2`. Its first change under Crew, `show-author-avatars` (step 8g), followed the profile: reviews only at the end, the full browser suite only in QA, one fix round. The gaps that Switchyard found are fixed in Crew with change `switchyard-fixes`. WorkLog adopted the kit with change `adopt-crew` there on 2026-12-23: merged into its `main` on the machine with the user's approval and archived, not pushed yet by the user's decision. The tag `pre-crew` is on `734c9dc`, local. Its comparison had 28 rows: 16 rules moved to the profile, 5 dropped, 5 already in Crew, 2 proposals for Crew. Left: the user's checks in a new session in both clients, and the push |
 
 Later, after the pilot: OpenSpec presets (2.4) as a way to share one OpenSpec setup across the user's projects; a ledger script for routine edits, reading rare rules only when needed, and a trial of the analyzer at the final target only.
@@ -89,7 +89,7 @@ To do in Switchyard, as its own change there: use the "Slow suite" name, move th
 
 Small changes, from a read of Crew against a team repository (2026-12-30). The read compared the kit with the agent setup of one team repository. Nobody installed Crew there. The user asked for a plan of every item at once, and approved the three plans on the same day:
 
-- Change `overlay-readiness`. Built on 2026-12-30; it waits for the user's approval of the merge. It holds:
+- Change `overlay-readiness`. Done: merged on 2026-12-30 with the user's approval. It holds:
   - A project's own add-ons live in the overlay's `addons/` folder in overlay mode. `crew check` reads them there, and reports an `.agents/addons/` folder in the checkout as an error.
   - The specialist roles take the profile's path from the brief.
   - `crew check` warns for a profile that is still the unchanged template.
@@ -97,12 +97,12 @@ Small changes, from a read of Crew against a team repository (2026-12-30). The r
   - The README says what a machine needs.
   - `crew check` warns when a Claude Code settings file sets `agent`. A trial on Claude Code 2.1.358 showed that the agent and the PM output style then load together, and that an empty value in `.claude/settings.local.json` clears the key.
   - Records may use the names and terms that the repository already holds. No record holds data about the product's customers or users.
-- Change `pull-request-delivery`. Built on 2026-12-30; it waits for the user's approval of the merge. Its design comes from reading: no pull request has run under Crew yet. It holds:
+- Change `pull-request-delivery`. Done: merged on 2026-12-30 with the user's approval. Its design comes from reading: no pull request has run under Crew yet. It holds:
   - `commits.pullRequestSkill` names a skill of the project that does the host's part of a pull request. Without it the PM uses `gh`. The base no longer names `az repos`.
   - `commits.pullRequestApproval` is `ask` (the default) or `standing`. With `standing`, the PM opens the pull request without the stop of gate B when the change meets the conditions of the workflow. It never covers a merge, an archive or a release.
   - A comment on an open pull request that asks for a change is a finding. The developer fixes it and QA rechecks it. The PM never answers a comment in the user's place.
   - The PM reads the title and the description of a pull request for private content before it opens it.
-- Change `suggestion-fixes`. Built on 2026-12-30; it waits for the user's approval of the merge. It holds:
+- Change `suggestion-fixes`. Done: merged on 2026-12-30 with the user's approval. It holds:
   - `review.suggestions` is `defer` (the default) or `fix-small`. With `defer`, every finding that the severity gate leaves out is deferred, as before.
   - With `fix-small`, the PM may have such a finding fixed when it is about code that the change adds or rewrites, its fix is small and needs no choice of behavior or architecture, and it changes no agreed behavior. This covers a suggestion, and a warning that breaks no agreed acceptance or safety.
   - Such a fix gets one round, and its reporter rechecks it. A fix that fails its recheck is taken out of the code, and the finding is deferred.
@@ -114,6 +114,40 @@ Small changes, from a read of Crew against a team repository (2026-12-30). The r
   - `crew overlay` sets the output style, and no tracked settings file is involved.
 - Later, only if the user wants it: a review of another person's pull request, with a base, a head and a worktree and no change folder. It is its own workflow.
 - Not wanted: an import of older specs, changes and review files; Git history for the overlay store; support in Crew for one host, tracker, work journal, browser tool or product stack.
+
+Small changes, from the reviews of the three changes of 2026-12-30. Not started. The split into a core and policies (below) moves much of the text that they are about, so check each one against the new files first:
+
+- From `overlay-readiness`:
+  - The text on the add-on folder says twice which place applies (ANALYSIS-002).
+  - A test builds a stand-in command that it does not need (ANALYSIS-003).
+  - Tests leave `HOME` empty, so Git loses its global configuration in them (ANALYSIS-004).
+  - An unfilled profile that came from an older kit gets no warning (ANALYSIS-005).
+  - The check for the template has a guard that it does not need (ANALYSIS-006).
+- From `pull-request-delivery`:
+  - A pull request that is closed without a merge has no next step (ANALYSIS-004).
+  - Small repeats in the rules (ANALYSIS-005).
+  - Records that the PM writes after the pull request opens may never reach the base branch (ANALYSIS-006).
+  - Standing approval needs every required check verified. A check that only the pull request's CI run performs cannot be verified before the pull request exists, so standing approval may never apply in such a repository. Needs the user's decision (ANALYSIS-007).
+  - A conflict with the base branch has no finding ID, no rechecker and no fix path. Needs the user's decision (ANALYSIS-008).
+  - The host's part does not name a change of the title or the description, or the posting of an answer that the user approved (ANALYSIS-009).
+  - The result of the checks does not exist yet when the PM records the pull request, and the link has no field in the ledger's Completion (ANALYSIS-010).
+  - No rule says whether the PM goes on with other work while a pull request waits (ANALYSIS-011).
+  - `crew check` has a second copy of the code that reads a skill's name, and one awkward message (ANALYSIS-012).
+  - A third test covers the same typing error (ANALYSIS-013).
+- From `suggestion-fixes`:
+  - A finding that meets the conditions and that the PM does not choose has no named state (ANALYSIS-004).
+  - A finding that turns out to be wrong is deferred, not dismissed (ANALYSIS-006).
+  - One bullet repeats the recheck rule of the role contract (ANALYSIS-007).
+  - `templates/brief.md` names three review entries and not `suggestions` (ANALYSIS-009).
+  - The second condition names one task group, and a finished change has several (ANALYSIS-010).
+
+A decision of the user on 2026-12-30, after the three changes, with the follow-up of the session that made the read:
+
+- Crew must be a foundation that each repository adjusts to its needs: its branches, its host, its set of agents, its flow, its rules for accepting a change and its rules for comments on a pull request. The three changes answered one repository by adding settings and rule text to the base, and the follow-up asked for more of the same. So the base splits into three parts: a core that is the same in every repository; policies, each with a default that Crew ships and that a project can replace with its own file; and the project's own content (the profile, skills and add-ons). What needs the user's approval before it leaves the machine is a policy too. The user's example: a message of the PM to an automated reviewer needs no reading by the user, and a message to a person does. Not started: to plan as the next change. It rewrites "Closed for change, open for extension" below.
+- Follow-up, item 1: rules for automated reviewers on a pull request. Not built in Crew: it becomes that repository's own policy when the split is built.
+- Follow-up, item 2: `crew overlay` turns off an `agent` setting of the user for the checkout, so that a new worktree needs no edit by hand. Not started.
+- Follow-up, item 3: `crew overlay` fills the base branch of a new profile. It is the item of `overlay-mode` in the small changes of step 2 above. Not started.
+- A result of that session: on Claude Code 2.1.358 for Windows, an empty `agent` in the checkout's local settings overrides an `agent` of the user's own settings file. The how-to still lists this as not tried.
 
 ## Shared decisions
 
