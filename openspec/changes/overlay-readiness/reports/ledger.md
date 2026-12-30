@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 11:23
-- Stage: Gate B. The PM asks after `pull-request-delivery` and `suggestion-fixes` are built, as the user asked
+- Updated (UTC): 2026-12-30 12:24
+- Stage: Gate B. The PM asks now, for the three changes together, as the user asked
 - Target: baseline `47badd2`, identity `files=33 diff=26e123fd044c untracked=0`; committed on `change/overlay-readiness`
 - Waiting for the user: approval of the push and the merge
-- Next: build `pull-request-delivery` from this branch. At the close of this change: the roadmap status and task 5.1 (QA-001), and the deferred findings in Follow-ups
+- Next: At the close of this change: the roadmap status and task 5.1 (QA-001), and the deferred findings in Follow-ups
 
 ## Current orchestrator
 
@@ -136,6 +136,12 @@ Open 1 · deferred 5 · verified 1 · dismissed 0 · duplicate 0
 - The PM searched the change folder and the roadmap's new text for home paths, account and machine names, addresses and quotes of the user: no hit.
 - Accepted. Tasks 1.1, 2.1 to 2.5, 3.1 to 3.4, 4.1 and 4.2 are checked. Task 5.1 stays open for the close (QA-001).
 - The change is committed on its branch. The push and the merge wait for the user, who asked for one stop after all three changes.
+### 2026-12-30 12:24 · The stop at gate B
+
+- `pull-request-delivery` and `suggestion-fixes` are built and committed on their branches, each on top of the earlier one. The newest copy of this ledger is on `change/suggestion-fixes`, the top branch of the three.
+- The PM checked the top of the three once more: `build.ps1 -Verify` passed, and `openspec validate --strict` passed for the three changes.
+- The PM asks the user at gate B for the three changes together. Nothing is pushed or merged.
+
 ## Follow-ups
 
 | ID | What | Moved to |

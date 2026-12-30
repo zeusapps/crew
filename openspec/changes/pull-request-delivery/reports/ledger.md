@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 11:55
-- Stage: Gate B. The PM asks after `suggestion-fixes` is built, as the user asked
+- Updated (UTC): 2026-12-30 12:24
+- Stage: Gate B. The PM asks now, for the three changes together, as the user asked
 - Target: baseline `3664dba`, identity `files=19 diff=e3eaef9a7cd2 untracked=0`; committed on `change/pull-request-delivery`
 - Waiting for the user: approval of the push and the merge, after `overlay-readiness`; and three points to check (History, acceptance entry)
-- Next: build `suggestion-fixes` from this branch. At the close of this change: the roadmap status "done", and the deferred findings in Follow-ups
+- Next: At the close of this change: the roadmap status "done", and the deferred findings in Follow-ups
 
 ## Current orchestrator
 
@@ -162,6 +162,12 @@ Open 0 · deferred 10 · verified 6 · dismissed 0 · duplicate 3
 - Accepted. All seven tasks are checked. Task 4.1 asks for the status "built"; the status "done" is a closing record.
 - For the user at gate B, three points to check: unattended work always waits before a push, also with standing approval (the PM chose the narrower rule); a forced push is possible only with the user's word; and the open questions of ANALYSIS-007 (a check that only the CI run performs keeps standing approval from applying) and ANALYSIS-008 (how a conflict with the base branch is fixed).
 - The change is committed on its branch. The push and the merge wait for the user, who asked for one stop after all three changes.
+### 2026-12-30 12:24 · The stop at gate B
+
+- `pull-request-delivery` and `suggestion-fixes` are built and committed on their branches, each on top of the earlier one. The newest copy of this ledger is on `change/suggestion-fixes`, the top branch of the three.
+- The PM checked the top of the three once more: `build.ps1 -Verify` passed, and `openspec validate --strict` passed for the three changes.
+- The PM asks the user at gate B for the three changes together. Nothing is pushed or merged.
+
 ## Follow-ups
 
 | ID | What | Moved to |

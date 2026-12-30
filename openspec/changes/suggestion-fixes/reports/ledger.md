@@ -6,7 +6,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 12:23
+- Updated (UTC): 2026-12-30 12:24
 - Stage: Gate B. The PM asks now, for the three changes together, as the user asked
 - Target: baseline `bebe077`, identity `files=13 diff=96d12c886243 untracked=0`; committed on `change/suggestion-fixes`
 - Waiting for the user: approval of the push and the merge, after `overlay-readiness` and `pull-request-delivery`; and the points to check (History, acceptance entry)
@@ -127,6 +127,11 @@ Open 0 · deferred 5 · verified 6 · dismissed 0 · duplicate 1
 - Accepted. All six tasks are checked. Task 4.1 asks for the status "built"; the status "done" is a closing record.
 - For the user at gate B, the points to check: the plan grew after the approval at gate A (the assignment names a small finding as optional; the PM saves a copy before a run with small fixes; a restore that fails is a gated finding; a fix can need the other reviews again); the bug hunter role did not need the change that the plan named; the five deferred findings.
 - The change is committed on its branch. The push and the merge wait for the user.
+### 2026-12-30 12:24 · The stop at gate B
+
+- The PM checked the top of the three changes once more: `build.ps1 -Verify` passed, and `openspec validate --strict` passed for the three changes.
+- The PM asks the user at gate B for the three changes together. Nothing is pushed or merged.
+
 ## Follow-ups
 
 | ID | What | Moved to |
