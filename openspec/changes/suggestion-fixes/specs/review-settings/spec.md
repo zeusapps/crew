@@ -48,6 +48,10 @@ With `review.suggestions` `fix-small`, the PM MAY assign a finding that the seve
 - **WHEN** the entry is `fix-small`, and the fix of a suggestion needs a choice between two structures
 - **THEN** the PM records it as deferred
 
+#### Scenario: A gated finding with the entry on
+- **WHEN** the entry is `fix-small`, and a reviewer reports a `critical` finding
+- **THEN** the finding gets fix rounds as with `defer`, and `fixRounds` applies to it
+
 ### Requirement: One round for a fix outside the gate
 
 A finding that the PM assigns under `fix-small` SHALL get one fix round, together with the gated fixes of the same target when there are any. The role that reported it SHALL recheck it, and `fixRounds` SHALL NOT apply to it. When the developer hands it back as not small, or its fix fails the recheck, the finding SHALL be deferred with the reason. A fix that failed its recheck SHALL be taken out of the code first.
@@ -71,3 +75,31 @@ A finding that the PM assigns under `fix-small` SHALL get one fix round, togethe
 #### Scenario: A recheck of such a fix
 - **WHEN** a reviewer rechecks the fix of a suggestion
 - **THEN** it checks the named IDs and regression, and raises no new suggestion
+
+### Requirement: The developer and the other reviewers of a fix outside the gate
+
+The assignment of a finding under `fix-small` SHALL name it as optional, and SHALL say that the developer may hand it back as not small or as wrong. The fix changes the review target, so the rule for a later implementation change SHALL apply: each other review of that target runs again for what the fix touched, or the PM records why its coverage carries forward.
+
+#### Scenario: The developer learns that it may hand the finding back
+- **WHEN** the PM assigns a small suggestion under `fix-small`
+- **THEN** the assignment names the finding as optional, and says that the developer may hand it back
+
+#### Scenario: A fix after the QA report
+- **WHEN** a small finding of the code analyzer is fixed in the finished change after QA reported
+- **THEN** QA reviews what the fix touched, or the PM records why QA's coverage carries forward
+
+### Requirement: A failed fix outside the gate can be taken out
+
+Before a developer run that holds a fix under `fix-small`, the PM SHALL save a copy of every file with uncommitted changes outside the repository. A restore SHALL put back only what the failed fix changed, from that copy. When the restore fails its recheck, or the failed fix broke agreed behavior, that SHALL be a gated finding with its own ID, and the restore SHALL be its first fix round.
+
+#### Scenario: A copy before the run
+- **WHEN** the PM assigns a small suggestion under `fix-small`
+- **THEN** it saves a copy of the files with uncommitted changes outside the repository before the developer run starts
+
+#### Scenario: A failed small fix beside a gated fix
+- **WHEN** one run fixed a gated finding and a small suggestion in the same file, and only the recheck of the suggestion fails
+- **THEN** the developer puts back what the fix of the suggestion changed, from the copy, and the gated fix stays
+
+#### Scenario: A restore that the reporter cannot confirm
+- **WHEN** the reporter finds that the code after the restore is not the code of the copy
+- **THEN** the PM records a gated finding with a new ID, counts the restore as its first fix round, and `fixRounds` applies to it

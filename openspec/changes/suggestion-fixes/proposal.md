@@ -13,7 +13,7 @@ This is a small change outside the numbered steps of the [roadmap](../../../docs
 - **A new entry of the `review` setting.** `review.suggestions` is `defer` (the default, today's behavior) or `fix-small`.
 - **What `fix-small` allows.** The PM may send a finding outside the severity gate to the developer when three things are true: it is about code that the change adds or rewrites; its fix is small and stays inside the permitted paths; and it changes no agreed behavior.
 - **One round.** Such a finding gets one fix round, together with the gated fixes of the same target when there are any. The role that reported it rechecks it. `fixRounds` does not apply.
-- **A way out.** When the developer hands the finding back as not small, it is deferred. When its fix fails the recheck, the fix is taken out of the code, and the finding is deferred.
+- **A way out.** When the developer hands the finding back as not small, it is deferred. When its fix fails the recheck, the fix is taken out of the code, from a copy that the PM saved before the run, and the finding is deferred. A restore that fails is a gated finding.
 - **`crew check`** reports a value other than `defer` or `fix-small`.
 
 ## Capabilities
@@ -24,7 +24,7 @@ None.
 
 ### Modified Capabilities
 
-- `review-settings`: the new entry with its default, and two new requirements for what `fix-small` allows and how its one round ends.
+- `review-settings`: the new entry with its default, and four new requirements: what `fix-small` allows, how its one round ends, what the developer and the other reviewers learn of such a fix, and how a failed fix is taken out.
 - `crew-check`: a problem line for an unknown value of `review.suggestions`.
 
 ## Non-goals
@@ -39,7 +39,7 @@ None.
 ## Impact
 
 - `scripts/crew.ps1` and `tests/Check.Tests.ps1`.
-- `roles/workflow.md`, `roles/bug-hunter.md`, `templates/profile.md`, and the generated copies in `plugin/` and `codex/`.
+- `roles/workflow.md`, `templates/profile.md`, and the generated copies in `plugin/` and `codex/`.
 - `docs/how-to.md` and `docs/roadmap.md`.
 - A profile without the entry behaves as before.
-- With `fix-small`, a review target can cost one more developer run and one more recheck by each reporter.
+- With `fix-small`, a review target can cost one more developer run and one more recheck by each reporter. A fix in the finished change can also need QA again.

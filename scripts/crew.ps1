@@ -10,9 +10,9 @@ or add-ons that use a Crew name or the `crew` prefix, roles that the profile doe
 Crew does not define (the old keys optionalRoles and reviewTier get a message with the key to use), add-ons
 that the profile turns on but no folder holds, an addon.md with wrong front matter, an add-on whose profile
 section is missing, a review setting with a role that is not a reviewer that is on, a review.final without qa,
-a review.fixRounds outside 1 to 5, a models setting that is not one object, names a role that is not on, or holds an
-unknown model, effort or overrides value, OpenSpec versions that differ, a missing OpenSpec workflow skill, and a
-missing `skillsScope: project` in openspec/config.yaml. It warns when the profile is still the kit's
+a review.fixRounds outside 1 to 5, a review.suggestions other than defer or fix-small, a models setting that is not one
+object, names a role that is not on, or holds an unknown model, effort or overrides value, OpenSpec versions that
+differ, a missing OpenSpec workflow skill, and a missing `skillsScope: project` in openspec/config.yaml. It warns when the profile is still the kit's
 templates/profile.md (line endings and trailing spaces left out). It warns when a Claude Code settings file sets
 `agent` to a value that is not empty: it reads .claude/settings.local.json and .claude/settings.json of the
 repository and then ~/.claude/settings.json, and the first file that has the key decides. It does not see managed
@@ -149,7 +149,7 @@ $EntryKeys = @{
     commits   = @('defaultBranch', 'ciCheck', 'flow', 'pullRequestSkill', 'pullRequestApproval')
     roles     = @('name', 'purpose', 'when', 'findingPrefix')
     skills    = @('name', 'when')
-    review    = @('groups', 'final', 'fixRounds')
+    review    = @('groups', 'final', 'fixRounds', 'suggestions')
 }
 # Keys of an older format, and the message that says what to use now.
 $OldKeys = @{
@@ -169,6 +169,8 @@ $OverrideValues = @('ask', 'never')
 $FlowValues = @('merge', 'pull-request')
 # The values of commits.pullRequestApproval: whether the PM asks before it opens a pull request.
 $ApprovalValues = @('ask', 'standing')
+# The values of review.suggestions: what happens to a finding that the severity gate leaves out.
+$SuggestionValues = @('defer', 'fix-small')
 # ---------------------------------------------------------------------------------------------------------
 
 $problems = [System.Collections.Generic.List[object]]::new()
@@ -395,21 +397,21 @@ function Test-BaseBranch($Profile) {
     Add-Problem 'warning' $script:ProfileShown "commits.defaultBranch is '$branch', but this repository has no local branch and no origin branch of that name. Fix the name, or create or fetch the branch."
 }
 
-# An error when the value of a commits entry is not one of the allowed values.
-function Test-CommitValue($Commits, [string]$Key, [string[]]$Allowed) {
-    if (-not $Commits.Contains($Key)) { return }
-    $value = $Commits[$Key]
+# An error when the value of an entry of commits or review is not one of the allowed values.
+function Test-AllowedValue($Object, [string]$Name, [string]$Key, [string[]]$Allowed) {
+    if (-not $Object.Contains($Key)) { return }
+    $value = $Object[$Key]
     if ($value -is [string] -and $Allowed -ccontains $value) { return }
     $shown = if ($value -is [string]) { "'$value'" } else { 'not a text' }
-    Add-Problem 'error' $script:ProfileShown "commits.$Key is $shown. Use one of: $($Allowed -join ', ')."
+    Add-Problem 'error' $script:ProfileShown "$Name.$Key is $shown. Use one of: $($Allowed -join ', ')."
 }
 
 # The commit flow: the values of commits, and the pull request entries, which need the pull-request flow.
 function Test-Flow($Profile) {
     $commits = $Profile.Settings['commits']
     if ($commits -isnot [System.Collections.IDictionary]) { return }
-    Test-CommitValue $commits 'flow' $FlowValues
-    Test-CommitValue $commits 'pullRequestApproval' $ApprovalValues
+    Test-AllowedValue $commits 'commits' 'flow' $FlowValues
+    Test-AllowedValue $commits 'commits' 'pullRequestApproval' $ApprovalValues
     if ($commits.Contains('pullRequestSkill')) {
         $skill = $commits['pullRequestSkill']
         $registered = @(foreach ($entry in @($Profile.Settings['skills'])) {
@@ -548,6 +550,7 @@ function Test-Addons([string]$Kit, $Profile) {
             Add-Problem 'error' $file "The 'review.fixRounds' entry must be a whole number from 1 to 5. Fix the number."
         }
     }
+    Test-AllowedValue $review 'review' 'suggestions' $SuggestionValues
 }
 
 function Get-Version([string]$Text) {

@@ -8,7 +8,7 @@ Every assignment names this file. Where an assignment differs from the brief, th
 - Branch: `change/suggestion-fixes`
 - Worktree: none: the main checkout
 - Overlay: none
-- Base commit: `47badd2`. Other planned changes touch the same files. Before the first assignment, the PM brings this branch onto the base branch and writes the new base commit here.
+- Base commit: `bebe077`, the change commit of `pull-request-delivery`, which itself starts from the change commit of `overlay-readiness`. The three changes touch the same files and the earlier two are not merged yet, so this branch starts from the finished branch of the earlier change. This change merges only after the other two.
 
 ## Goal
 
@@ -29,7 +29,7 @@ A project can let the PM have small findings outside the severity gate fixed, in
 | Group | Code area | Task IDs | Permitted paths |
 | --- | --- | --- | --- |
 | 1 | The check | 1.1 | `scripts/crew.ps1`, `tests/Check.Tests.ps1`, generated files through the build |
-| 2 | The rules | 2.1-2.3 | `roles/workflow.md`, `roles/bug-hunter.md`, `templates/profile.md`, generated files through the build |
+| 2 | The rules | 2.1-2.3 | `roles/workflow.md`, `templates/profile.md`, generated files through the build |
 | 3 | The documents | 3.1 | `docs/how-to.md`, generated files through the build |
 
 The PM does group 4.
@@ -46,7 +46,7 @@ Review identity of every run: `pwsh -NoProfile -File scripts/review-identity.ps1
 ## Decisions every specialist needs
 
 - Files under `plugin/` and `codex/` change only through `scripts/build.ps1`.
-- The entry is `review.suggestions`, with the values `defer` (the default) and `fix-small`. The severity gate does not change.
+- The entry is `review.suggestions`, with the values `defer` (the default) and `fix-small`. The severity gate does not change. The gate's exception for a finding from a comment on a pull request, which `pull-request-delivery` added, stays as it is: this entry is about findings of the reviewers' reports.
 - The report templates get no new field.
 - The rules of this change are text for the PM. Only the value check of `crew check` has tests.
 - Only QA runs the full Pester suite. Use `python` or `pwsh`, not `python3`.

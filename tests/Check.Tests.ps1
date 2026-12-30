@@ -307,6 +307,22 @@ Describe 'crew check' {
         (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
     }
 
+    It 'reports an unknown review.suggestions value and lists the allowed values' {
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', '"review": { "suggestions": "fix-all" }')
+        $result = Invoke-Check $script:Fixture
+        $result.Code | Should -Be 1
+        $result.Text | Should -Match "error: \.agents/profile\.md: review\.suggestions is 'fix-all'\. Use one of: defer, fix-small"
+        Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', '"review": { "suggestions": true }')
+        (Invoke-Check $script:Fixture).Text | Should -Match 'review\.suggestions is not a text\. Use one of: defer, fix-small'
+    }
+
+    It 'accepts the known review.suggestions values' {
+        foreach ($value in 'fix-small', 'defer') {
+            Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', "`"addons`": [], `"review`": { `"suggestions`": `"$value`" }")
+            (Invoke-Check $script:Fixture).Text | Should -Match 'no problems' -Because $value
+        }
+    }
+
     It 'accepts a thrifty models setting, with the developer and an effort' {
         $models = '"models": { "developer": "sonnet", "qa": "sonnet", "code-analyzer": { "model": "sonnet", "effort": "medium" }, "importer": "opus", "overrides": "ask" }'
         Write-Profile $script:Fixture ($script:ValidSettings -replace '"addons": \[\]', "`"addons`": [], $models")

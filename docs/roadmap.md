@@ -102,7 +102,10 @@ Small changes, from a read of Crew against a team repository (2026-12-30). The r
   - `commits.pullRequestApproval` is `ask` (the default) or `standing`. With `standing`, the PM opens the pull request without the stop of gate B when the change meets the conditions of the workflow. It never covers a merge, an archive or a release.
   - A comment on an open pull request that asks for a change is a finding. The developer fixes it and QA rechecks it. The PM never answers a comment in the user's place.
   - The PM reads the title and the description of a pull request for private content before it opens it.
-- Change `suggestion-fixes`. Planned, not built yet: a setting that lets the PM have small suggestions fixed in the code that the change adds.
+- Change `suggestion-fixes`. Built on 2026-12-30; it waits for the user's approval of the merge. It holds:
+  - `review.suggestions` is `defer` (the default) or `fix-small`. With `defer`, every finding that the severity gate leaves out is deferred, as before.
+  - With `fix-small`, the PM may have such a finding fixed when it is about code that the change adds or rewrites, its fix is small and needs no choice of behavior or architecture, and it changes no agreed behavior. This covers a suggestion, and a warning that breaks no agreed acceptance or safety.
+  - Such a fix gets one round, and its reporter rechecks it. A fix that fails its recheck is taken out of the code, and the finding is deferred.
 - A newer OpenSpec pin, as its own change by the steps of [the upgrade document](openspec-upgrade.md). Not started. A new machine gets the newest OpenSpec by default, and `crew overlay` stops there until the user installs the pinned version.
 - A known limit, not built: a team repository that tracks agent files of its own. `crew check` reports its roles as not registered, and a role with a Crew name as an error, and the user cannot change those files.
 - To check in the trial of step 6, for adoption in overlay mode:
@@ -131,7 +134,7 @@ A project never changes Crew's rules. It extends them. To change a rule, change 
 *Decided by the user on 2026-12-20, when step 4 was planned: "Not every product needs azure connection. Not every product needs countless reviews and reworks. Not every product should have extra subagents." Crew is a base package with a set of extra rules that the user configures and extends. "There should be a way to override the default core rules", in particular who reviews what, when and how often. Azure is an add-on.*
 
 - **Base.** Every project gets it: the PM loop, gate A, a person's decision before anything reaches the base branch, the developer, the role contract, the ledger, OpenSpec changes, and at least one independent review of each change before gate B. Nothing turns these off. The PM never merges or approves a pull request.
-- **Settings.** The base has defaults that the profile can override, each by a setting that Crew defines: who reviews a task group, who reviews the finished change, and how many fix rounds a finding gets. With the `pull-request` flow there are two more: whether the PM stops at gate B before it opens the pull request (`commits.pullRequestApproval`), and which skill of the project does the host's part (`commits.pullRequestSkill`). Without a setting, the default applies: the PM stops at gate B and uses `gh`.
+- **Settings.** The base has defaults that the profile can override, each by a setting that Crew defines: who reviews a task group, who reviews the finished change, how many fix rounds a finding gets, and whether a small finding that the severity gate leaves out is fixed (`review.suggestions`; the default is that it is deferred). With the `pull-request` flow there are two more: whether the PM stops at gate B before it opens the pull request (`commits.pullRequestApproval`), and which skill of the project does the host's part (`commits.pullRequestSkill`). Without a setting, the default applies: the PM stops at gate B and uses `gh`.
 
 *Decided by the user on 2026-12-30: a project may replace the stop of gate B before a pull request, through a setting. In a team flow the pull request is the place where the user and the team review the code, so a stop before it reviews the same code twice. The review of the result does not go away: it moves into the pull request. Gate A does not change. The change `pull-request-delivery` gives the form and the conditions; `roles/workflow.md` owns them.*
 
@@ -146,7 +149,7 @@ What a project may add:
 | Its own skills | The project's `.claude/skills/` and `.agents/skills/` | The PM may use them and name them in assignments. They do not replace a Crew skill |
 | Project rules | The profile | They add requirements, for example the Windows and macOS cases. They never relax a Crew rule |
 | Add-ons | Crew's add-ons in the kit; the project's own in `.agents/addons/`, or in the overlay's `addons/` folder in overlay mode | Turned on by name in the profile. They add rules and never relax one |
-| Settings | The profile | Only the settings Crew defines: add-ons on, review settings, commit rules (with the skill and the approval for a pull request), platforms, client parity |
+| Settings | The profile | Only the settings Crew defines: add-ons on, review settings (with `review.suggestions` for small findings outside the severity gate), commit rules (with the skill and the approval for a pull request), platforms, client parity |
 | Extra checks | The profile | Added to the checks of a role, for example the project's build and test commands |
 | Hooks and tools | The project's own configuration | They do not change what Crew's roles may do |
 

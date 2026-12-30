@@ -61,11 +61,12 @@ Crew has three layers.
 
 ### The `review` setting
 
-The profile's settings may hold `"review": { "groups": [...], "final": [...], "fixRounds": <n> }`. Each entry is optional. A missing entry has the default that is written here.
+The profile's settings may hold `"review": { "groups": [...], "final": [...], "fixRounds": <n>, "suggestions": <value> }`. Each entry is optional. A missing entry has the default that is written here.
 
 - `groups`: the roles that review each finished task group. Default: `qa` and `code-analyzer`. An empty list means no review of the groups: the final review covers them. A group that changes only tests, scripts, configuration or documentation gets one light QA review, limited to correctness and safety, when `groups` names `qa`. It gets no review when `groups` does not name `qa`.
 - `final`: the roles that review the finished change. This is the target that you accept. Default: `qa` and `code-analyzer`. The list always names `qa`, which gives the independent evidence for verify and the hygiene check for the commit. A profile that leaves `qa` out, or gives an empty list, conflicts with the base: add `qa` and tell the user.
 - `fixRounds`: a whole number from 1 to 5. Default: 2. See "Finding triage and fix routing" for the stop rule.
+- `suggestions`: `defer` or `fix-small`. Default: `defer`. It says whether the developer may fix a small finding that the severity gate leaves out. See "Finding triage and fix routing" for the rules.
 
 A role in `groups` or `final` is `qa`, `code-analyzer`, the role of an add-on that is on, or a role that the profile registers. The developer is not a reviewer. You may still review small groups together with the final target.
 
@@ -134,15 +135,39 @@ Earlier rounds and screenshots are immutable; a recheck or factual correction is
 
 Only the orchestrator edits `reports/ledger.md`. Track every finding, including duplicates, dismissals, and deferrals, in the Findings section, with open findings first. The History records dates, rationale, assignments, developer results, user decisions, duplicate relationships, and independent evidence. The sections and their rules are in the template and in `~/.crew/docs/ledger.md`.
 
-Severities are `critical`, `warning`, `suggestion`; record blocking disposition separately. Missing required behavior cannot be downgraded away by severity. States are `reported`, `assigned`, `awaiting-verification`, `verified`, `awaiting-user-decision`, `dismissed`, `duplicate`, and `deferred`. A failed recheck returns the finding to `reported`, with history retained.
+Severities are `critical`, `warning`, `suggestion`; record blocking disposition separately. Missing required behavior cannot be downgraded away by severity. States are `reported`, `assigned`, `awaiting-verification`, `verified`, `awaiting-user-decision`, `dismissed`, `duplicate`, and `deferred`. A failed recheck returns the finding to `reported`, with history retained; "Small findings outside the gate" below gives the one exception.
 
-- Severity gate: only `critical` findings and `warning`s that break agreed acceptance or safety get a fix round. Record every `suggestion` as deferred, with no fix or recheck unless the user asks. The gate does not apply to a finding from a comment on a pull request (see "Comments on an open pull request" in "The `pull-request` flow").
+- Severity gate: `critical` findings and `warning`s that break agreed acceptance or safety get fix rounds, and no setting changes this. `review.suggestions` decides about the other findings of a reviewer's report. With `defer`, record them as deferred, with no fix or recheck unless the user asks. With `fix-small`, "Small findings outside the gate" below applies. The gate does not apply to a finding from a comment on a pull request (see "Comments on an open pull request" in "The `pull-request` flow").
 - A gated finding with a clear fix has an expected result in agreed acceptance criteria, stays in scope, and needs no unresolved behavior or architecture choice. Assign it directly to the developer with the finding ID and recheck expectation; do not ask the user for routine approval.
 - A recheck assignment names only its finding IDs plus regression. The rechecker reads the finding, the diff and the evidence, not the whole change history.
 - After `fixRounds` failed fix rounds on the same finding, stop. Escalate that finding to the user with evidence and a recommendation instead of starting another round. Other findings continue.
 - For uncertainty, request bounded investigation. Escalate remaining decisions to the user with evidence, options, recommendation, and impact. Continue independent work meanwhile; silence is not approval.
 - Link duplicates to the canonical ID and preserve both reports. Record dismissal rationale. Optional deferrals need rationale and a follow-up destination or reconsideration condition. Deferring required behavior or coverage needs explicit user agreement and coherent OpenSpec updates.
 - Developer fixes enter `awaiting-verification`. The role that reported a finding rechecks its fix, whatever the `review` setting says. A cross-cutting fix may need more than one role. Only the orchestrator marks a finding `verified`, using independent report evidence; a developer cannot approve its own fix.
+
+### Small findings outside the gate
+
+These rules apply when `review.suggestions` is `fix-small`. Despite its name, the entry covers a `warning` outside the gate as well as a `suggestion`. You may assign one of these findings to the developer when all of these are true. Judge them from the text of the finding.
+
+1. It is about code that this change adds or rewrites. A finding about older code that the change only uses is not covered.
+2. Its fix is small. The recommendation of the report can be done as it is written, with no choice of behavior or architecture, inside the permitted paths of the task group.
+3. It changes no agreed behavior: no scenario and no acceptance criterion.
+
+Record a finding that fails one of them as deferred, as with `defer`. For example, a change adds a third copy of a rule that already has two copies: you may assign the removal of the new copy, but a merge of the two older copies stays deferred.
+
+A finding that you assign here gets one fix round, and `fixRounds` does not apply to it.
+
+- When the same target has gated fixes, give it to the developer in the same run, and name all their IDs in the recheck.
+- With no gated fix, give all the chosen findings of that target to the developer in one run.
+- In the assignment, name these findings as optional, and say that the developer may hand each one back as not small or as wrong.
+- Before a developer run that holds such a fix, save a copy of every file with uncommitted changes, changed or new, in a temporary folder outside the repository. The change is not committed yet, so Git cannot give the code of before the fix. A file that is not in the copy was unchanged, and Git has its text.
+- When the developer hands one back, record it as deferred with that reason, and start no second run for it.
+- A fix changes the review target, so "Review target identity" says which other reviews of that target run again for what the fix touched, or whether you record why their coverage carries forward.
+- The rechecker of such a fix checks what the recheck assignment names, and raises no new suggestions.
+- When the recheck fails, the fix does not stay: the developer restores the code of before that fix, the reporter confirms this in its next recheck, you record the finding as deferred with the reason, and you start no second attempt at the improvement.
+- Name the folder of the copy in the restore assignment. The developer puts back only what the failed fix changed, so that a gated fix in the same file stays. The reporter confirms the restore with the same copy.
+- When the restore fails its recheck, or when the failed fix broke agreed behavior, that is a gated finding with its own ID. The restore is its first fix round, so `fixRounds` applies to it. The first finding stays deferred.
+- In the ledger such a finding is `assigned`, then `awaiting-verification`, then `verified` or `deferred`. Its Blocking cell says no.
 
 ## Model selection
 

@@ -50,6 +50,19 @@ Crew has a base that no setting changes. A project changes some defaults in its 
 "review": { "groups": [], "final": ["qa"], "fixRounds": 1 }
 ```
 
+The entry `suggestions` says what happens to the findings that the severity gate leaves out. By the workflow, its default is `defer`: the PM records them and has none fixed unless you ask. With `fix-small`, the PM may have the developer fix such a finding when it is small, is about the change's own code and changes no agreed behavior; despite the name, this covers a `warning` outside the gate as well as a `suggestion`. The conditions and the steps are in "Small findings outside the gate" of `roles/workflow.md`. To turn it on:
+
+```json
+"review": { "suggestions": "fix-small" }
+```
+
+It is worth its cost where the same small points would come back later, for example in a team repository where the reviewers of the pull request would raise them again. The cost:
+
+- When a target already has a fix round for gated findings, the small fixes go in the same developer run and the same rechecks. A role that reported only small findings adds its own recheck.
+- When the target has no such round, it costs one more developer run, and one recheck by each role that reported a chosen finding.
+- After a failed recheck, it costs two more runs, one to take the fix out and one to confirm that. No further attempt follows.
+- A fix in the finished change can also need QA again, because QA's report must cover the final code.
+
 **Model settings.** Add a `models` key to the settings block of the profile. It sets the model, and the effort, of each role in Claude Code, and says whether the PM may use another model for one run (`overrides`: `ask` or `never`). A thrifty project writes:
 
 ```json
