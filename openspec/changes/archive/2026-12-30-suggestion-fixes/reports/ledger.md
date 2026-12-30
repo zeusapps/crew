@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 15:45
+- Updated (UTC): 2026-12-30 15:48
 - Stage: 6. Close
 - Target: baseline `bebe077`, identity `files=13 diff=96d12c886243 untracked=0`; committed on `change/suggestion-fixes`
 - Waiting for the user: nothing
-- Next: the merge into `main`, the archive and the push of `main`
+- Next: nothing; the change is archived
 
 ## Current orchestrator
 
@@ -159,6 +159,11 @@ Open 0 · deferred 5 · verified 6 · dismissed 0 · duplicate 1
 - The five deferred findings have their rows in Follow-ups.
 - The closing records are in `docs/roadmap.md`: the status "done" for the three changes, with the date and the approval; the deferred findings of the three changes as small changes; and the user's decision on Crew as a foundation, with the three items of the follow-up. QA 3 of `overlay-readiness` (its report `qa-003.md`) read that text for quotes of the user and private context: no hit.
 - The close commit on `change/suggestion-fixes` holds these records. Then the PM merges the three branches into `main` by fast-forward, archives the three changes on `main`, and pushes `main`.
+### 2026-12-30 15:48 · Archived
+
+- The three branches are merged into `main` by fast-forward. `main` holds this change.
+- The PM applied this change's spec deltas to the main specs: `crew-check` and `review-settings`. Each delta holds whole requirements, so the merge replaced a requirement with the same heading or added a new one, and changed no other text. Every delta block is now in its main spec, and `openspec validate --specs` passed.
+- The change folder moved to `archive/2026-12-30-suggestion-fixes`. The archive is a commit on `main`, with the user's approval.
 
 ## Follow-ups
 
@@ -180,3 +185,4 @@ Open 0 · deferred 5 · verified 6 · dismissed 0 · duplicate 1
 - OpenSpec tasks: 6 of 6
 - Full suite on the final code: 177 passed, 0 failed, run by the PM at the tip `1c66a4d` on Windows (History, 2026-12-30 14:34)
 - Merged: into `main` by fast-forward on 2026-12-30, with the user's approval, in the order `overlay-readiness`, `pull-request-delivery`, `suggestion-fixes`. CI run: none (Crew has no CI check)
+- Archived: 2026-12-30 as `archive/2026-12-30-suggestion-fixes`
