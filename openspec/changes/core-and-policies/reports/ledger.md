@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 16:03
-- Stage: Gate A. The plan waits for the user's approval
+- Updated (UTC): 2026-12-30 16:10
+- Stage: 2. Build; not started: it waits for the change commit of `overlay-setup`
 - Target: baseline `236a524`; no implementation yet
-- Waiting for the user: approval of the plan, the points to check that the Plan entry lists, and the order of this change and `overlay-setup`
-- Next: After the approval: a worktree for the change, then Build 1 for group 1
+- Waiting for the user: nothing
+- Next: When `overlay-setup` has its change commit: move this branch onto that commit, make a worktree, then Build 1 for group 1
 
 ## Current orchestrator
 
@@ -26,6 +26,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-30 | Crew must be a foundation that each repository adjusts to its needs: its branches, its host, its set of agents, its flow, its rules for accepting a change and its rules for comments on a pull request. The approach of one more setting or add-on in Crew for each need is under review | The PM gave a review of the approach: a core, policies that a project can replace, and the project's own content |
 | 2026-12-30 | The split into a core, policies and the project's own content is right, and so is the list of core rules, with one change: what needs the user's approval before it leaves the machine is a policy that a project can adjust, not a part of the core. The user's example: a message of the PM to an automated reviewer needs no reading by the user, and a message to a person does | Design decision 6: the stops for the user are defaults of the `approvals`, `delivery` and `feedback` policies. The core keeps only where approval comes from |
 | 2026-12-30 | Plan a follow-up change for the split | This change is planned. No build before gate A |
+| 2026-12-30 16:10 | Gate A: the user approved the plans of `core-and-policies` and `overlay-setup`, with `overlay-setup` built first and this change after it | The build of this change may start after the build of `overlay-setup`. Push, merge and archive still need the user's word |
 
 ## Runs
 
@@ -67,6 +68,13 @@ No review has run yet.
 - The order of the two plans: both change `scripts/crew.ps1`, the two test files and the how-to, so they are built one after the other. The PM's recommendation: `overlay-setup` first, because it is small. This change then starts from its result: its branch moves to that commit before the build, which is safe because the branch holds planning files only.
 - A correction before gate A: the proposal, the `policies` delta and the design's table said that the `team` policy answers who builds. That disagreed with the plan's own non-goal, that the developer stays Crew's, and with "The move", which gives `team` only the rules on reviews. The three places now say that `team` answers who reviews a change and when another role runs. `openspec validate core-and-policies --strict` passed after the edit.
 - For the user to check at gate A, with the points of the Plan entry: a project's own builder role is not in this plan. A project chooses its reviewers and its other roles through its own `team` policy and the roles that its profile registers. The core's text names the developer in many rules, so a builder of the project needs its own change.
+
+### 2026-12-30 16:10 · Gate A
+
+- The user approved both plans and the order: `overlay-setup` first, then this change.
+- The user also asked whether current projects need a migration after the build. The PM's answer, from the design's migration plan: no. A repository that replaces no policy needs no change; the kit is updated on each machine, and a new session reads the new files.
+- This change starts from the change commit of `overlay-setup`, because both change the same script, tests and how-to. The PM moves this branch onto that commit before the build and records the new base commit in the brief. This change merges only after `overlay-setup`. When the user changes `overlay-setup` at gate B, this change is brought onto the result and the affected checks run again.
+
 ## Follow-ups
 
 | ID | What | Moved to |
