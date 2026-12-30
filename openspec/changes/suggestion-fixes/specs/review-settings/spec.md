@@ -1,0 +1,73 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Review defaults that the profile can override
+
+The profile's settings MAY hold a `review` object with the entries `groups`, `final`, `fixRounds` and `suggestions`. Each entry SHALL be optional, and a missing entry SHALL have its default: `groups` is QA and the code analyzer, `final` is QA and the code analyzer, `fixRounds` is 2, and `suggestions` is `defer`. The workflow SHALL write each default once, next to its setting name.
+
+#### Scenario: No review setting
+- **WHEN** a profile has no `review` key
+- **THEN** each task group and the finished change get a QA review and a code analysis, and a finding gets at most two fix rounds
+
+#### Scenario: A small product
+- **WHEN** a profile sets `"review": { "groups": [], "final": ["qa"], "fixRounds": 1 }`
+- **THEN** the task groups get no review, the finished change gets one QA review, and after one failed fix round on a finding the PM asks the user
+
+#### Scenario: A light review of documentation
+- **WHEN** a task group changes only documentation and `groups` names QA
+- **THEN** the group gets a light QA review only
+
+#### Scenario: A fix is rechecked by its finder
+- **WHEN** the developer fixes a finding that the code analyzer reported, and `groups` is empty
+- **THEN** the code analyzer rechecks the fix
+
+#### Scenario: No suggestions entry
+- **WHEN** a profile's `review` setting has no `suggestions` entry
+- **THEN** the PM records every suggestion as deferred, with no fix unless the user asks
+
+## ADDED Requirements
+
+### Requirement: Small findings outside the gate can be fixed
+
+With `review.suggestions` `fix-small`, the PM MAY assign a finding that the severity gate leaves out to the developer when all of these hold: it is about code that the change adds or rewrites; its fix is small, needs no choice of behavior or architecture, and stays inside the permitted paths; and it changes no agreed behavior. With `defer`, the PM SHALL record such a finding as deferred, with no fix unless the user asks.
+
+#### Scenario: A third copy of a rule
+- **WHEN** the entry is `fix-small`, and the code analyzer reports as a suggestion that the change adds a third copy of a rule that already has two copies
+- **THEN** the PM assigns the removal of the new copy to the developer, and a merge of the two older copies stays deferred
+
+#### Scenario: A suggestion about older code
+- **WHEN** the entry is `fix-small`, and a suggestion is about code that the change does not add or rewrite
+- **THEN** the PM records it as deferred
+
+#### Scenario: A warning outside the gate
+- **WHEN** the entry is `fix-small`, and a `warning` that breaks no agreed acceptance or safety meets every condition
+- **THEN** the PM may assign it in the same way as a suggestion
+
+#### Scenario: A fix that needs a design choice
+- **WHEN** the entry is `fix-small`, and the fix of a suggestion needs a choice between two structures
+- **THEN** the PM records it as deferred
+
+### Requirement: One round for a fix outside the gate
+
+A finding that the PM assigns under `fix-small` SHALL get one fix round, together with the gated fixes of the same target when there are any. The role that reported it SHALL recheck it, and `fixRounds` SHALL NOT apply to it. When the developer hands it back as not small, or its fix fails the recheck, the finding SHALL be deferred with the reason. A fix that failed its recheck SHALL be taken out of the code first.
+
+#### Scenario: Together with a gated fix
+- **WHEN** one target has a gated finding and a small suggestion that the PM chose
+- **THEN** one developer run holds both fixes, and the recheck names both IDs
+
+#### Scenario: No gated fix
+- **WHEN** a target has no gated finding and three small suggestions that the PM chose
+- **THEN** one developer run holds all three, and each reporter rechecks its own once
+
+#### Scenario: Not small after all
+- **WHEN** the developer hands a chosen suggestion back because its fix needs a design choice
+- **THEN** the PM records it as deferred with that reason, and starts no second run for it
+
+#### Scenario: A fix that fails its recheck
+- **WHEN** the recheck of a suggestion's fix fails
+- **THEN** the developer restores the code of before that fix, the reporter confirms it, the finding is deferred, and the PM starts no second attempt
+
+#### Scenario: A recheck of such a fix
+- **WHEN** a reviewer rechecks the fix of a suggestion
+- **THEN** it checks the named IDs and regression, and raises no new suggestion
