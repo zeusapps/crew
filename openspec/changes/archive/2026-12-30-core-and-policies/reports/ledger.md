@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 18:48
+- Updated (UTC): 2026-12-30 18:51
 - Stage: 6. Close
-- Target: baseline `50ad97c`; the accepted target: `head=fbde39e baseline=50ad97c files=56 diff=db97b78dab24 untracked=18/a7f3c4f93409`, now the change commit
+- Target: the change commit `71aa6b9` and the records of gate B in `a11d977`, merged into `main`; the closing records change no implementation file
 - Waiting for the user: nothing
-- Next: The push of both change branches, the merge into `main` by fast-forward after `overlay-setup`, the archive, the push of `main`
+- Next: nothing; the change is archived
 
 ## Current orchestrator
 
@@ -299,6 +299,13 @@ Open 0 · deferred 5 · verified 18 · dismissed 0 · duplicate 4
 - The PM wrote the revision with the user's confirmation, as the OpenSpec update skill asks. `design.md`: core limit 6 holds again after a summary of the session's context (decisions 6 and 7); the size of the text that the PM reads, as counted (decision 7); the rule for Crew's checks of a value, and the full names of the settings in the defaults (decision 9); five changes in the example, with the severity gate for a comment of an automated reviewer, which answers QA-010 (decision 13); three rows of "The move"; and the section "Corrections during the build". `tasks.md`: tasks 1.1 and 3.3. The `crew-check` delta: one new requirement with three scenarios. `openspec validate core-and-policies --strict` passes after it.
 - The revision changes no implementation file, so the accepted target stays as it is.
 
+### 2026-12-30 18:51 · Close
+
+- The PM committed the records of gate B and the revision of the plan as `a11d977`, pushed `change/overlay-setup` and `change/core-and-policies`, and merged both into `main` by fast-forward, in the order of the stack.
+- The archive, on `main`: the delta of `policies` makes the new main spec with its 13 requirements; `crew-check` gets four requirements, `distribution` one; two requirements of `profile` and one of `review-settings` change, each with one new scenario. `openspec validate --specs` passes for the 12 main specs after the merge of the deltas.
+- The follow-ups: ANALYSIS-010, 013, 014 and 015 are in `docs/roadmap.md`, in the list "From `core-and-policies`", with the trial that nobody made for ANALYSIS-008. QA-010 is answered by design decision 13 of the revised plan.
+- The roadmap says that `overlay-setup` and `core-and-policies` are done: merged on 2026-12-30 with the user's approval and archived.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -318,3 +325,7 @@ Open 0 · deferred 5 · verified 18 · dismissed 0 · duplicate 4
 - The revision of the plan: written on 2026-12-30 on the user's confirmation at gate B. `design.md`: decisions 6, 7, 9 and 13, three rows of "The move", and the new section "Corrections during the build". `tasks.md`: the test of the reading list moves from task 1.1 to task 3.3. The `crew-check` delta: the requirement "Value checks follow the default policy"
 - Commit: the commit on `change/core-and-policies` that holds this entry, on top of the change commit of `overlay-setup` (`50ad97c`). CI run: none (Crew has no CI check)
 - OpenSpec tasks: 15 of 15
+- The change commit: `71aa6b9`. After it the identity command gives `files=56 diff=d4ee2ee15b09 untracked=0`, because the 18 new files are tracked now; the commit was made from the tree that QA 3 reviewed, and the working tree was clean after it
+- Pushed: `change/core-and-policies` at `a11d977`, on 2026-12-30, with the user's approval
+- Merged: into `main` by fast-forward on 2026-12-30, with the user's approval, after `overlay-setup`. CI run: none (Crew has no CI check)
+- Archived: 2026-12-30 as `archive/2026-12-30-core-and-policies`, with the five deltas merged into the main specs
