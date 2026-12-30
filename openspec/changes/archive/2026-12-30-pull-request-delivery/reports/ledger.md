@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 15:45
+- Updated (UTC): 2026-12-30 15:48
 - Stage: 6. Close
 - Target: baseline `3664dba`, identity `files=19 diff=e3eaef9a7cd2 untracked=0`; committed on `change/pull-request-delivery`
 - Waiting for the user: nothing
-- Next: the merge into `main`, the archive and the push of `main`
+- Next: nothing; the change is archived
 
 ## Current orchestrator
 
@@ -194,6 +194,11 @@ Open 0 · deferred 10 · verified 6 · dismissed 0 · duplicate 3
 - The ten deferred findings have their rows in Follow-ups. ANALYSIS-007 and ANALYSIS-008 still need the user's decision; the roadmap says so.
 - The closing records are in `docs/roadmap.md`: the status "done" for the three changes, with the date and the approval; the deferred findings of the three changes as small changes; and the user's decision on Crew as a foundation, with the three items of the follow-up. QA 3 of `overlay-readiness` (its report `qa-003.md`) read that text for quotes of the user and private context: no hit.
 - The close commit on `change/suggestion-fixes` holds these records. Then the PM merges the three branches into `main` by fast-forward, archives the three changes on `main`, and pushes `main`.
+### 2026-12-30 15:48 · Archived
+
+- The three branches are merged into `main` by fast-forward. `main` holds this change.
+- The PM applied this change's spec deltas to the main specs: `crew-check`, `profile` and `roles`. Each delta holds whole requirements, so the merge replaced a requirement with the same heading or added a new one, and changed no other text. Every delta block is now in its main spec, and `openspec validate --specs` passed.
+- The change folder moved to `archive/2026-12-30-pull-request-delivery`. The archive is a commit on `main`, with the user's approval.
 
 ## Follow-ups
 
@@ -220,3 +225,4 @@ Open 0 · deferred 10 · verified 6 · dismissed 0 · duplicate 3
 - OpenSpec tasks: 7 of 7
 - Full suite on the final code: 175 passed, 0 failed, run by the PM at the tip `bebe077` on Windows (History, 2026-12-30 14:34)
 - Merged: into `main` by fast-forward on 2026-12-30, with the user's approval, in the order `overlay-readiness`, `pull-request-delivery`, `suggestion-fixes`. CI run: none (Crew has no CI check)
+- Archived: 2026-12-30 as `archive/2026-12-30-pull-request-delivery`
