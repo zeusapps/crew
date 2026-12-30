@@ -14,7 +14,7 @@ This change delivers the team commit rules of step 6, "Overlay mode". It changes
 
 - **A project skill for the pull request.** `commits.pullRequestSkill` names a registered skill. The PM uses it for the host's part of a pull request: the push of the change branch, opening the pull request, and reading its state, its checks and its comments. Without the setting, the PM uses `gh`, as today.
 - **`az repos` leaves the base.** A project on another host names a skill. The Azure add-on no longer chooses the host.
-- **Limits that a skill cannot widen.** The PM never merges or approves a pull request, never forces a push, never pushes to another branch, never changes an implementation file itself, and never writes a comment in the user's name without the user's word.
+- **Limits that a skill cannot widen.** The PM never merges or approves a pull request, never pushes the change to another branch, and never changes an implementation file itself. Without the user's word, it never forces a push and never writes a comment in the user's name.
 - **Standing approval for the pull request.** `commits.pullRequestApproval` is `ask` (the default) or `standing`. With `standing`, the PM pushes the change branch and opens the pull request without the stop of gate B, when the change meets a fixed list of conditions. The user's review of the result is then in the pull request. Gate A does not change.
 - **Comments on an open pull request are findings.** The PM reads them when it resumes the change. A comment that asks for a change gets a `PR-` ID. The developer fixes it and QA rechecks it. The PM never answers a comment in the user's place.
 - **The pull request's text is read before it is opened.** In overlay mode it names no file of the store and no finding ID.

@@ -34,11 +34,15 @@
 
 ### Requirement: The limits of the pull request skill
 
-A pull request skill SHALL NOT widen what the PM may do. Whatever its text says, the PM SHALL NOT merge or approve the pull request, force a push, push to another branch than the change branch, change an implementation file itself, or write a comment in the user's name without the user's word. When the skill's text asks for one of these, the PM SHALL leave it out and tell the user.
+A pull request skill SHALL NOT widen what the PM may do. Whatever its text says, the PM SHALL NOT merge or approve the pull request, push the change to another branch than the change branch, or change an implementation file itself. Without the user's word, it SHALL NOT force a push or write a comment in the user's name. When the skill's text asks for one of these, the PM SHALL leave it out and tell the user.
 
 #### Scenario: A skill that merges after the checks
 - **WHEN** the text of the project's skill says to merge the pull request when its checks pass
 - **THEN** the PM opens the pull request, does not merge it, and tells the user about the conflict
+
+#### Scenario: A forced push with the user's word
+- **WHEN** the user tells the PM to rebase the change branch and to force the push
+- **THEN** the PM may do it, for that push only
 
 ### Requirement: Standing approval for the pull request
 
@@ -58,7 +62,11 @@ A pull request skill SHALL NOT widen what the PM may do. Whatever its text says,
 
 ### Requirement: Conditions of standing approval
 
-Standing approval SHALL apply only when all of these hold: the user approved the plan at gate A in person; the completion criteria hold and the change is committed; no finding and no question waits for the user; no required check is unverified or not performed; and the change starts from the base branch. When one does not hold, the PM SHALL stop at gate B.
+Standing approval SHALL apply only when all of these hold: the change is not unattended work, and the user approved its plan at gate A in person; the completion criteria hold and the change is committed; no finding and no question waits for the user; no required check is unverified or not performed; and the change starts from the base branch. When one does not hold, the PM SHALL stop at gate B.
+
+#### Scenario: A plan approved in person, then unattended work
+- **WHEN** the user approved the plan of a change in person and then named the change for unattended work, and the profile has standing approval
+- **THEN** the PM stops at gate B and does not push, as for every unattended change
 
 #### Scenario: A check that did not run
 - **WHEN** the user did not allow the visible checks of a change, and the profile has standing approval

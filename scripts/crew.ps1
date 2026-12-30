@@ -21,7 +21,9 @@ it runs `openspec update --dry-run --json <repository>` once, and warns when the
 For each open change, it warns when the Now block's Stage line of the current ledger does not start with a stage
 number and a dot ("1. " to "6. ") or with "Gate A" or "Gate B". In a Git repository (.git is a folder or a file) with
 commits.defaultBranch set, it warns when the branch is neither a local branch nor a branch of origin.
-It reports an error when commits.flow is a value other than merge or pull-request.
+It reports an error when commits.flow is a value other than merge or pull-request, when commits.pullRequestSkill is
+not the name of a skill in the profile's skills list, when commits.pullRequestApproval is a value other than ask or
+standing, and when either of these two entries is set while commits.flow is not pull-request.
 When the repository's Git configuration has crew.overlay (overlay mode, see overlay below), it reads the profile from <overlay>/profile.md,
 the changes from <overlay>/store/openspec/changes, and the OpenSpec skills, config and dry run from the store; problem lines name the
 overlay's files by absolute path. A project's add-ons are then in <overlay>/addons/, and an .agents/addons/ folder in
@@ -144,7 +146,7 @@ $Headings = @('Product', 'Commands', 'Layout', 'Product rules', 'Scope of robust
 $SettingsKeys = @('addons', 'review', 'models', 'platforms', 'clients', 'commits', 'roles', 'skills')
 $EntryKeys = @{
     platforms = @('name', 'checks')
-    commits   = @('defaultBranch', 'ciCheck', 'flow')
+    commits   = @('defaultBranch', 'ciCheck', 'flow', 'pullRequestSkill', 'pullRequestApproval')
     roles     = @('name', 'purpose', 'when', 'findingPrefix')
     skills    = @('name', 'when')
     review    = @('groups', 'final', 'fixRounds')
@@ -165,6 +167,8 @@ $EffortNames = @('low', 'medium', 'high', 'xhigh', 'max')
 $OverrideValues = @('ask', 'never')
 # The values of commits.flow: how a change reaches the default branch.
 $FlowValues = @('merge', 'pull-request')
+# The values of commits.pullRequestApproval: whether the PM asks before it opens a pull request.
+$ApprovalValues = @('ask', 'standing')
 # ---------------------------------------------------------------------------------------------------------
 
 $problems = [System.Collections.Generic.List[object]]::new()
@@ -391,14 +395,37 @@ function Test-BaseBranch($Profile) {
     Add-Problem 'warning' $script:ProfileShown "commits.defaultBranch is '$branch', but this repository has no local branch and no origin branch of that name. Fix the name, or create or fetch the branch."
 }
 
-# An error when commits.flow is not one of the allowed values.
+# An error when the value of a commits entry is not one of the allowed values.
+function Test-CommitValue($Commits, [string]$Key, [string[]]$Allowed) {
+    if (-not $Commits.Contains($Key)) { return }
+    $value = $Commits[$Key]
+    if ($value -is [string] -and $Allowed -ccontains $value) { return }
+    $shown = if ($value -is [string]) { "'$value'" } else { 'not a text' }
+    Add-Problem 'error' $script:ProfileShown "commits.$Key is $shown. Use one of: $($Allowed -join ', ')."
+}
+
+# The commit flow: the values of commits, and the pull request entries, which need the pull-request flow.
 function Test-Flow($Profile) {
     $commits = $Profile.Settings['commits']
-    if ($commits -isnot [System.Collections.IDictionary] -or -not $commits.Contains('flow')) { return }
-    $flow = $commits['flow']
-    if ($flow -is [string] -and $FlowValues -ccontains $flow) { return }
-    $shown = if ($flow -is [string]) { "'$flow'" } else { 'not a text' }
-    Add-Problem 'error' $script:ProfileShown "commits.flow is $shown. Use one of: $($FlowValues -join ', ')."
+    if ($commits -isnot [System.Collections.IDictionary]) { return }
+    Test-CommitValue $commits 'flow' $FlowValues
+    Test-CommitValue $commits 'pullRequestApproval' $ApprovalValues
+    if ($commits.Contains('pullRequestSkill')) {
+        $skill = $commits['pullRequestSkill']
+        $registered = @(foreach ($entry in @($Profile.Settings['skills'])) {
+                if ($entry -is [System.Collections.IDictionary] -and $entry.Contains('name')) { [string]$entry['name'] }
+            })
+        if ($skill -isnot [string] -or $registered -cnotcontains $skill) {
+            $shown = if ($skill -is [string]) { "'$skill'" } else { 'not a text' }
+            Add-Problem 'error' $script:ProfileShown "commits.pullRequestSkill is $shown, which is not the name of a skill in the profile's skills list. Register the skill in 'skills', or remove the entry."
+        }
+    }
+    if ($commits['flow'] -ceq 'pull-request') { return }
+    foreach ($key in 'pullRequestSkill', 'pullRequestApproval') {
+        if ($commits.Contains($key)) {
+            Add-Problem 'error' $script:ProfileShown "commits.$key needs the pull-request flow. Set commits.flow to 'pull-request', or remove the entry."
+        }
+    }
 }
 
 # The add-on and review settings of the profile (design decision 5). $Profile is the result of Read-Profile.

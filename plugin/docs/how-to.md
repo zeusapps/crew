@@ -25,6 +25,8 @@ roadmap step -> PM plans -> [you approve] -> developer builds -> reviewers revie
 next step <- PM merges and archives <- [you approve push and merge] <- PM accepts
 ```
 
+The picture shows the `merge` flow, where the PM merges. With the `pull-request` flow your team merges, and your profile may move your review into the pull request (see "Pull requests in a team repository").
+
 The main session is the PM from its first message, so there is no command to run. Say "continue" to start or resume the loop. The PM finds its place from the roadmap, the change and the ledger, `reports/ledger.md` in the change folder. So it can continue in a new session or in the other client.
 
 | Client | How the main session becomes PM |
@@ -141,6 +143,44 @@ A project's other content lives outside the team's repository too:
 
 The overlay folder has no history. If you delete it, the ledgers and the specs are lost, and so are the profile and the add-ons.
 
+## Pull requests in a team repository
+
+With `"flow": "pull-request"` in `commits`, the PM pushes the change branch and opens a pull request into `commits.defaultBranch`. Your team merges it. The change then closes, and the PM asks you before it archives it. The rules are in "The `pull-request` flow" of `roles/workflow.md`. This section shows how to set it up.
+
+**Two entries.** Both are optional, and both need the `pull-request` flow:
+
+- `pullRequestSkill` names your skill for the work on the host. Without it, the PM uses `gh`.
+- `pullRequestApproval` is `ask`, the default, or `standing`. With `ask`, you approve the push and the pull request at gate B.
+
+A skill that you name also needs an entry in `skills`. In the settings block of the profile:
+
+```json
+"commits": { "defaultBranch": "develop", "flow": "pull-request", "pullRequestSkill": "team-pr", "pullRequestApproval": "standing" },
+"skills": [ { "name": "team-pr", "when": "the host's part of a pull request" } ]
+```
+
+The example turns standing approval on. `crew check` reports a skill that is not in `skills`, another approval value, and either entry without the `pull-request` flow. It does not look for the skill's folder.
+
+**Your pull request skill.** A project on a host without `gh` names a skill. The `azure` add-on does not choose the host. Write the skill to do these operations:
+
+- push the change branch;
+- open the pull request into the base branch;
+- read the state of the pull request (open, merged or closed), the result of its checks, and its comments.
+
+The PM gives the skill the change branch, the base branch, and the title and description. The skill gives back the link, the pushed commit and the result of the checks. When the PM reads comments, the skill also gives the link of each one. Put your team's other steps, such as labels, reviewers or a tracker status, in the same skill. The skill may open a draft pull request, which you then mark ready.
+
+A skill cannot widen what the PM may do. For example, if its text says to merge when the checks pass, the PM leaves that step out and tells you.
+
+For Claude Code, put the skill in `.claude/skills/` or `~/.claude/skills/`. For Codex, put it in `.agents/skills/` or `~/.agents/skills/`. A project that uses both clients supplies it for both. In overlay mode, "Overlay mode" says where your own skills go.
+
+For work after the merge, there is no setting. Write an add-on with `readers: pm` (see "Your own add-on").
+
+**Standing approval.** With `standing`, the PM opens the pull request without asking only when the change meets the conditions in "The `pull-request` flow", and this never covers a merge, an archive or a release. It then tells you the link, what now works, what was checked and on which system, and which findings are deferred. You try and review the result in the pull request.
+
+**The text of the pull request.** The PM reads the title and description for secrets and private remarks before your team can. In overlay mode your team does not have the store, so the text does not point into it.
+
+**Comments.** The PM does not watch the pull request. Say "continue", and it reads the state, the checks and the new comments. A comment that asks for a change becomes a finding with a `PR-` ID. A clear fix inside the agreed scope goes to the developer, and QA rechecks it. The PM brings the other comments and the questions to you, with a recommendation. It does not answer or resolve a comment in your place. Your approval setting also decides whether it asks before it pushes a fix.
+
 ## Entry point rule for Claude Code
 
 Claude Code reads `AGENTS.md` only while no `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` exists. If you add one, begin it with `@AGENTS.md`, or Claude stops loading the shared policy.
@@ -157,7 +197,7 @@ Two clients can work on different changes at the same time. Do not have two orch
 ## Targets, commits, and versions
 
 - Identify a dirty working tree with the review identity script that `roles/contract.md` names. It only reads Git state and prints a manifest and hashes.
-- Specialists never commit. The orchestrator commits verified work on a change branch after the required reviews, and pushing needs your separate approval.
+- Specialists never commit. The orchestrator commits verified work on a change branch after the required reviews, and pushing needs your separate approval, except under standing approval for a pull request (see "Pull requests in a team repository").
 - Discovery and execution trials are recorded in each change's reports. Anything not yet tried stays unverified.
 - Reviewers' write limits and the no-nesting rule are behavioral instructions in the role files. Whether a client enforces them natively is documented only after a recorded probe.
 

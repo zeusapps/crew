@@ -50,10 +50,13 @@ Alternatives:
 Whatever the skill's text says, the PM does not:
 
 - merge or approve the pull request;
-- force a push, or push to another branch than the change branch;
+- push the change to another branch than the change branch;
 - change an implementation file itself;
+- force a push without the user's word;
 - write, answer or resolve a comment in the user's name without the user's word;
-- archive or release.
+- archive or release without the user's approval.
+
+These limits hold for the whole flow, with or without a skill and with either approval value. The workflow writes them once.
 
 When the skill's text asks for one of these, the PM leaves it out and tells the user, as for every conflict between a project's text and Crew.
 
@@ -75,7 +78,7 @@ Alternatives:
 
 Standing approval applies only when all of these hold. Otherwise the PM stops at gate B, as with `ask`.
 
-1. The user approved the plan at gate A in person. A plan that the PM approved in the user's place does not qualify.
+1. The change is not unattended work, and the user approved its plan at gate A in person. A plan that the PM approved in the user's place does not qualify. A change that the user named for unattended work after they approved its plan does not qualify either: the main requirement that unattended work waits before a push stays as it is.
 2. The completion criteria of the workflow hold, and the change is committed on its branch.
 3. No finding and no question waits for the user.
 4. No required check is unverified or not performed. This includes a visible check that the user did not allow, and a platform check that did not run.
@@ -91,8 +94,8 @@ Reason for condition 1: with unattended work and standing approval together, no 
 
 - The PM is not a watcher. Each time it resumes a change whose Stage line says that it waits for the pull request, it reads the state, the checks and the new comments, with the skill or with `gh`.
 - A comment that asks for a change becomes a finding. The PM gives it the next `PR-` ID. The Source cell holds the link of the comment. The PM sets the severity and the blocking cell at triage.
-- A comment with a clear fix inside the agreed scope goes to the developer, as a gated finding does today. A comment that would change agreed behavior or scope, a comment that the PM would decline, and a question to the author wait for the user. The PM gives a recommendation and, where an answer is needed, a draft of it.
-- QA rechecks the fix, because the reporter is a person. The fix is a new commit on the change branch. The PM rewrites no pushed commit without the user's word.
+- A comment with a clear fix inside the agreed scope goes to the developer, as a gated finding does today. The severity gate does not apply to such a finding, because a person asked for the change: a rename goes to the developer too. A comment that would change agreed behavior or scope, a comment that the PM would decline, and a question to the author wait for the user. The PM gives a recommendation and, where an answer is needed, a draft of it.
+- QA rechecks the fix before the push, because the reporter is a person. The fix is a new commit on the change branch. The PM rewrites no pushed commit without the user's word.
 - The push of a fix: with `ask`, the PM asks before each push. With `standing`, decision 4 covers it.
 - `fixRounds` applies to a `PR-` finding as to any other.
 - A conflict with the base branch is a finding of the change too.

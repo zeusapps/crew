@@ -53,8 +53,8 @@ Write the change brief, `brief.md` from `{{crew}}/templates/brief.md`, in the ch
 
 Crew has three layers.
 
-- **Base:** the rules that no setting or add-on changes. Examples: the role contract, the user's gates, the ledger, the severity gate, the agent limit, and one independent review of each finished change before gate B.
-- **Settings:** a short list of base defaults that the profile may override. The settings now are `review` and `models`.
+- **Base:** the rules that no setting or add-on changes. Examples: the role contract, gate A, a person's decision before anything reaches the base branch, that you never merge or approve a pull request, the ledger, the severity gate, the agent limit, and one independent review of each finished change before gate B.
+- **Settings:** a short list of base defaults that the profile may override. The settings now are `review`, `models`, and two entries of `commits`: `pullRequestApproval`, which replaces the default stop of gate B before a pull request, and `pullRequestSkill`, which says who does the host's part of a pull request (see "The `pull-request` flow").
 - **Add-ons:** rules that a project turns on. An add-on adds rules to the base. It never relaxes one and it never changes a setting.
 
 ### The `review` setting
@@ -134,7 +134,7 @@ Only the orchestrator edits `reports/ledger.md`. Track every finding, including 
 
 Severities are `critical`, `warning`, `suggestion`; record blocking disposition separately. Missing required behavior cannot be downgraded away by severity. States are `reported`, `assigned`, `awaiting-verification`, `verified`, `awaiting-user-decision`, `dismissed`, `duplicate`, and `deferred`. A failed recheck returns the finding to `reported`, with history retained.
 
-- Severity gate: only `critical` findings and `warning`s that break agreed acceptance or safety get a fix round. Record every `suggestion` as deferred, with no fix or recheck unless the user asks.
+- Severity gate: only `critical` findings and `warning`s that break agreed acceptance or safety get a fix round. Record every `suggestion` as deferred, with no fix or recheck unless the user asks. The gate does not apply to a finding from a comment on a pull request (see "Comments on an open pull request" in "The `pull-request` flow").
 - A gated finding with a clear fix has an expected result in agreed acceptance criteria, stays in scope, and needs no unresolved behavior or architecture choice. Assign it directly to the developer with the finding ID and recheck expectation; do not ask the user for routine approval.
 - A recheck assignment names only its finding IDs plus regression. The rechecker reads the finding, the diff and the evidence, not the whole change history.
 - After `fixRounds` failed fix rounds on the same finding, stop. Escalate that finding to the user with evidence and a recommendation instead of starting another round. Other findings continue.
@@ -158,9 +158,55 @@ Claude Code and Codex may be used alternately or concurrently. Each change has a
 
 ## Commits
 
-Only you commit; the role contract sets the Git limits of specialists. Your own artifacts (planning files, `tasks.md`, `reports/ledger.md`, saved fallback reports) follow committable content hygiene (see the role contract, `{{crew}}/roles/contract.md`). Before you ask to push, compare what each new commit holds with what you meant to commit (for example `git show --stat`), and add a commit for any missing part. Before the change commit, confirm the current QA report has a passing hygiene check over the committed change files, and re-run the same search over anything written after that report. Every hygiene search of yours, also over records at a stop, includes reading the new text for quotes of the user and private context. A hygiene finding blocks the commit. Redact it yourself in change artifacts, including earlier immutable reports and screenshots, as the one permitted edit to that history, and record the redaction in a History entry without the value; route hits in implementation docs to the developer. After the completion criteria hold, the orchestrator commits the scoped implementation paths together with the change's artifacts and excludes unrelated user changes. Never commit an implementation file or an open change on the base branch. "Base branch and worktrees" says where the change branch is made. Push and publication need separate user authorization. Both Claude Code and Codex orchestrators follow the same rule, set by the profile's `commits.flow`. With `merge` (the default): after the change commit on its branch, ask to push it, wait for the CI run on that commit, the profile's `commits.ciCheck`, and merge into the branch `commits.defaultBranch` only after it passes. With `pull-request`: at gate B the user approves the push and the pull request; push the branch, open the pull request into `commits.defaultBranch` with the host's command line (`gh pr create`, or `az repos pr create` when the Azure add-on is on), record its link in the ledger, set the Stage line as `{{crew}}/docs/ledger.md` says for a pull request that is open, and wait. Never merge or approve it. The change closes when the team merges it; then ask to archive. In both flows a red run is a finding of the change: triage it, fix it within the change, or report an unrelated failure to the user as a decision. Do not retry until green or merge around it. Record the commit SHA and the CI run ID in the ledger's Completion section. Until the commit, the review identity is the dirty-tree identity above.
+Only you commit; the role contract sets the Git limits of specialists. Your own artifacts (planning files, `tasks.md`, `reports/ledger.md`, saved fallback reports) follow committable content hygiene (see the role contract, `{{crew}}/roles/contract.md`). Before each push, also one that standing approval covers, and before you ask for it, compare what each new commit holds with what you meant to commit (for example `git show --stat`), and add a commit for any missing part. Before the change commit, confirm the current QA report has a passing hygiene check over the committed change files, and re-run the same search over anything written after that report. Every hygiene search of yours, also over records at a stop, includes reading the new text for quotes of the user and private context. A hygiene finding blocks the commit. Redact it yourself in change artifacts, including earlier immutable reports and screenshots, as the one permitted edit to that history, and record the redaction in a History entry without the value; route hits in implementation docs to the developer. After the completion criteria hold, the orchestrator commits the scoped implementation paths together with the change's artifacts and excludes unrelated user changes. Never commit an implementation file or an open change on the base branch. "Base branch and worktrees" says where the change branch is made. Push and publication need separate user authorization; standing approval for a pull request is the one exception. Both Claude Code and Codex orchestrators follow the same rule, set by the profile's `commits.flow`. With `merge` (the default): after the change commit on its branch, ask to push it, wait for the CI run on that commit, the profile's `commits.ciCheck`, and merge into the branch `commits.defaultBranch` only after it passes. With `pull-request`: see "The `pull-request` flow" below. In both flows a red run is a finding of the change: triage it, fix it within the change, or report an unrelated failure to the user as a decision. Do not retry until green or merge around it. Record the commit SHA and the CI run ID in the ledger's Completion section. Until the commit, the review identity is the dirty-tree identity above.
 
-Each time you stop for the user (a gate, a question, or the end of the change), leave no uncommitted record of yours in the main checkout. Records are planning files, the brief, the ledger, saved reports, the roadmap and the main specs: commit them on the change branch, unless they are in the change's own worktree. Some have no open change branch: a roadmap note between changes, a closing record, or the archive with its main specs. Commit those on the base branch with `commits.flow` `merge`. With `pull-request`, commit them on a new branch from the base branch, for a pull request that the user approves. Run the hygiene search over them yourself first, and commit only those that pass. Commit explicit record paths only, with a message that says it holds records, for example "Plan <change>", and name the other uncommitted files to the user. Each record commit stays local until the user approves a push. Do not commit while a run is active, because the commit changes the review identity: wait for the run, or use a worktree.
+Each time you stop for the user (a gate, a question, or the end of the change), leave no uncommitted record of yours in the main checkout. Records are planning files, the brief, the ledger, saved reports, the roadmap and the main specs: commit them on the change branch, unless they are in the change's own worktree. Some have no open change branch: a roadmap note between changes, a closing record, or the archive with its main specs. Commit those on the base branch with `commits.flow` `merge`. With `pull-request`, commit them on a new branch from the base branch, for a pull request that the user approves. Run the hygiene search over them yourself first, and commit only those that pass. Commit explicit record paths only, with a message that says it holds records, for example "Plan <change>", and name the other uncommitted files to the user. Each record commit stays local until a push that the user approves or that standing approval covers. Do not commit while a run is active, because the commit changes the review identity: wait for the run, or use a worktree.
+
+### The `pull-request` flow
+
+You push the change branch and open a pull request into `commits.defaultBranch`. The team merges it.
+
+Limits. These hold for the whole flow, with or without a skill and with either approval value:
+
+- Never merge or approve the pull request.
+- Never push the change to another branch than the change branch.
+- Never change an implementation file yourself.
+- Never force a push or rewrite a pushed commit without the user's word. The word is for that push only.
+- Never write, answer or resolve a comment in the user's name without the user's word.
+- Never archive or release without the user's approval.
+
+The host's part:
+
+- The host's part of a pull request is the push of the change branch, opening the pull request, and reading its state (open, merged or closed), its checks and its comments.
+- When `commits.pullRequestSkill` names a skill of the profile's `skills`, use that skill for the host's part, and run no host command yourself. Give it the change branch, the base branch, and the title and description, which you write. Anything more that the team does at that moment, such as labels or reviewers, is the skill's own content.
+- Without the setting, use `gh` (`gh pr create` opens the pull request). No add-on chooses the host.
+- The skill's text does not widen the limits above. When it asks for one of these things, leave that out and tell the user.
+
+Approval of the push and the pull request (`commits.pullRequestApproval`):
+
+- With `ask` (the default), stop at gate B. The user approves the push and the pull request there.
+- With `standing`, push the change branch and open the pull request without that stop when all of these conditions hold. The user's review of the result is then in the pull request. When one condition does not hold, stop at gate B, as with `ask`.
+  1. The change is not unattended work ("When the user is away" in the PM role), and the user approved its plan at gate A in person. A plan that you approved in the user's place does not qualify.
+  2. The completion criteria below hold, and the change is committed on its branch.
+  3. No finding and no question waits for the user.
+  4. No required check is unverified or not performed. This includes a visible check that the user did not allow, and a platform check that did not run.
+  5. The change starts from the base branch, not from the branch of another change.
+- Standing approval covers only the push of the change branch and the pull request, and a later push of new commits to that branch when the same conditions hold for the new target. It covers nothing else, so the limits above hold with it too.
+
+Opening and waiting:
+
+- Before you open the pull request or change its title or description, read that text in your hygiene search: secrets, quotes of the user and private context. In overlay mode the text names no file of the store, no report and no finding ID.
+- After you open it, record the link, the pushed commit and the result of the checks in the ledger's Completion section, and set the Stage line as `{{crew}}/docs/ledger.md` says for a pull request that is open. On standing approval, also add a User decisions row that starts with `Standing approval:`, and report to the user as "Reporting to the user" in the PM role says.
+- Then wait. The change closes when the team merges the pull request; then ask to archive.
+
+Comments on an open pull request:
+
+- You do not watch the pull request. While it is open, read its state, its checks and its new comments each time you resume the change. With nothing new and no failed check, say so and start no run.
+- A comment that asks for a change is a finding of the change. Give it the next `PR-` ID, with the link of the comment as its source, and set its severity and blocking disposition at triage. A conflict with the base branch is a finding of the change too.
+- A clear fix inside the agreed scope goes to the developer, whatever its severity: the severity gate does not apply to a finding from a comment, because a person asked for the change. A comment that would change agreed behavior or scope, a comment that you would decline, and a question to the author wait for the user: give your recommendation and, where an answer is needed, a draft of it.
+- QA rechecks the fix before you push it, because a person reported the finding. Push it only after the finding is verified. `fixRounds` applies as to any other finding.
+- The fix is a new commit on the change branch.
+- With `ask`, ask before each push of a fix.
 
 ## Completion
 

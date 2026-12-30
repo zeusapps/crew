@@ -8,7 +8,7 @@ Every assignment names this file. Where an assignment differs from the brief, th
 - Branch: `change/pull-request-delivery`
 - Worktree: none: the main checkout
 - Overlay: none
-- Base commit: `47badd2`. The change `overlay-readiness` is built first. Before the first assignment, the PM brings this branch onto the base branch and writes the new base commit here.
+- Base commit: `3664dba`, the change commit of `overlay-readiness` on its branch. This change starts from that branch, because the user asked for all three changes before the next gate. It merges only after `overlay-readiness`.
 
 ## Goal
 
@@ -34,7 +34,7 @@ A project can name a skill that does the host's part of a pull request, and can 
 
 The PM does group 4.
 
-Review identity of every run: `pwsh -NoProfile -File scripts/review-identity.ps1 -Baseline <base commit> -Paths scripts tests roles templates docs/ledger.md docs/how-to.md plugin codex`
+Review identity of every run: `pwsh -NoProfile -File scripts/review-identity.ps1 -Baseline 3664dba -Paths scripts tests roles templates docs/ledger.md docs/how-to.md plugin codex`
 
 ## Writes that no specialist makes
 
@@ -48,7 +48,7 @@ Review identity of every run: `pwsh -NoProfile -File scripts/review-identity.ps1
 - Files under `plugin/` and `codex/` change only through `scripts/build.ps1`.
 - The two entries are `commits.pullRequestSkill` and `commits.pullRequestApproval` (`ask` or `standing`). There is no entry for a skill after the merge.
 - The base names one host tool, `gh`, as the default. No rule names `az repos`.
-- No rule lets the PM merge, approve a pull request, force a push, or answer a comment in the user's place.
+- No rule lets the PM merge or approve a pull request. A forced push and an answer to a comment need the user's word.
 - The rules of this change are text for the PM. No test opens a pull request or contacts a host.
 - Only QA runs the full Pester suite. Use `python` or `pwsh`, not `python3`.
 - Delete any `testResults.xml` that a test run leaves.

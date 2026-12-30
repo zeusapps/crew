@@ -23,7 +23,7 @@ The first line of the template is the current version. A ledger is current when 
 - Only the PM writes the ledger. Specialists read the parts their assignment names.
 - The PM **rewrites** two sections: **Now** and **Current orchestrator**. It also updates the state cells in the tables and the counts line, and moves a finding's row when its status puts it in another group (open, deferred or closed). Everything else is only added to. Earlier text is never removed or changed. The one exception is the redaction of a hygiene finding, which is recorded without the value.
 - Each run gets its row **before** it starts, with the outcome `running`. When the run returns, the PM fills in the end time and the outcome.
-- Finding IDs carry the role's prefix: `QA-`, `ANALYSIS-`, `BUG-`. The PM reserves a range in the run's row before concurrent runs start. An ID or a range is never used again, even after an interruption.
+- Finding IDs carry the role's prefix: `QA-`, `ANALYSIS-`, `BUG-`. `PR-` is the prefix that the PM gives to a comment on a pull request. The Source cell of such a finding holds the link of the comment. The PM reserves a range in the run's row before concurrent runs start. An ID or a range is never used again, even after an interruption.
 - Reports and screenshots are never edited after they are written. The ledger links to them and does not copy them.
 - The ledger follows the hygiene rules of the role contract, in overlay mode too. In overlay mode it stays on the machine and is never committed to the team's repository.
 
@@ -39,7 +39,7 @@ The sections come in this order. Each heading is fixed, so a session can read on
 
 Rewritten at every change of state. At most 15 lines.
 
-The Stage line starts with the number and name of a stage of the PM loop (`1. Plan`, `2. Build`, `3. Review`, `4. Triage`, `5. Accept`, `6. Close`), or with `Gate A` or `Gate B` while the change waits for the user. While a pull request is open (the `pull-request` flow, after the push), the line is `6. Close; waiting for the pull request <link>`. It may add what is running. `crew check` warns when the line starts in another way.
+The Stage line starts with the number and name of a stage of the PM loop (`1. Plan`, `2. Build`, `3. Review`, `4. Triage`, `5. Accept`, `6. Close`), or with `Gate A` or `Gate B` while the change waits for the user. While a pull request is open (the `pull-request` flow, after the push), the line is `6. Close; waiting for the pull request <link>`. After a push on standing approval, the line goes from `5. Accept` to this line. It may add what is running. `crew check` warns when the line starts in another way.
 
 ```markdown
 ## Now
@@ -79,6 +79,12 @@ In this example, the first row paraphrases the permission for unattended work, w
 | 2026-12-20 22:30 | In the user's place: Gate A, plan approved. The other option: wait for the user | Build may start |
 | 2026-12-21 01:10 | In the user's place: search as you type. The other option: search on Enter | Build uses search as you type |
 | 2026-12-21 08:20 | Search on Enter | Change it in `add-search` before the push |
+
+A push and a pull request on standing approval have their own row. It starts with `Standing approval:`, so that it does not read as a decision of that moment:
+
+| Date (UTC) | Decision | Effect |
+| --- | --- | --- |
+| 2026-12-22 14:10 | Standing approval: the profile allows the push and the pull request without gate B | Pushed `change/export-list` and opened the pull request |
 
 ### Runs
 

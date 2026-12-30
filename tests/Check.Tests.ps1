@@ -832,6 +832,56 @@ Describe 'crew check' {
         }
     }
 
+    Context 'the pull request entries of commits' {
+        BeforeAll {
+            # The valid profile with these entries added to commits. Its skills list holds 'fixtures' only.
+            function Invoke-CommitsCheck([string]$Entries) {
+                Write-Profile $script:Fixture ($script:ValidSettings -replace '"ciCheck": "Validate"', "`"ciCheck`": `"Validate`", $Entries")
+                return Invoke-Check $script:Fixture
+            }
+        }
+
+        It 'lists the allowed values of commits.flow for a typing error' {
+            $result = Invoke-CommitsCheck '"flow": "pullrequest"'
+            $result.Code | Should -Be 1
+            $result.Text | Should -Match "error: \.agents/profile\.md: commits\.flow is 'pullrequest'\. Use one of: merge, pull-request"
+        }
+
+        It 'says to register or remove a pull request skill that is not registered' {
+            foreach ($value in '"team-pr"', '"Fixtures"', '1') {
+                $result = Invoke-CommitsCheck "`"flow`": `"pull-request`", `"pullRequestSkill`": $value"
+                $result.Code | Should -Be 1 -Because $value
+                $result.Text | Should -Match "error: \.agents/profile\.md: commits\.pullRequestSkill is .*Register the skill in 'skills', or remove the entry" -Because $value
+                $result.Text | Should -Not -Match 'needs the pull-request flow' -Because $value
+            }
+        }
+
+        It 'says standing approval needs the pull-request flow, with no flow and with merge' {
+            foreach ($entries in '"pullRequestApproval": "standing"', '"flow": "merge", "pullRequestApproval": "standing"') {
+                $result = Invoke-CommitsCheck $entries
+                $result.Code | Should -Be 1 -Because $entries
+                $result.Text | Should -Match "error: \.agents/profile\.md: commits\.pullRequestApproval needs the pull-request flow\. Set commits\.flow to 'pull-request', or remove the entry" -Because $entries
+            }
+            $result = Invoke-CommitsCheck '"pullRequestSkill": "fixtures"'
+            $result.Code | Should -Be 1
+            $result.Text | Should -Match 'commits\.pullRequestSkill needs the pull-request flow'
+        }
+
+        It 'lists ask and standing for an unknown approval value' {
+            $result = Invoke-CommitsCheck '"flow": "pull-request", "pullRequestApproval": "always"'
+            $result.Code | Should -Be 1
+            $result.Text | Should -Match "error: \.agents/profile\.md: commits\.pullRequestApproval is 'always'\. Use one of: ask, standing"
+        }
+
+        It 'accepts a registered skill and an approval value with the pull-request flow' {
+            foreach ($approval in 'standing', 'ask') {
+                $result = Invoke-CommitsCheck "`"flow`": `"pull-request`", `"pullRequestSkill`": `"fixtures`", `"pullRequestApproval`": `"$approval`""
+                $result.Code | Should -Be 0 -Because $result.Text
+                $result.Text | Should -Match 'no problems' -Because $result.Text
+            }
+        }
+    }
+
     It 'reports nothing for archived changes' {
         Write-File $script:Fixture 'openspec/changes/archive/2026-01-01-done/reports/findings.md' "# Findings: x`n"
         (Invoke-Check $script:Fixture).Text | Should -Match 'no problems'
