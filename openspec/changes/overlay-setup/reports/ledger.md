@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 16:52
-- Stage: Gate B. The change is built, reviewed and committed on its branch. It waits for the user's acceptance, which the PM asks for together with `core-and-policies`
+- Updated (UTC): 2026-12-30 18:48
+- Stage: 6. Close
 - Target: baseline `236a524`; the accepted target before the commit: `head=cea1bb5 baseline=236a524 files=8 diff=d6be5a5d54b7 untracked=0/e3b0c44298fc`
-- Waiting for the user: acceptance of the change at gate B; then the approval of the push, the merge into `main` and the archive
-- Next: The build of `core-and-policies`, which starts from the commit of this change
+- Waiting for the user: nothing
+- Next: The push of the change branch, the merge into `main` by fast-forward, the archive, the push of `main`
 
 ## Current orchestrator
 
@@ -25,6 +25,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | --- | --- | --- |
 | 2026-12-30 | The user passed on a follow-up of the session that read Crew against a team repository. Its items 2 and 3 ask for two additions to `crew overlay`. The user asked for a follow-up change for the split of Crew's rules, and gave no word on these two items | The PM planned them as this change, so that they are not lost, and presents the plan at gate A together with `core-and-policies`. Nothing is built before the user's approval |
 | 2026-12-30 16:10 | Gate A: the user approved the plans of `overlay-setup` and `core-and-policies`, with this change built first | The build of this change may start. Push, merge and archive still need the user's word |
+| 2026-12-30 18:48 | Gate B: the user accepted this change and `core-and-policies`, and approved the push of both change branches, the fast-forward of `main` first to this change and then to `core-and-policies`, the push of `main`, and the archive of both changes | The PM closes both changes: push, merge by fast-forward in the order of the stack, archive, push of `main` |
 
 ## Runs
 
@@ -111,6 +112,12 @@ Open 0 · deferred 2 · verified 1 · dismissed 0 · duplicate 1
 - Acceptance by the PM. Both roles of the final review have a current report on the final target. Every finding is triaged. Each of the twelve scenarios has a test and a trial by hand. No blocking finding is open. The PM checked the seven task checkboxes: tasks 1.1 to 2.2 on the evidence of QA 1 and QA 2, and task 3.1 on QA 1's read of the roadmap.
 - After QA 2 the PM wrote this entry, the Follow-ups rows, the task checkboxes and five lines of the roadmap for the deferred items. The PM ran the hygiene search over that text before the commit: no hit.
 - The change is committed on `change/overlay-setup`. Nothing is pushed or merged. The PM does not stop here: the user approved both plans and the order, so the build of `core-and-policies` starts from this commit, and the user sees both changes at gate B together.
+
+### 2026-12-30 18:48 · Gate B
+
+- The PM reported this change at gate B together with `core-and-policies`: what it does, the full Pester suite on its final code (192 passed), the suggestion that the PM sent to a fix against the default (ANALYSIS-001), what is not verified, and the two deferred findings.
+- The user accepted the change and approved the push, the merge and the archive. The decision is in User decisions.
+- This record is committed on `change/core-and-policies`, which is stacked on this change, so that the history stays linear. The change commit of this change is `50ad97c`.
 
 ## Follow-ups
 

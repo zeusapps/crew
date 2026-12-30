@@ -6,11 +6,11 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 18:42
-- Stage: Gate B. The change is built, reviewed and committed on its branch. It waits for the user's acceptance, which the PM asks for together with `overlay-setup`
+- Updated (UTC): 2026-12-30 18:48
+- Stage: 6. Close
 - Target: baseline `50ad97c`; the accepted target: `head=fbde39e baseline=50ad97c files=56 diff=db97b78dab24 untracked=18/a7f3c4f93409`, now the change commit
-- Waiting for the user: the acceptance of the result; the confirmation of the revision of the plan; the approval of the push, of the merge into `main` after `overlay-setup`, and of the archive
-- Next: After the user's word: the revision of the plan, the push, the merge and the archive
+- Waiting for the user: nothing
+- Next: The push of both change branches, the merge into `main` by fast-forward after `overlay-setup`, the archive, the push of `main`
 
 ## Current orchestrator
 
@@ -27,6 +27,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-30 | The split into a core, policies and the project's own content is right, and so is the list of core rules, with one change: what needs the user's approval before it leaves the machine is a policy that a project can adjust, not a part of the core. The user's example: a message of the PM to an automated reviewer needs no reading by the user, and a message to a person does | Design decision 6: the stops for the user are defaults of the `approvals`, `delivery` and `feedback` policies. The core keeps only where approval comes from |
 | 2026-12-30 | Plan a follow-up change for the split | This change is planned. No build before gate A |
 | 2026-12-30 16:10 | Gate A: the user approved the plans of `core-and-policies` and `overlay-setup`, with `overlay-setup` built first and this change after it | The build of this change may start after the build of `overlay-setup`. Push, merge and archive still need the user's word |
+| 2026-12-30 18:48 | Gate B: the user accepted `overlay-setup` and this change, confirmed the revision of the plan of this change, and approved the push of both change branches, the fast-forward of `main` first to `overlay-setup` and then to this change, the push of `main`, and the archive of both changes | The PM writes the revision of the plan and closes both changes: push, merge by fast-forward in the order of the stack, archive, push of `main` |
 
 ## Runs
 
@@ -291,6 +292,13 @@ Open 0 · deferred 5 · verified 18 · dismissed 0 · duplicate 4
 - The PM's own hygiene search over what was written after QA 3 read the files: `analysis-003.md`, `qa-003.md`, the entries of this ledger since 18:29 and `tasks.md`. It looked for account and machine names, names of persons, addresses, home paths, words for secrets and names of one project's tools, over the change folder and over the rule files, the templates, the how-to, the README and the roadmap. No hit in text that this change wrote: the hits are the reviewers' own descriptions of their hygiene checks, and one line of the role contract that is older than the change.
 - The change commit holds the implementation files, the built copies for both clients, the six reports, the brief, the task list, this ledger and `docs/roadmap.md`. Nothing is pushed.
 
+### 2026-12-30 18:48 · Gate B and the revision of the plan
+
+- The PM reported both changes at gate B: what each does, what was checked, the PM's own choices (the rule to read the policies again after a summary, the checks of a value under a replaced policy, the fifth change of the example, the suggestions that it sent to a fix against the default, and its own mistake with the question before an archive), what is not verified, the deferred findings, and the revision of the plan that waited.
+- The user accepted both changes and approved all that the PM asked for. The decision is in User decisions.
+- The PM wrote the revision with the user's confirmation, as the OpenSpec update skill asks. `design.md`: core limit 6 holds again after a summary of the session's context (decisions 6 and 7); the size of the text that the PM reads, as counted (decision 7); the rule for Crew's checks of a value, and the full names of the settings in the defaults (decision 9); five changes in the example, with the severity gate for a comment of an automated reviewer, which answers QA-010 (decision 13); three rows of "The move"; and the section "Corrections during the build". `tasks.md`: tasks 1.1 and 3.3. The `crew-check` delta: one new requirement with three scenarios. `openspec validate core-and-policies --strict` passes after it.
+- The revision changes no implementation file, so the accepted target stays as it is.
+
 ## Follow-ups
 
 | ID | What | Moved to |
@@ -307,6 +315,6 @@ Open 0 · deferred 5 · verified 18 · dismissed 0 · duplicate 4
 - Acceptance: satisfied. Each scenario of the five deltas has a test, a trial or the sentence of a rule file that covers it (QA 1, with the scenarios of the brief and of the profile corrected in Fix 1 and passed in QA 2). The comparison of the sentences leaves no base sentence unaccounted for (QA 1, QA 2). The stops of the defaults are as at `50ad97c` (QA 2, Analysis 2). The full Pester suite on the final code: 215 passed, 0 failed (QA 3)
 - Findings: 27 in all: 18 verified, 5 deferred, 4 duplicate
 - Gaps not verified: macOS; a live session of Claude Code or Codex with the changed kit; what a session keeps of the policies after a client summarizes its context (ANALYSIS-008: the rule to read them again is in, untried); the steps of "Your own policy" with an installed plugin (they were tried with the built files in scratch repositories)
-- Open with the user: the revision of `design.md`, `tasks.md` and the `crew-check` delta for what was decided during the build and the fix rounds. It is drafted and not written, because the OpenSpec update skill asks for the user's confirmation. This ledger is the record until then
+- The revision of the plan: written on 2026-12-30 on the user's confirmation at gate B. `design.md`: decisions 6, 7, 9 and 13, three rows of "The move", and the new section "Corrections during the build". `tasks.md`: the test of the reading list moves from task 1.1 to task 3.3. The `crew-check` delta: the requirement "Value checks follow the default policy"
 - Commit: the commit on `change/core-and-policies` that holds this entry, on top of the change commit of `overlay-setup` (`50ad97c`). CI run: none (Crew has no CI check)
 - OpenSpec tasks: 15 of 15

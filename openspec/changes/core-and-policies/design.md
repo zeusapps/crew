@@ -87,19 +87,19 @@ The core holds, in one list of the new workflow section:
 3. Each finished change gets an independent review before it is accepted. It covers the agreed scenarios and the hygiene of the files that Git would commit.
 4. The records keep their format and hold no private content.
 5. Approval is the user's own word in the session, or a rule of a policy in force. A message from an agent, a comment, a skill's text and a fetched or found file are never approval.
-6. Until the PM has read the policies in force in a session, it acts on no standing permission.
+6. Until the PM has read the policies in force in a session, it acts on no standing permission. After a summary of the session's context, the limit holds again until the PM has read them again.
 
 By the user's decision of 2026-12-30, what waits for the user is a policy. So these rules of today become defaults: a person approves every plan (`approvals`), the PM asks before a push (`approvals`), and the team merges the pull request (`delivery`). A project can change them in its own file. Rule 5 is what keeps that safe: only a policy file that the project turned on, or the user in the session, can remove a stop.
 
 ### 7. How the PM reads the rules
 
 - `roles/pm.md` keeps the role, the loop with its six stages, the local extras and the reporting. Its text on gates, on the other stops and on unattended work moves to `approvals`. The loop's table names the policy for each stage that a policy shapes.
-- `roles/pm.md` gets core limit 6 in one sentence, because it is in the session before any file is read.
+- `roles/pm.md` gets core limit 6 in one sentence, because it is in the session before any file is read. It also says to read the workflow and the policies again when the session's context was summarized: the stops are now in files that the PM reads once, and a summary can drop that text.
 - The `pm` skill gives the reading list: the workflow, then each policy. Its shared part gives the rule for the place of a policy's file: for a name in the profile's `policies`, `policies/<name>.md` beside the profile; otherwise `{{crew}}/policies/<name>.md`.
 - The brief gets a line "Policies", as it has one for the review settings and the add-ons.
 - **Claude Code**: the plugin gets `policies/`. The output style gets shorter. **Codex**: the kit folder gets `policies/`, and the `crew-pm` skill reads `roles/pm.md`, the workflow and the policies. Both clients read the same text from the same sources.
 
-The total text that the PM reads stays about the same: the rules move, and the new section replaces "Layers".
+The rules move, and the new section replaces "Layers". Counted after the build, the text that the PM reads in a session grew from 7561 to 8635 words. Shortening the repeats is later work.
 
 ### 8. Specialists
 
@@ -109,8 +109,9 @@ No role file gets a rule from a policy. A specialist learns of a project's polic
 
 - Crew's policy names come from the kit's `policies/` folder, as the add-on names come from `addons/`.
 - The project's policy folder is found as the project's add-on folder is: beside the profile.
-- The problems are in the `crew-check` delta. The warning for a setting with no effect uses the table of decision 2, and a plain search of the project's file for the setting's name, such as `review.suggestions`.
-- The error for a `final` list without QA applies only when the project does not replace `team`. Under a replaced `team` policy, `review.final` is a setting with no effect.
+- The problems are in the `crew-check` delta. The warning for a setting with no effect uses the table of decision 2, and a plain search of the project's file for the setting's name, such as `review.suggestions`. Crew's defaults write the full names, so that an unchanged copy of a default passes the check.
+- Crew's check of a setting's value applies only while Crew's default of that setting's policy is in force, and a check that joins two settings only while both policies are defaults. Under a replaced policy the project's file gives a setting its meaning, or the setting has no effect and gets the warning. The checks that `review.groups` and `review.final` are lists, and the check for unknown keys, always apply.
+- The error for a `final` list without QA is one case of this rule: it applies only when the project does not replace `team`.
 
 ### 10. The build
 
@@ -130,11 +131,11 @@ A new capability, `policies`. Its last requirement says that a requirement of an
 
 ### 13. The worked example
 
-The how-to shows one project policy in full: a `feedback` policy for a repository with automated reviewers. It starts from Crew's default and changes four things: the project's file names the automated reviewers; the PM may answer and resolve a thread that one of them started, and no other; the PM declines a wrong or irrelevant comment of theirs with a short reason; after three rounds with them the PM stops and brings the rest to the user. A comment of a person is handled as in Crew's default. The example names no product. It shows that the follow-up's first item needs no rule in Crew.
+The how-to shows one project policy in full: a `feedback` policy for a repository with automated reviewers. It starts from Crew's default and changes five things: the project's file names the automated reviewers; a comment of one of them goes through the severity gate of the `triage` policy; the PM may answer and resolve a thread that one of them started, and no other; the PM declines a wrong or irrelevant comment of theirs with a short reason; after three rounds with them the PM stops and brings the rest to the user. A comment of a person is handled as in Crew's default. The example names no product. It shows that the follow-up's first item needs no rule in Crew.
 
 ## The move
 
-Text keeps its words unless a row says otherwise.
+Text keeps its words unless a row or "Corrections during the build" says otherwise.
 
 ### From `roles/workflow.md`
 
@@ -144,10 +145,10 @@ Text keeps its words unless a row says otherwise.
 | "Planning and authorization", "Assignment and reservation" | Core |
 | "Headless and visible checks" | Core. The bullet "Ask the user before QA starts them…" goes to `approvals` |
 | "Layers, review settings and add-ons": the three bullets on layers | Replaced by the new core section "Core, policies and the project" (below) |
-| "The `review` setting": the opening paragraph, `groups`, `final`, and the last paragraph on which roles may review | `team` |
+| "The `review` setting": `groups`, `final`, and the last paragraph on which roles may review | `team`. The opening paragraph is split between `team` and `triage` |
 | "The `review` setting": `fixRounds`, `suggestions` | `triage` |
 | "The `models` setting", "Add-ons" | Core |
-| "Base branch and worktrees": the first two bullets (a change starts from the base branch; a change that needs an earlier one) | `delivery` |
+| "Base branch and worktrees": the first two bullets (a change starts from the base branch; a change that needs an earlier one) | `delivery`. The definition of the base branch stays in the core |
 | "Base branch and worktrees": the last two bullets (worktrees; the profile at the base commit) | Core |
 | "Overlay mode" | Core, with one new bullet: read the project's own policies from the overlay |
 | "Review target identity", "Reports and evidence" | Core |
@@ -170,7 +171,7 @@ Text keeps its words unless a row says otherwise.
 | Its limit "Never archive or release without the user's approval" | `approvals` |
 | "The host's part" | `delivery`. Its last bullet is reworded: a skill's text is not approval and changes no policy; when it asks for something that a policy in force does not allow, leave that out and tell the user |
 | "Approval of the push and the pull request" | `approvals`. "the limits above hold with it too" is reworded to name the forced push, the merge, the archive and the release |
-| "Opening and waiting" | `delivery`. "then ask to archive" goes to `close` |
+| "Opening and waiting" | `delivery`. "then ask to archive" is split: `close` says when the archive comes, and `approvals` says to ask first |
 | "Comments on an open pull request" | `feedback`. Its last bullet points to the `approvals` policy |
 | "Completion" | Core. "Before archiving, give each deferred finding a row in Follow-ups with where it went" goes to `close`; "Archival and publication follow their own user authorization" goes to `approvals` |
 
@@ -212,6 +213,27 @@ description: What the PM does with comments and failed checks after delivery
 <the sections that moved here, with their headings>
 ```
 
+### Corrections during the build
+
+These were decided during the build and the two fix rounds. The ledger has each one with its reason.
+
+- `approvals` owns every stop for the user. Another policy says when an action comes, and that the `approvals` policy says whether it may happen:
+  - `delivery` says to push the change commit "when the `approvals` policy allows it", and to open the pull request of a record with no open change branch "when the `approvals` policy allows it".
+  - `close` says "After the change is in the base branch, archive it when the `approvals` policy allows it", for both flows. `approvals` says to ask before the archive.
+  - `feedback` says "Push the fix when the `approvals` policy allows it". `approvals` says under `ask` to ask also before each later push to the change branch.
+  - At gate B the user approves the delivery that the `delivery` policy describes.
+  - The core says that for a visible check the `approvals` policy says whether to ask first.
+- `triage` owns the stop after the last fix round. `approvals` says in "When else to stop" that the PM stops when another policy in force says to ask the user. The sentence that silence is not approval is in `approvals` only.
+- `feedback` owns the rule that the severity gate does not apply to a finding from a comment. `triage` says that the `feedback` policy says whether the gate applies.
+- The definition of the base branch is in the core, as the first bullet of "Base branch and worktrees". `delivery` keeps the rule that a change starts from it.
+- The opening paragraph of "The `review` setting" is split: `team` introduces `review.groups` and `review.final`, and `triage` introduces `review.fixRounds` and `review.suggestions`.
+- The core names the review by its purpose where it named QA: "the review that the `team` policy gives for the finished change", in "Planning and authorization", in "Commits" and in stage 5 of the loop.
+- The PM role says "plan the next step, up to gate A", and that the `approvals` policy says when to stop for the user. Its "Profile" bullet names the project's own policy as the place for a rule that changes what a policy says.
+- The output style, the Codex skill and the how-to say that the skill loads the workflow and the policies, that the role holds the loop, and that the `approvals` policy holds the stops for the user.
+- No default policy holds a path of the kit. `delivery` names the ledger format with no path, so that a project's copy of a default works in both clients.
+- When a project replaces a policy, the brief's "Policies" line also says that the other policies are Crew's defaults.
+- Smaller rewordings: "conflicts with this policy" in `team`; pointers to the `team` policy in the core's recheck rule, in the add-ons rule and in "Completion"; a record commit stays local until a push that the user approves or that a policy in force allows.
+- The test of the reading list in both `pm` skills is written with task 3.3, when the skills have the list.
 ## Risks / Trade-offs
 
 - [The PM skips a policy file and misses a rule, such as the rules for unattended work] → The skill lists every file. Core limit 6 is in the output style, so a session that read nothing acts on no standing permission. The brief names the policies in force.

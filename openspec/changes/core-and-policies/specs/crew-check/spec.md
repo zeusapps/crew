@@ -38,6 +38,21 @@ The check SHALL report a warning for a setting that has no effect because the pr
 - **WHEN** a profile lists `delivery` in `policies` and sets `commits.flow`, and the project's `delivery` file holds the text `commits.flow`
 - **THEN** the check reports no warning for the setting
 
+### Requirement: Value checks follow the default policy
+
+The check SHALL apply Crew's check of a setting's value only while Crew's default of that setting's policy is in force, and a check that joins two settings only while both policies are Crew's defaults. Under a replaced policy it SHALL still report a `review.groups` or `review.final` entry that is not a list, and an unknown key.
+
+#### Scenario: A value that Crew's default would refuse
+- **WHEN** a profile lists `triage` in `policies`, the project's `triage` file names `review.fixRounds`, and the profile sets `review.fixRounds` to 0
+- **THEN** the check reports no error for the value
+
+#### Scenario: Standing approval under a project's own delivery policy
+- **WHEN** a profile lists `delivery` in `policies` and sets `commits.pullRequestApproval` to `standing` with no `commits.flow`
+- **THEN** the check reports no error that asks for the `pull-request` flow
+
+#### Scenario: No replaced policy
+- **WHEN** a profile lists no policy and sets `review.fixRounds` to 0
+- **THEN** the check reports the error for the value
 ### Requirement: Policies in overlay mode
 
 In overlay mode, `crew check` SHALL take the project's policy files from the `policies/` folder of the overlay. It SHALL report an error when the checked checkout has an `.agents/policies/` folder, tracked or not, and the message SHALL say to move its files to the overlay. Without an overlay, it SHALL take the project's policy files from `.agents/policies/`.
