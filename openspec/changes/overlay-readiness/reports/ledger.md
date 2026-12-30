@@ -6,10 +6,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 14:34
-- Stage: Gate B. The PM asks now, for the three changes together, as the user asked
+- Updated (UTC): 2026-12-30 14:48
+- Stage: Gate B. The push of the three branches is approved. The merge is not: the session that made the read of 2026-12-30 judges the result first
 - Target: baseline `47badd2`, identity `files=33 diff=26e123fd044c untracked=0`; committed on `change/overlay-readiness`
-- Waiting for the user: approval of the push and the merge
+- Waiting for the user: the verdict of the session that made the read of 2026-12-30, then the approval of the merge
 - Next: At the close of this change: the roadmap status and task 5.1 (QA-001), and the deferred findings in Follow-ups
 
 ## Current orchestrator
@@ -27,6 +27,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-30 | Plan for a team repository that tracks no agent files of its own | No rule of `crew check` for tracked agent files of a team. The roadmap records it as a known limit (task 5.1) |
 | 2026-12-30 | Plan every item now, in one go, so that none is lost | Three changes are planned together. Task 5.1 records every item in the roadmap |
 | 2026-12-30 10:37 | Gate A: the plans of `overlay-readiness`, `pull-request-delivery` and `suggestion-fixes` are approved. Build all three before the next check by the user. The session that made the read of 2026-12-30 then judges the result and says whether another round of fixes is needed | Build may start for the three changes. One stop for the user, at gate B, after all three |
+| 2026-12-30 14:48 | Gate B, in part: push the three branches to `origin`, with nothing merged into `main` until the session that made the read of 2026-12-30 has judged the result | The PM pushes `change/overlay-readiness`, `change/pull-request-delivery` and `change/suggestion-fixes`. The merge, the archive and the closing records wait for the user |
 
 ## Runs
 
@@ -148,6 +149,11 @@ Open 1 · deferred 5 · verified 1 · dismissed 0 · duplicate 0
 - This change's tip, `3664dba`: the full Pester suite, 170 passed and 0 failed (Build 19, Check 100, Install 9, Migrate 27, Overlay 15); `build.ps1 -Verify` passed; `openspec validate overlay-readiness --strict` passed; `crew check` reports only that there is no profile, which is right for Crew's own repository; the runs left no file in the checkout.
 - This is the first run of the full suite on the final code of this change. The full suite of QA 1 ran before Fix 1 (ANALYSIS-001); after it, only the two test files that run the changed message ran. The PM's report to the user at gate B said that the full suite passed on the final code of each change. That was wrong at the time; the PM told the user, and this run now shows it.
 - The top of the three, `1c66a4d`, which is `main` after all three merges: the full suite, 177 passed and 0 failed; `build.ps1 -Verify` passed; `openspec validate --strict` passed for the three changes; `crew check` reports only that there is no profile; no file left behind.
+### 2026-12-30 14:48 · The user approved the push, with no merge
+
+- The user approved the push of the three branches to `origin`, with nothing merged into `main` until the session that made the read of 2026-12-30 has judged the result.
+- The PM pushes `change/overlay-readiness` at `3664dba`, `change/pull-request-delivery` at `bebe077`, and `change/suggestion-fixes` at the commit that holds this entry. The newest copy of the three ledgers is on `change/suggestion-fixes`.
+- The merge into `main`, the archive and the closing records wait for the user.
 
 ## Follow-ups
 

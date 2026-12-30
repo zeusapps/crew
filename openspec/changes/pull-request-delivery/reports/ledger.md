@@ -6,10 +6,10 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 
 ## Now
 
-- Updated (UTC): 2026-12-30 14:34
-- Stage: Gate B. The PM asks now, for the three changes together, as the user asked
+- Updated (UTC): 2026-12-30 14:48
+- Stage: Gate B. The push of the three branches is approved. The merge is not: the session that made the read of 2026-12-30 judges the result first
 - Target: baseline `3664dba`, identity `files=19 diff=e3eaef9a7cd2 untracked=0`; committed on `change/pull-request-delivery`
-- Waiting for the user: approval of the push and the merge, after `overlay-readiness`; and three points to check (History, acceptance entry)
+- Waiting for the user: the verdict of the session that made the read of 2026-12-30, then the approval of the merge, after `overlay-readiness`; and three points to check (History, acceptance entry)
 - Next: At the close of this change: the roadmap status "done", and the deferred findings in Follow-ups
 
 ## Current orchestrator
@@ -26,6 +26,7 @@ PM-owned ledger. Only the PM writes it. The rules for each section, including wh
 | 2026-12-30 | A project may replace the stop of gate B before a pull request, through a setting or another way to change the flow. The form is open, and no design is approved | Design decisions 3 and 4 propose the form and the limits, for gate A |
 | 2026-12-30 | Plan every item of the read of 2026-12-30 now, in one go, so that none is lost | This change is planned together with `overlay-readiness` and `suggestion-fixes` |
 | 2026-12-30 10:37 | Gate A: the plans of `overlay-readiness`, `pull-request-delivery` and `suggestion-fixes` are approved. Build all three before the next check by the user. The session that made the read of 2026-12-30 then judges the result and says whether another round of fixes is needed | Build may start. No trial in a team repository comes before this build, so the order that the Plan entry recommends does not apply. One stop for the user, at gate B, after all three |
+| 2026-12-30 14:48 | Gate B, in part: push the three branches to `origin`, with nothing merged into `main` until the session that made the read of 2026-12-30 has judged the result | The PM pushes `change/overlay-readiness`, `change/pull-request-delivery` and `change/suggestion-fixes`. The merge, the archive and the closing records wait for the user |
 
 ## Runs
 
@@ -174,6 +175,11 @@ Open 0 · deferred 10 · verified 6 · dismissed 0 · duplicate 3
 - This change's tip, `bebe077`: the full Pester suite, 175 passed and 0 failed (Build 19, Check 105, Install 9, Migrate 27, Overlay 15); `build.ps1 -Verify` passed; `openspec validate --strict` passed for this change and for `overlay-readiness`; `crew check` reports only that there is no profile, which is right for Crew's own repository; the runs left no file in the checkout.
 - This is the first run of the full suite on the final code of this change. The full suite of QA 1 ran before Fix 1 and Fix 2, which changed no script and no test; after them, only `tests/Build.Tests.ps1` ran. The PM's report to the user at gate B said that the full suite passed on the final code of each change. That was wrong at the time; the PM told the user, and this run now shows it.
 - The top of the three, `1c66a4d`, which is `main` after all three merges: the full suite, 177 passed and 0 failed; `build.ps1 -Verify` passed; `openspec validate --strict` passed for the three changes; `crew check` reports only that there is no profile; no file left behind.
+### 2026-12-30 14:48 · The user approved the push, with no merge
+
+- The user approved the push of the three branches to `origin`, with nothing merged into `main` until the session that made the read of 2026-12-30 has judged the result.
+- The PM pushes `change/overlay-readiness` at `3664dba`, `change/pull-request-delivery` at `bebe077`, and `change/suggestion-fixes` at the commit that holds this entry. The newest copy of the three ledgers is on `change/suggestion-fixes`.
+- The merge into `main`, the archive and the closing records wait for the user.
 
 ## Follow-ups
 
